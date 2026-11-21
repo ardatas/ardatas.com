@@ -1,42 +1,55 @@
 {% extends "layout.html" %}
+{% from "components/icon.html" import icon %}
 {% from "components/fieldset.html" import fieldset %}
 
 {% block content %}
   <div class="flex flex-col gap-3">
     {% call fieldset("whoami") %}
-      <div>
-        <article class="text-black prose-p:m-0 flex flex-col gap-3">
+      <div class="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_240px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <article class="whoami-note min-w-0 text-black prose-p:m-0 flex flex-col gap-3" data-handwritten>
           <p>
-            I'm a Computer Science student at TUM.
+            Heyy!! I'm Arda, a CS student at TUM in my 3rd semester. I'm a working student software engineer at <strong class="handwritten-highlight">Uhrwerk.AI</strong>, building AI workflows, and a research assistant at <a href="https://www.mec.ed.tum.de/en/ais/homepage/"><strong class="handwritten-highlight">TUM AIS</strong></a>.
           </p>
           <p>
-            Interested in parallel programming, HPC, AI and agentic coding.
+            Most of my spare time goes into building stuff (like this website 😝)
           </p>
           <p>
-            Currently working as a Research Assistant at TUM's Institute of
-            Automation and Information Systems.
-          </p>
-          <p id="contact">
-            Based in Munich. Reach me at
-            <a
-              id="link-conversion"
-              rel="nofollow noindex"
-              href="#contact"
-            >email</a>,
-            <a href="https://linkedin.com/in/arda-tas">LinkedIn</a>, or
-            <a href="https://github.com/ardatas">GitHub</a>.
+            Based in <span class="handwritten-circle">Munich<svg class="handwritten-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 54 C6 26 30 8 52 7 C76 6 95 20 95 46 C95 74 72 93 48 93 C24 93 7 78 6 52 C6 34 16 20 34 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" pathLength="1" stroke-dasharray="1" data-handwritten-draw /></svg></span>.
           </p>
         </article>
+        {{ portrait_html | safe }}
+      </div>
+      <div id="contact" class="mt-3">
+        <a class="social-link" data-email-link href="mailto:[removed]">Email Arda</a>
+        <a class="social-link ml-3" href="https://github.com/ardatas" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="social-link ml-3" href="https://linkedin.com/in/arda-tas" target="_blank" rel="noopener noreferrer">LinkedIn</a>
       </div>
     {% endcall %}
+    <script src="/whoami-handwriting.js?v={{ asset_versions['whoami-handwriting.js'] }}" defer></script>
     <section id="experience">
       {% call fieldset("cat ~/experience.md") %}
-        <p class="mb-3 text-sm text-neutral-600">Research, engineering, and community work.</p>
+        <p class="mb-3 text-lg font-bold text-neutral-800">Research, engineering, and community work.</p>
         <div class="flex flex-col gap-3">
           <div class="profile-row">
-            <div class="profile-logo profile-logo-tum" aria-label="TUM AIS">
-              <img src="/assets/logo-tum.png" alt="Technical University of Munich" />
-              <span>AIS</span>
+            <div class="profile-logo">
+              <img src="/assets/logo-uhrwerk.png" alt="Uhrwerk.AI" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div>
+                  <h3 class="profile-title">Uhrwerk.AI</h3>
+                  <p class="font-medium">Working Student Software Engineer, AI Workflows</p>
+                </div>
+                <time class="profile-date" datetime="2026-11">11/2026 - present</time>
+              </div>
+              <p class="profile-meta">Munich</p>
+              <p class="mt-2">AI startup automating business processes across ERP, CRM, and enterprise systems for German mid-sized companies.</p>
+            </div>
+          </div>
+
+          <div class="profile-row">
+            <div class="profile-logo profile-logo-tum">
+              <img src="/assets/logo-tum-education.svg" alt="Technical University of Munich" />
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
@@ -47,7 +60,7 @@
                 <time class="profile-date">Present</time>
               </div>
               <p class="profile-meta">Institute of Automation and Information Systems · Munich</p>
-              <p class="mt-2">GUI-based industrial time-series pipelines with Python, PySide6, NumPy, SciPy, and HDF5.</p>
+              <p class="mt-2">I build AI systems with context-aware LLMs, retrieval-augmented generation (RAG), and ontologies.</p>
             </div>
           </div>
 
@@ -81,54 +94,178 @@
                 <time class="profile-date">05/2026 - present</time>
               </div>
               <p class="profile-meta">Munich</p>
-              <p class="mt-2">Web3 events and organization of the TUM Blockchain Hackathon 2026.</p>
+              <p class="mt-2">Web3 events in Munich.</p>
             </div>
           </div>
 
-          <div class="grid sm:grid-cols-3 gap-3">
-            <div class="profile-row compact-row">
+        </div>
+      {% endcall %}
+    </section>
+    <section id="achievements">
+      {% call fieldset("cat ~/achievements.md") %}
+        <div class="profile-row">
+          <div class="profile-logo profile-logo-square">
+            <img src="/assets/logo-tbc.png" alt="TUM Blockchain &amp; AI Hackathon" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
               <div>
-                <h3 class="profile-title">TUM Student Council</h3>
-                <p class="profile-meta">Student representative · present</p>
+                <h3 class="profile-title">TUM Blockchain &amp; AI Hackathon</h3>
+                <p class="font-medium">3rd place · BSV Association</p>
               </div>
+              <span class="profile-date">2026</span>
             </div>
-            <div class="profile-row compact-row">
-              <div>
-                <h3 class="profile-title">Habitat Foundation</h3>
-                <p class="profile-meta">54+ hours teaching technology and AI</p>
-              </div>
-            </div>
-            <div class="profile-row compact-row">
-              <div>
-                <h3 class="profile-title">KACUV Foundation</h3>
-                <p class="profile-meta">26,000+ TL raised through a marathon</p>
-              </div>
-            </div>
+            <p class="profile-meta">DeFi Rails for Agentic Payments track</p>
+            <p class="mt-2">Awarded for <a class="social-link" href="https://github.com/ardatas/mercaTUM-" target="_blank" rel="noopener noreferrer">MercaTUM</a>, an on-demand LLM marketplace prototype with BSV micropayments and MCP integration for external AI agents.</p>
           </div>
         </div>
       {% endcall %}
     </section>
     <section id="projects">
       {% call fieldset("ls ~/projects.md") %}
-        <p class="mb-3 text-sm text-neutral-600">Two live websites worth visiting.</p>
         {{ lists["projects"]|safe }}
       {% endcall %}
     </section>
+    <aside id="resume-builder" aria-label="Free AI resume builder">
+      <a class="resume-promo" href="https://larpyourresume.com/" target="_blank" rel="noopener noreferrer" aria-labelledby="resume-promo-title resume-promo-brand">
+        <div class="resume-promo-copy">
+          <span class="resume-promo-brand" id="resume-promo-brand"><img src="/resume-builder/head.webp" alt="" />larpyourresume<span>.</span></span>
+          <h2 id="resume-promo-title">Get your <span>free</span><br />AI-generated resume</h2>
+          <span class="resume-promo-action">Open the builder {{ icon('arrow-up-right-01', '16') }}</span>
+        </div>
+        <div class="resume-promo-art" aria-hidden="true">
+          <img class="resume-promo-sun" src="/resume-builder/sun.webp" alt="" />
+          <img class="resume-promo-figure" src="/resume-builder/figure.webp" alt="" />
+        </div>
+      </a>
+    </aside>
+    <section id="macbook">
+      {% call fieldset("Arda’s MacBook") %}
+        <div id="macbook-desktop" data-files='{{ macbook_files | tojson }}'>{{ macbook_html | safe }}</div>
+      {% endcall %}
+    </section>
+    <section id="github-activity">
+      {% call fieldset("git log · GitHub activity") %}
+        <div id="github-calendar">
+          <a class="social-link" href="https://github.com/ardatas">View @ardatas’s contribution calendar on GitHub</a>
+        </div>
+      {% endcall %}
+    </section>
+    <section id="education">
+      {% call fieldset("cat ~/education.md") %}
+        <div class="flex flex-col gap-3">
+          <div class="profile-row">
+            <div class="profile-logo profile-logo-tum">
+              <img src="/assets/logo-tum-education.svg" alt="Technical University of Munich" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <h3 class="profile-title">Technical University of Munich</h3>
+              <p class="font-medium">Bachelor of Computer Science</p>
+              <p class="profile-meta font-semibold">Minor in Mathematics</p>
+              <p class="mt-2">Student representative for Informatics during the 2025/26 winter semester and the 2026 summer semester.</p>
+            </div>
+          </div>
+          <div class="profile-row">
+            <div class="profile-logo">
+              <img src="/assets/logo-istanbul-erkek.png" alt="Istanbul Erkek Lisesi" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div>
+                  <h3 class="profile-title">Istanbul Erkek Lisesi</h3>
+                  <p class="font-medium">High School Diploma</p>
+                </div>
+                <span class="profile-date">Sep 2020 – Jun 2025</span>
+              </div>
+              <p class="profile-meta">German International School · Abitur</p>
+              <p class="mt-2">Grade: 1,3 (GPA 3.7)</p>
+            </div>
+          </div>
+        </div>
+      {% endcall %}
+    </section>
+    {# Hidden from the homepage.
     <section id="skills">
       {% call fieldset("cat ~/skills.md") %}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div class="skill-panel">
               <h3 class="skill-title">Languages</h3>
-              <p>Java, Python, C, JavaScript, TypeScript, OCaml, HTML, CSS</p>
+              <p>Python, TypeScript, JavaScript, Java, C, OCaml, HTML, CSS</p>
             </div>
             <div class="skill-panel">
-              <h3 class="skill-title">Libraries & frameworks</h3>
-              <p>PyTorch, scikit-learn, SciPy, NumPy, pandas, PySide6, Spring Boot, React, Tailwind, Vite, PostgreSQL, HDF5</p>
+              <h3 class="skill-title">Product engineering</h3>
+              <p>React, Spring Boot, REST APIs, PostgreSQL, Flyway, Tailwind, Vite, browser extensions</p>
+            </div>
+            <div class="skill-panel">
+              <h3 class="skill-title">AI workflows</h3>
+              <p>Gemini API, structured LLM outputs, human-in-the-loop review, schema validation, workflow state and error handling, MCP</p>
+            </div>
+            <div class="skill-panel">
+              <h3 class="skill-title">Testing & security</h3>
+              <p>Playwright end-to-end tests, unit and integration testing, regression testing, OAuth, CSRF protection, access controls, feature flags</p>
+            </div>
+            <div class="skill-panel">
+              <h3 class="skill-title">Data & scientific Python</h3>
+              <p>NumPy, SciPy, pandas, PySide6, HDF5, PyTorch, scikit-learn, industrial time-series pipelines</p>
             </div>
             <div class="skill-panel">
               <h3 class="skill-title">Developer tools</h3>
-              <p>AWS, CI/CD, MCP, Git, Docker, Postman, Flyway, REST APIs</p>
+              <p>Git, GitHub Actions, CI/CD, Docker, AWS, Node.js tooling, Postman</p>
             </div>
+        </div>
+      {% endcall %}
+    </section>
+    #}
+    {% include "components/agentic-coding.html" %}
+    <section id="resources">
+      {% call fieldset("cat ~/resources.md") %}
+        <p class="mb-3 text-lg font-bold text-neutral-800">some resources I think you should check out</p>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <li>
+            <a
+              class="resource-link group"
+              href="https://github.com/ardatas/ResumeTemplate"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="min-w-0">
+                <h3 class="profile-title">best resume template ever:</h3>
+                <p class="mt-2 font-mono text-xs text-neutral-500 break-words">github.com/ardatas/ResumeTemplate</p>
+              </div>
+              <span class="resource-arrow" aria-hidden="true">{{ icon('arrow-up-right-01') }}</span>
+            </a>
+          </li>
+        </ul>
+      {% endcall %}
+    </section>
+    {% include "components/running.html" %}
+    {# Disabled: "lore so far" travel component.
+    {% include "components/travel.html" %}
+    #}
+    <section id="appointments" class="mx-auto w-full max-w-3xl">
+      {% set booking_url = "[removed]" %}
+      {% call fieldset("Book to talk to me") %}
+        <div id="appointment-picker">
+          <iframe
+            class="block h-[520px] w-full rounded-md border border-input bg-white sm:h-[560px]"
+            src="{{ booking_url }}?embed_domain=ardatas.com&amp;embed_type=Inline&amp;primary_color=284d6d"
+            title="Book a 30-minute meeting with Arda Taş"
+            loading="lazy"
+          ></iframe>
+          <script>
+            (() => {
+              const frame = document.querySelector("#appointment-picker iframe");
+              const origin = new URL(frame.src).origin;
+              window.addEventListener("message", ({ origin: sender, source, data }) => {
+                if (sender !== origin || source !== frame.contentWindow || data?.event !== "calendly.page_height") return;
+                const value = data.payload?.height;
+                if (typeof value !== "string" || !/^\d+px$/.test(value)) return;
+                // Calendly briefly reports an empty frame while a booking step loads.
+                if (parseInt(value, 10) >= 100) frame.style.height = value;
+              });
+            })();
+          </script>
+          <a class="social-link mt-2 inline-block text-sm" href="{{ booking_url }}" target="_blank" rel="noopener noreferrer">Open in Calendly ↗</a>
         </div>
       {% endcall %}
     </section>
