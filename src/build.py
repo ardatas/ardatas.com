@@ -41,9 +41,13 @@ env = Environment(
     autoescape=select_autoescape(["html"]),
 )
 
+
+def asset_version(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+
+
 # Change the stylesheet URL whenever its contents change after deployment.
-with open(os.path.join(args.output, "index.css"), "rb") as stylesheet:
-    env.globals["css_version"] = hashlib.sha256(stylesheet.read()).hexdigest()[:12]
+env.globals["css_version"] = asset_version(Path(args.output) / "index.css")
 
 # Public scripts and globe styles also need fresh URLs when their contents change.
 public_path = os.path.join(script_path, "..", "public")
@@ -51,8 +55,7 @@ env.globals["asset_versions"] = {}
 for asset in ("assets/hugeicons.svg", "favicon.svg", "favicon.ico", "favicon.png", "apple-touch-icon.png",
               "link-conversion.js", "site-path.css", "whoami-handwriting.js", "travel/globe.js", "travel/globe.css",
               "julia/explorer.js", "julia/explorer.css", "julia/manifest.json", "resume-builder/globe.js", "footer-plane.js"):
-    with open(os.path.join(public_path, asset), "rb") as source:
-        env.globals["asset_versions"][asset] = hashlib.sha256(source.read()).hexdigest()[:12]
+    env.globals["asset_versions"][asset] = asset_version(Path(public_path) / asset)
 
 if not args.no_clean:
     # delete everything inside the output directory
@@ -73,21 +76,16 @@ def bundle_entry(name, *, defines=()):
          '--define:process.env.NODE_ENV="production"', *defines, "--outfile=" + path],
         cwd=os.path.dirname(script_path), check=True,
     )
-    with open(path, "rb") as source:
-        return path, hashlib.sha256(source.read()).hexdigest()[:12]
+    return Path(path), asset_version(path)
 
 
 _, env.globals["site_path_version"] = bundle_entry("site-path")
 
 
 def write_output(content, *path):
-    # make sure every directory in the path exists
-    for i in range(len(path) - 1):
-        if not os.path.exists(os.path.join(args.output, *path[: i + 1])):
-            os.makedirs(os.path.join(args.output, *path[: i + 1]))
-
-    with open(os.path.join(args.output, *path), "w") as f:
-        f.write(content)
+    destination = Path(args.output).joinpath(*path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(content)
 
 
 make_html: mistune.Markdown = mistune.create_markdown(
@@ -98,12 +96,9 @@ make_html: mistune.Markdown = mistune.create_markdown(
 
 def get_post(folder, file):
     obj = frontmatter.load(f"posts/{folder}/{file}")
-    html = make_html(obj.content)
-
-    obj.content = html
+    obj.content = make_html(obj.content)
     obj["slug"] = file.replace(".md", "")
     obj["href"] = obj.get("href", obj.get("website", f"/{folder}/{obj['slug']}.html"))
-    obj["external"] = "website" in obj
 
     if "order" not in obj:
         obj["order"] = 0
@@ -155,18 +150,7 @@ def post_seotags(folder, post):
     if "coverImage" in post:
         items_common["image"] = urljoin(url, post["coverImage"])
 
-    items_og = {
-        **items_common,
-        "type": "website",
-    }
-
-    items_twitter = {
-        **items_common,
-        "card": "summary_large_image",
-        "domain": domain,
-    }
-
-    return og_tags(items_og) + twitter_tags(items_twitter)
+    return og_tags({**items_common, "type": "website"}) + twitter_tags(items_common)
 
 
 def render_post(folder, post):
@@ -235,26 +219,28 @@ running = load_running_stats(os.path.join(script_path, "data", "running.json"))
 with open(os.path.join(script_path, "data", "travel.json"), encoding="utf-8") as f:
     travel = json.load(f)
 travel["countries"].sort(key=lambda country: len(country["cities"]), reverse=True)
-portrait_html = subprocess.check_output(
-    ["node", "--import", "tsx", "src/render-portrait.tsx"],
-    cwd=os.path.dirname(script_path), text=True,
-)
-macbook_html = subprocess.check_output(
-    ["node", "--import", "tsx", "src/render-macbook.tsx"],
-    cwd=os.path.dirname(script_path), text=True,
-)
-loading_state_html = subprocess.check_output(
-    ["node", "--import", "tsx", "src/render-loading-state.tsx"],
-    cwd=os.path.dirname(script_path), text=True,
-)
+
+
+def render_component(entry):
+    return subprocess.check_output(
+        ["node", "--import", "tsx", f"src/render-{entry}.tsx"],
+        cwd=os.path.dirname(script_path), text=True,
+    )
+
+
 # next/image reads optional configuration from process.env in this browser bundle.
 loading_bundle, loading_state_version = bundle_entry("loading-state", defines=("--define:process.env={}",))
-with open(loading_bundle.removesuffix(".js") + ".css", "rb") as source:
-    homepage_style_version = hashlib.sha256(source.read()).hexdigest()[:12]
-rendered = index.render(homepage_style_version=homepage_style_version, loading_state_html=loading_state_html, loading_state_version=loading_state_version, lists=lists, name=name, title=name, running=running, travel=travel,
-                        portrait_html=portrait_html, macbook_html=macbook_html,
-                        macbook_files=publish_home(Path(script_path).parent / "macbook-home", Path(args.output)),
-                        exploration=build_exploration_stats(travel["countries"]))
+homepage_style_version = asset_version(loading_bundle.with_suffix(".css"))
+rendered = index.render(
+    homepage_style_version=homepage_style_version,
+    loading_state_html=render_component("loading-state"),
+    loading_state_version=loading_state_version,
+    portrait_html=render_component("portrait"),
+    macbook_html=render_component("macbook"),
+    macbook_files=publish_home(Path(script_path).parent / "macbook-home", Path(args.output)),
+    lists=lists, name=name, title=name, running=running, travel=travel,
+    exploration=build_exploration_stats(travel["countries"]),
+)
 soup = bs(rendered)
 for item in seotags:
     soup.head.append(bs(item))
@@ -281,8 +267,8 @@ subprocess.run([
     "--supported:template-literal=false", "--chunk-names=chunks/[name]-[hash]", f"--outdir={links_dir}",
 ], check=True)
 links_assets = {
-    "links_js": "links.js?v=" + hashlib.sha256((links_dir / "links.js").read_bytes()).hexdigest()[:12],
-    "links_css": "links.css?v=" + hashlib.sha256((links_dir / "links.css").read_bytes()).hexdigest()[:12],
+    "links_js": "links.js?v=" + asset_version(links_dir / "links.js"),
+    "links_css": "links.css?v=" + asset_version(links_dir / "links.css"),
 }
 # Apache and the PHP preview serve index.php. Keep the static preview shell for non-PHP servers.
 for filename, server_render in [("board-view.php", True), ("index.html", False)]:
