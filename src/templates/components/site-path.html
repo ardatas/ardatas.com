@@ -19,7 +19,7 @@
 <div id="portfolio-path">
   <nav class="nimbus-nav" data-compact="false" aria-label="Portfolio path">
     <span class="nimbus-glass" aria-hidden="true"></span>
-    {% for label, href, glyph, fx in path + ([('Links', '/links/', 'chain-link', 'pop')] if post or julia_page else []) + profiles %}
+    {% for label, href, glyph, fx in path + ([('Links', '/links/', 'chain-link', 'pop')] if post or julia_page else []) %}
       <a class="nimbus-item" href="{{ href }}" data-fx="{{ fx }}"
          {% if href.startswith('https://') %}target="_blank" rel="noopener noreferrer" aria-label="{{ label }} (opens in a new tab)"{% endif %}
          {% if (post or julia_page or links_page) and loop.index == path|length or not (post or julia_page or links_page) and loop.first %}aria-current="page"{% endif %}>

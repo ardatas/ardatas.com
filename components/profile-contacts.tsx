@@ -4,7 +4,6 @@ export default function ProfileContacts({ days }: { days: ContributionDay[] }) {
   const portrait = "/assets/arda-portrait.jpg.webp";
   return (
     <ContactCards
-      email="[removed]"
       locale="en-US"
       github={{
         username: "ardatas",

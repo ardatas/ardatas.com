@@ -53,7 +53,7 @@ env.globals["css_version"] = asset_version(Path(args.output) / "index.css")
 public_path = os.path.join(script_path, "..", "public")
 env.globals["asset_versions"] = {}
 for asset in ("assets/hugeicons.svg", "favicon.svg", "favicon.ico", "favicon.png", "apple-touch-icon.png",
-              "link-conversion.js", "site-path.css", "whoami-handwriting.js", "travel/globe.js", "travel/globe.css",
+              "site-path.css", "whoami-handwriting.js", "travel/globe.js", "travel/globe.css",
               "julia/explorer.js", "julia/explorer.css", "julia/manifest.json", "resume-builder/globe.js", "footer-plane.js"):
     env.globals["asset_versions"][asset] = asset_version(Path(public_path) / asset)
 

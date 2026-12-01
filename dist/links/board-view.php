@@ -28,7 +28,6 @@
     <script src="/site-path.js?v=ccac3088c3db" defer></script>
 
 
-    <script src="/link-conversion.js?v=33de9b6de076" defer></script>
     <script>
       /*to prevent Firefox FOUC, this must be here*/
       let FF_FOUC_FIX;
@@ -63,18 +62,6 @@
 
          aria-current="page">
         <svg aria-hidden="true" focusable="false" class="ui-icon " width="18" height="18" viewBox="0 0 24 24"><use href="/assets/hugeicons.svg?v=8db57b131cc8#chain-link"></use></svg><span class="nimbus-label">Links</span>
-      </a>
-
-      <a class="nimbus-item" href="https://linkedin.com/in/arda-tas" data-fx="pop"
-         target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)"
-         >
-        <svg aria-hidden="true" focusable="false" class="ui-icon " width="18" height="18" viewBox="0 0 24 24"><use href="/assets/hugeicons.svg?v=8db57b131cc8#linkedin-01"></use></svg><span class="nimbus-label">LinkedIn</span>
-      </a>
-
-      <a class="nimbus-item" href="https://github.com/ardatas" data-fx="pop"
-         target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)"
-         >
-        <svg aria-hidden="true" focusable="false" class="ui-icon " width="18" height="18" viewBox="0 0 24 24"><use href="/assets/hugeicons.svg?v=8db57b131cc8#github"></use></svg><span class="nimbus-label">GitHub</span>
       </a>
 
   </nav>
