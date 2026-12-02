@@ -2,7 +2,7 @@
 
 Two reproduced bugs are fixed on `codex/studyplan-overnight-qa`. The final production build passed 54 browser tests, 20 core tests, and 2 importer tests. Nothing was pushed or deployed.
 
-The worktree is `/Users/guest/Desktop/Projects/ardatas-studyplan-qa`, based on `a964a37`. The original checkout remains on `main`; its three existing edits match their pre-QA contents byte for byte. [Preservation evidence](logs/preservation.txt).
+The worktree is `../ardatas-studyplan-qa`, based on `a964a37`. The original checkout remains on `main`; its three existing edits match their pre-QA contents byte for byte. [Preservation evidence](logs/preservation.txt).
 
 ## Fixes
 

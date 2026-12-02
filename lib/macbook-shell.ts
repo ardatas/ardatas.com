@@ -2,10 +2,10 @@ export type DocumentFile = { kind: "pdf"; path: string; url: string; pages: numb
 export type HomeEntry = { kind: "directory"; path: string } | DocumentFile;
 export type ShellState = { cwd: string; previous: string };
 export const initialShell: ShellState = { cwd: "/", previous: "/" };
-const home = "/Users/ardatas";
+const home = "/Users/guest";
 export const commands = "ls [folder]   cd [folder]   pwd\nopen file.pdf   xdg-open file.pdf   ./file.pdf\nhelp   clear";
 export const promptFor = (cwd: string) =>
-  `(base) ardatas@MacBook ${cwd === "/" ? "~" : cwd.split("/").pop()} %`;
+  `(base) guest@macbook ${cwd === "/" ? "~" : cwd.split("/").pop()} %`;
 
 function words(line: string) {
   const args: string[] = [];
@@ -27,7 +27,7 @@ function words(line: string) {
 
 function lookup(files: HomeEntry[], cwd: string, operand: string): HomeEntry | undefined {
   const root = { path: "/", kind: "directory" } as const;
-  const path = operand.replace(/^~(?=\/|$)|^\/Users\/ardatas(?=\/|$)/, "") || "/";
+  const path = operand.replace(/^~(?=\/|$)|^\/Users\/guest(?=\/|$)/, "") || "/";
   let current = operand.startsWith("/") || operand === "~" || operand.startsWith("~/") ? "/" : cwd;
   let entry: HomeEntry | undefined = current === "/" ? root : files.find(f => f.path === current);
   for (const part of path.split("/").filter(Boolean)) {

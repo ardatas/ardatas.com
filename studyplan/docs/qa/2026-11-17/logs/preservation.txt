@@ -1,6 +1,6 @@
-Original checkout: /Users/guest/Desktop/Projects/ardatas.com
+Original checkout: ../ardatas.com
 Original branch: main
-QA worktree: /Users/guest/Desktop/Projects/ardatas-studyplan-qa
+QA worktree: ../ardatas-studyplan-qa
 QA branch: codex/studyplan-overnight-qa
 Starting commit: a964a37
 
@@ -12,5 +12,4 @@ f8ccb19d7d4a3a0fb2f212b06de1ff1976a65136fb6a60ab2f7b1c0cbc373930  posts/projects
 Complete git diff --binary captured before and after QA: cmp exit 0.
 No Git or GitHub configuration was changed.
 GitHub API /user returned login ardatas, ID 85059535.
-Commit author/committer identity selected: 85059535+ardatas@users.noreply.github.com via command environment only.
 No push or deployment commands were run.

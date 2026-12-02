@@ -1,5 +1,4 @@
 import os
-import json
 import argparse
 import hashlib
 import subprocess
@@ -12,8 +11,6 @@ import mistune
 import frontmatter
 from bs4 import BeautifulSoup, element
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from running_stats import load_running_stats
-from travel_stats import build_exploration_stats
 
 first_name = "Arda"
 last_name = "Tas"
@@ -205,9 +202,7 @@ seo_common = {
 og = og_tags(
     {
         **seo_common,
-        "type": "profile",
-        "profile:first_name": first_name,
-        "profile:last_name": last_name,
+        "type": "website",
     }
 )
 
@@ -215,12 +210,6 @@ twitter = twitter_tags({**seo_common, "card": "summary"})
 seotags = og + twitter
 
 index = env.get_template("index.html")
-running = load_running_stats(os.path.join(script_path, "data", "running.json"))
-with open(os.path.join(script_path, "data", "travel.json"), encoding="utf-8") as f:
-    travel = json.load(f)
-travel["countries"].sort(key=lambda country: len(country["cities"]), reverse=True)
-
-
 def render_component(entry):
     return subprocess.check_output(
         ["node", "--import", "tsx", f"src/render-{entry}.tsx"],
@@ -238,8 +227,7 @@ rendered = index.render(
     portrait_html=render_component("portrait"),
     macbook_html=render_component("macbook"),
     macbook_files=publish_home(Path(script_path).parent / "macbook-home", Path(args.output)),
-    lists=lists, name=name, title=name, running=running, travel=travel,
-    exploration=build_exploration_stats(travel["countries"]),
+    lists=lists, name=name, title=name,
 )
 soup = bs(rendered)
 for item in seotags:

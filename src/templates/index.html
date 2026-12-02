@@ -180,7 +180,6 @@
                 <span class="profile-date">Sep 2020 – Jun 2025</span>
               </div>
               <p class="profile-meta">German International School · Abitur</p>
-              <p class="mt-2">Grade: 1,3 (GPA 3.7)</p>
             </div>
           </div>
         </div>
@@ -229,46 +228,8 @@
         </ul>
       {% endcall %}
     </section>
-    {% include "components/running.html" %}
     {# Disabled: "lore so far" travel component.
     {% include "components/travel.html" %}
     #}
-    <section id="appointments">
-      {% set booking_url = "[removed]" %}
-      {% call fieldset("Book to talk to me") %}
-        <details id="appointment-picker" class="group">
-          <summary class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded px-2 text-sm focus-visible:outline focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
-            <span class="font-medium">30-minute call</span>
-            <span class="inline-flex items-center gap-2 underline underline-offset-2">
-              <span class="group-open:hidden">Choose a time</span>
-              <span class="hidden group-open:inline">Hide calendar</span>
-              <span aria-hidden="true" class="inline-block size-2 rotate-45 border-b border-r border-current group-open:rotate-[225deg]"></span>
-            </span>
-          </summary>
-          <div class="mx-auto mt-1 w-full max-w-2xl rounded-md border border-input bg-[var(--inset-surface)]">
-            <iframe
-              class="block h-[min(32rem,75svh)] w-full rounded-[inherit]"
-              src="{{ booking_url }}?embed_domain=ardatas.com&amp;embed_type=Inline&amp;hide_event_type_details=1&amp;background_color=edf3f8&amp;primary_color=284d6d"
-              title="Book a 30-minute meeting with Arda Taş"
-              loading="lazy"
-            ></iframe>
-          </div>
-          <script>
-            (() => {
-              const frame = document.querySelector("#appointment-picker iframe");
-              const origin = new URL(frame.src).origin;
-              window.addEventListener("message", ({ origin: sender, source, data }) => {
-                if (sender !== origin || source !== frame.contentWindow || data?.event !== "calendly.page_height") return;
-                const value = data.payload?.height;
-                if (typeof value !== "string" || !/^\d+px$/.test(value)) return;
-                // Calendly briefly reports an empty frame while a booking step loads.
-                if (parseInt(value, 10) >= 100) frame.style.height = value;
-              });
-            })();
-          </script>
-          <a class="social-link mt-2 inline-block text-sm" href="{{ booking_url }}" target="_blank" rel="noopener noreferrer">Open in Calendly ↗</a>
-        </details>
-      {% endcall %}
-    </section>
   </div>
 {% endblock %}

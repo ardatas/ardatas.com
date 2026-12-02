@@ -6,3 +6,7 @@ deployment:
     - export STUDYPLANPATH=/home/ardatas/studyplan.ardatas.com/
     - /bin/test -d "$STUDYPLANPATH"
     - /bin/cp -a studyplan/dist/assets studyplan/dist/licenses studyplan/dist/index.html studyplan/dist/favicon.svg "$STUDYPLANPATH"
+    - /bin/cp studyplan/dist/robots.txt "$STUDYPLANPATH"
+    - /usr/bin/python3 scripts/install-host-privacy.py "$DEPLOYPATH"
+    - /usr/bin/python3 scripts/install-host-privacy.py "$STUDYPLANPATH"
+    - /bin/bash scripts/retire-public-files.sh "$DEPLOYPATH" "$STUDYPLANPATH"

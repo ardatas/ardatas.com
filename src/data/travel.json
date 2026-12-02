@@ -1,0 +1,27 @@
+{
+  "countries": [
+    {
+      "id": "gb",
+      "name": "United Kingdom",
+      "lat": 55,
+      "lon": -3,
+      "altitude": 0.43,
+      "cities": [
+        {
+          "id": "gb-0",
+          "name": "London",
+          "lat": 51.51,
+          "lon": -0.13,
+          "base": null
+        }
+      ],
+      "continent": "Europe"
+    }
+  ],
+  "easterEgg": {
+    "name": "Bielefeld",
+    "lat": 52.0302,
+    "lon": 8.5325,
+    "message": "Does not exist."
+  }
+}

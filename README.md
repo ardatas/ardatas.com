@@ -67,20 +67,6 @@ resolve to the same folder. To add a registry component, run
 `pnpm dlx shadcn@latest add <component>` from the repository root. Run
 `pnpm typecheck` to check the React components and their aliases.
 
-## Running stats
-
-The custom running card uses `src/data/running.json`. Update the snapshot and
-run `pnpm build` to regenerate the page. It does not update automatically.
-
-Keep all totals within the same period. Store distance in kilometres, moving
-time in seconds, run count as an integer, and elevation gain in metres. Use
-`YYYY-MM-DD` for `updated_at`. Leave unavailable values as `null`.
-
-`best_efforts` stores Strava's all-time best efforts separately from the annual totals.
-Each entry has a `distance` label, a `time`, and its source Strava activity `url`.
-Only include distances with recorded best efforts; do not extrapolate times.
-The card includes the snapshot date and a link to the Strava profile.
-
 ## Map
 ```
 portfolio-website
@@ -118,10 +104,10 @@ portfolio-website
 
 ## Travel globe
 
-The home page includes a self-contained 3D globe after Resources. Edit
+The disabled travel globe uses a sample dataset. Edit
 `src/data/travel.json` to add places; coordinates are city-centre latitude and
 longitude in degrees. Country and place totals are generated from that data.
-Munich uses `base: "home"`, Istanbul uses `base: "second"`. Bielefeld is a separate
+Bielefeld is a separate
 easter egg and is excluded from the visited-place count.
 
 Run `pnpm build` to include the globe and all its assets in `dist/travel/`.
