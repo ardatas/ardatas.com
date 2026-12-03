@@ -3,7 +3,14 @@ export type HomeEntry = { kind: "directory"; path: string } | DocumentFile;
 export type ShellState = { cwd: string; previous: string };
 export const initialShell: ShellState = { cwd: "/", previous: "/" };
 const home = "/Users/guest";
-export const commands = "ls [folder]   cd [folder]   pwd\nopen file.pdf   xdg-open file.pdf   ./file.pdf\nhelp   clear";
+const profiles = new Map([
+  ["strava", "https://www.strava.com/athletes/154252817"],
+  ["linkedin", "https://linkedin.com/in/arda-tas"],
+  ["github", "https://github.com/ardatas"],
+]);
+const socialCommands = Array.from(profiles.keys(), name => `curl ${name}`).join("\n");
+
+export const commands = "ls [folder]   cd [folder]   pwd\nopen file.pdf   xdg-open file.pdf   ./file.pdf\nsocials   curl <profile>\nhelp   clear";
 export const promptFor = (cwd: string) =>
   `(base) guest@macbook ${cwd === "/" ? "~" : cwd.split("/").pop()} %`;
 
@@ -42,6 +49,7 @@ function lookup(files: HomeEntry[], cwd: string, operand: string): HomeEntry | u
 
 export interface ShellResult extends ShellState {
   output: string;
+  profileUrl?: string;
   document?: DocumentFile;
   clear?: boolean;
 }
@@ -52,6 +60,12 @@ export function execute(files: HomeEntry[], state: ShellState, line: string): Sh
   if (!args) return result("Unclosed quote or trailing backslash.");
   if (!args.length) return result("");
   const [command, operand] = args;
+  if (command === "socials") return result(args.length === 1 ? socialCommands : "Usage: socials");
+  if (command === "curl") {
+    const url = profiles.get((operand ?? "").toLowerCase()) ?? Array.from(profiles.values()).find(link => link === operand);
+    if (!url || args.length !== 2) return result("Choose a profile:\n" + socialCommands);
+    return { ...result(url), profileUrl: url };
+  }
   const direct = command.startsWith("./") && command.toLowerCase().endsWith(".pdf");
   if (args.length > 2 || (direct && args.length !== 1)) return result("Expected one path. Quote names that contain spaces.");
   if (operand !== undefined && ["help", "clear", "pwd"].includes(command)) return result(`Usage: ${command}`);
