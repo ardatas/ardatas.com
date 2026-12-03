@@ -26,13 +26,9 @@
       </div>
     {% endcall %}
     <script src="/whoami-handwriting.js?v={{ asset_versions['whoami-handwriting.js'] }}" defer></script>
-    <section id="github-wrapped">
-      {% call fieldset("GitHub Wrapped 2026") %}
-        <a class="mx-auto block max-w-xl" href="https://git-wrapped.com/2026/ardatas" target="_blank" rel="noopener noreferrer">
-          <img class="block h-auto w-full" src="https://git-wrapped.com/api/github/wrapped-card?username=ardatas&amp;theme=0" width="1200" height="630" alt="@ardatas’s GitHub Wrapped 2026" referrerpolicy="no-referrer" />
-        </a>
-      {% endcall %}
-    </section>
+    <a id="github-wrapped" class="block" href="https://git-wrapped.com/2026/ardatas" target="_blank" rel="noopener noreferrer">
+      <img class="block h-auto w-full" src="https://git-wrapped.com/api/github/wrapped-card?username=ardatas&amp;theme=0" width="1200" height="630" alt="@ardatas’s GitHub Wrapped 2026" referrerpolicy="no-referrer" />
+    </a>
     <section id="experience">
       {% call fieldset("cat ~/experience.md") %}
         <p class="mb-3 text-lg font-bold text-neutral-800">Research, engineering, and community work.</p>
@@ -153,6 +149,7 @@
         <div id="macbook-desktop" data-files='{{ macbook_files | tojson }}'>{{ macbook_html | safe }}</div>
       {% endcall %}
     </section>
+    {# Temporarily disabled: standalone GitHub activity calendar.
     <section id="github-activity">
       {% call fieldset("git log · GitHub activity") %}
         <div id="github-calendar">
@@ -160,6 +157,7 @@
         </div>
       {% endcall %}
     </section>
+    #}
     <section id="education">
       {% call fieldset("cat ~/education.md") %}
         <div class="flex flex-col gap-3">
