@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Maximize2, Minimize2 } from "lucide-react";
 import { MacbookFinder, type FinderLocation } from "@/components/macbook-finder";
 import { MacOSMenuBar } from "@/components/ui/mac-os-menu-bar";
 import { Terminal } from "@/components/ui/terminal";
@@ -40,9 +41,28 @@ export function MacbookDesktop({ files = [] }: { files?: HomeEntry[] }) {
   const [now, setNow] = useState<Date | null>(null);
   const [file, setFile] = useState<DocumentFile | null>(null);
   const [muted, setMuted] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const expandButton = useRef<HTMLButtonElement>(null);
   const openSound = useRef<HTMLAudioElement>(null);
   const enter = useRef<HTMLButtonElement>(null);
   const time = now ? timeFormat.format(now) : "–:––";
+  useEffect(() => {
+    if (!expanded) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function keydown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setExpanded(false);
+      expandButton.current?.focus({ preventScroll: true });
+    }
+    window.addEventListener("keydown", keydown, true);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", keydown, true);
+    };
+  }, [expanded]);
   useEffect(() => {
     setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 15000);
@@ -91,10 +111,10 @@ export function MacbookDesktop({ files = [] }: { files?: HomeEntry[] }) {
   }
 
   return (
-    <div className="macbook-desktop">
+    <div className="macbook-desktop" data-expanded={expanded || undefined}>
       <audio ref={openSound} src="/macbook/document-open.wav" preload="none" muted={muted} />
       <MacbookPro src="/macbook/wallpaper.webp" role="img" aria-label="Arda’s MacBook Pro with the wallpaper “do first, perfect later.”" />
-      <div className="macbook-screen">
+      <div className="macbook-screen" style={expanded ? { backgroundImage: "url('/macbook/wallpaper.webp')" } : undefined}>
         {locked ? <div className="mac-lock">
           <div className="mac-lock-clock"><span>{now && dateFormat.format(now)}</span><strong>{time}</strong></div>
           <button ref={enter} className="mac-unlock" onClick={() => { setApp("Finder"); setFinder(null); setVisible(true); setLocked(false); }}>
@@ -112,6 +132,12 @@ export function MacbookDesktop({ files = [] }: { files?: HomeEntry[] }) {
           <MacOSDock apps={apps} launch={{ finder: () => go("/"), terminal: showTerminal }} terminalOpen={visible} />
         </>}
       </div>
+      <button ref={expandButton} type="button" className="macbook-expand"
+        aria-label={expanded ? "Exit fullscreen (Esc)" : "Expand MacBook screen"}
+        title={expanded ? "Exit fullscreen (Esc)" : "Expand MacBook screen"}
+        aria-pressed={expanded} onClick={() => setExpanded(value => !value)}>
+        {expanded ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+      </button>
       {file && <DocumentWindow key={file.path} file={file} onClose={() => {
         setFile(null);
         if (finder) document.querySelector<HTMLElement>(".mac-finder-files button")?.focus({ preventScroll: true });
