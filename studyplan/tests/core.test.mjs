@@ -6,8 +6,8 @@ import {slots} from '../src/data.ts';
 import {exportICS,berlinUTC,foldLine,escapeICS} from '../src/calendar.ts';
 import {DEFAULT_PLAN,parsePlan,encodePlan,activeOccurrences,conflicts,layout,monday,berlinNow} from '../src/model.ts';
 const plan=(selected,extra={})=>({...DEFAULT_PLAN,selected,...extra});
-test('all 125 sourced slots have valid, unique dated occurrences',()=>{
- assert.equal(slots.length,125);const ids=new Set();
+test('all 127 sourced slots have valid, unique dated occurrences',()=>{
+ assert.equal(slots.length,127);const ids=new Set();
  for(const s of slots){assert.match(s.source,/^https:\/\//);assert.ok(s.checkedAt);assert.ok(s.occurrences.length);for(const e of s.occurrences){assert.ok(!ids.has(e.id),e.id);ids.add(e.id);assert.ok(e.start<e.end);assert.match(e.date,/^202[67]-\d\d-\d\d$/);assert.ok(e.room);assert.ok(e.tutor);}}
 });
 test('Berlin times stay correct across DST and independent of host timezone',()=>{
@@ -60,7 +60,7 @@ test('assembly suspension excludes only overlapping known Garching sessions, ret
  assert.equal(conflict.status,'source-conflict');assert.equal(conflict.sourceStatus,'scheduled');assert.equal(conflict.start,'10:00');assert.match(conflict.conflictReason,/FVV/);
  const all=plan(slots.map(s=>s.id));const ics=exportICS(slots,all,true);
  assert.ok(!ics.includes('UID:its-16-2026-10-28@'));
- for(const slot of slots.filter(s=>s.course==='gdb'))for(const e of slot.occurrences.filter(e=>e.date==='2026-11-10'&&e.start<'11:30'&&e.end>'10:00')){assert.equal(e.status,'source-conflict');assert.ok(!ics.includes('UID:'+e.id+'@'));}
+ for(const slot of slots.filter(s=>s.course==='gdb'))for(const e of slot.occurrences.filter(e=>e.date==='2026-11-10'&&e.start<'11:30'&&e.end>'10:00')){assert.equal(e.status,['gdb-12','gdb-59'].includes(slot.id)?'cancelled':'source-conflict');assert.ok(!ics.includes('UID:'+e.id+'@'));}
  for(const unchanged of [{...conflict,status:'scheduled',room:'Unknown campus'}, {...conflict,status:'scheduled',start:'11:30',end:'12:30'}, {...conflict,status:'scheduled',start:'08:30',end:'10:00'}, {...conflict,status:'scheduled',date:'2026-11-04'}, {...conflict,status:'cancelled'}])assert.strictEqual(applyAssemblyException(unchanged),unchanged);
 });
 
@@ -72,7 +72,7 @@ test('overlap groups retain every option and split adjacent sessions',async()=>{
 
 
 test('NumProg uses Moodle corrections, split groups and online options without cancelled groups',()=>{
- const num=slots.filter(s=>s.course==='num');assert.equal(num.length,18);
+ const num=slots.filter(s=>s.course==='num');assert.equal(num.length,20);
  const first=num.find(s=>s.id==='num-01').occurrences[0];
  assert.equal(first.start,'10:00');assert.equal(first.room,'00.13.054');
  assert.equal(num.find(s=>s.id==='num-02').occurrences[0].room,'03.09.012');
@@ -104,4 +104,20 @@ test('official holiday calendar excludes every course and retains both break bou
  assert.ok(gdb.some(s=>activeOccurrences(s,all).some(e=>e.date==='2026-12-23')));
  assert.ok(gdb.some(s=>activeOccurrences(s,all).some(e=>e.date==='2027-01-07')));
  const cancelled={...fixture,date:'2026-12-03',status:'cancelled'};assert.strictEqual(applyHolidayException(cancelled),cancelled);
+});
+
+test('course notices preserve history and remove closed groups from subsequent exports',()=>{
+ for(const [id,previous,first] of [
+  ['its-6','2026-11-23','2026-11-30'],['its-26','2026-11-19','2026-11-26'],
+  ['its-17','2026-12-02','2026-12-09'],['gbs-645','2026-11-10','2026-11-17'],
+  ['gbs-635','2026-11-13','2026-11-20'],
+ ]){
+  const group=slots.find(s=>s.id===id);
+  assert.equal(group.occurrences.find(e=>e.date===previous).status,'scheduled');
+  assert.equal(group.occurrences.find(e=>e.date===first).status,'cancelled');
+  assert.doesNotMatch(exportICS([group],plan([id],{from:first})),/BEGIN:VEVENT/);
+ }
+ const replacement=slots.find(s=>s.id==='num-replacement-dec04');
+ assert.equal(replacement.occurrences.length,1);
+ assert.match(exportICS([replacement],plan([replacement.id])),/DTSTART:20261204T090000Z/);
 });

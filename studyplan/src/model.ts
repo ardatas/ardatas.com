@@ -1,5 +1,5 @@
 export interface Occurrence { id: string; date: string; start: string; end: string; room: string; tutor: string; status: string; source: string; sourceStatus?: string; conflictReason?: string; conflictSource?: string }
-export interface Slot { id: string; course: string; kind: string; label: string; source: string; checkedAt: string; note: string; occurrences: Occurrence[] }
+export interface Slot { id: string; closedFrom?: string; course: string; kind: string; label: string; source: string; checkedAt: string; note: string; occurrences: Occurrence[] }
 export interface Plan { version: 1; selected: string[]; from: string; to: string; excluded: string[] }
 export const DEFAULT_PLAN: Plan = { version: 1, selected: [], from: '2026-10-28', to: '2027-02-05', excluded: [] };
 export const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
