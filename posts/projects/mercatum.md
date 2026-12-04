@@ -3,7 +3,7 @@ title: "MercaTUM"
 summary: "On-demand LLM marketplace prototype with BSV micropayments and MCP integration for external AI agents."
 coverImage: "/assets/logo-github.svg"
 order: -5.5
-website: "https://github.com/ardatas/mercaTUM-"
+website: "https://devfolio.co/projects/mercatum-2a92"
 highlights:
   - "Built at the TUM Blockchain & AI Hackathon."
   - "Awarded 3rd place in BSV Association’s DeFi Rails for Agentic Payments track."
