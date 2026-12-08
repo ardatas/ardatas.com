@@ -10,7 +10,7 @@ const profiles = new Map([
 ]);
 const socialCommands = Array.from(profiles.keys(), name => `curl ${name}`).join("\n");
 
-export const commands = "ls [folder]   cd [folder]   pwd\nopen file.pdf   xdg-open file.pdf   ./file.pdf\nsocials   curl <profile>\ncd ~/Projects   ls   curl <project>\nhelp   clear";
+export const commands = "ls [folder]   cd [folder]   pwd\nopen file.pdf   open -file.pdf   xdg-open file.pdf   ./file.pdf\nsocials   curl <profile>\ncd ~/Projects   ls   curl <project>\nhelp   clear";
 export const promptFor = (cwd: string) =>
   `(base) guest@macbook ${cwd === "/" ? "~" : cwd.split("/").pop()} %`;
 
@@ -79,7 +79,11 @@ export function execute(files: HomeEntry[], state: ShellState, line: string): Sh
   if (!direct && !["cd", "ls", "open", "xdg-open"].includes(command)) return result(`Command not found: ${command}. Type help for commands.`);
   if (!direct && command !== "cd" && command !== "ls" && !operand) return result(`Usage: ${command} file.pdf`);
   const target = direct ? command : operand ?? (command === "cd" ? "~" : ".");
-  const entry = lookup(files, state.cwd, command === "cd" && target === "-" ? state.previous : target);
+  let entry = lookup(files, state.cwd, command === "cd" && target === "-" ? state.previous : target);
+  if (!entry && command === "open" && /^-.+\.pdf$/i.test(target)) {
+    const pdf = lookup(files, state.cwd, target.slice(1));
+    if (pdf?.kind === "pdf") entry = pdf;
+  }
   if (!entry) return result(`No such file or directory: ${target}`);
   if (command === "ls") {
     if (entry.kind !== "directory") return result(entry.path.split("/").pop()!);
