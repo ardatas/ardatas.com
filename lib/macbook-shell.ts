@@ -1,5 +1,5 @@
 export type DocumentFile = { kind: "pdf"; path: string; url: string; pages: number };
-export type HomeEntry = { kind: "directory"; path: string } | DocumentFile;
+export type HomeEntry = { kind: "directory"; path: string } | DocumentFile | { kind: "link"; path: string; url: string };
 export type ShellState = { cwd: string; previous: string };
 export const initialShell: ShellState = { cwd: "/", previous: "/" };
 const home = "/Users/guest";
@@ -10,7 +10,7 @@ const profiles = new Map([
 ]);
 const socialCommands = Array.from(profiles.keys(), name => `curl ${name}`).join("\n");
 
-export const commands = "ls [folder]   cd [folder]   pwd\nopen file.pdf   xdg-open file.pdf   ./file.pdf\nsocials   curl <profile>\nhelp   clear";
+export const commands = "ls [folder]   cd [folder]   pwd\nopen file.pdf   xdg-open file.pdf   ./file.pdf\nsocials   curl <profile>\ncd ~/Projects   ls   curl <project>\nhelp   clear";
 export const promptFor = (cwd: string) =>
   `(base) guest@macbook ${cwd === "/" ? "~" : cwd.split("/").pop()} %`;
 
@@ -49,7 +49,7 @@ function lookup(files: HomeEntry[], cwd: string, operand: string): HomeEntry | u
 
 export interface ShellResult extends ShellState {
   output: string;
-  profileUrl?: string;
+  linkUrl?: string;
   document?: DocumentFile;
   clear?: boolean;
 }
@@ -62,9 +62,13 @@ export function execute(files: HomeEntry[], state: ShellState, line: string): Sh
   const [command, operand] = args;
   if (command === "socials") return result(args.length === 1 ? socialCommands : "Usage: socials");
   if (command === "curl") {
-    const url = profiles.get((operand ?? "").toLowerCase()) ?? Array.from(profiles.values()).find(link => link === operand);
-    if (!url || args.length !== 2) return result("Choose a profile:\n" + socialCommands);
-    return { ...result(url), profileUrl: url };
+    if (args.length === 2) {
+      const entry = lookup(files, state.cwd, operand);
+      const project = entry?.kind === "link" ? entry : files.find(f => f.kind === "link" && f.url === operand);
+      const url = project?.kind === "link" ? project.url : profiles.get(operand.toLowerCase()) ?? Array.from(profiles.values()).find(link => link === operand);
+      if (url) return { ...result(url), linkUrl: url };
+    }
+    return result("In ~/Projects, use ls then curl <project>. For profiles:\n" + socialCommands);
   }
   const direct = command.startsWith("./") && command.toLowerCase().endsWith(".pdf");
   if (args.length > 2 || (direct && args.length !== 1)) return result("Expected one path. Quote names that contain spaces.");
@@ -78,7 +82,7 @@ export function execute(files: HomeEntry[], state: ShellState, line: string): Sh
   const entry = lookup(files, state.cwd, command === "cd" && target === "-" ? state.previous : target);
   if (!entry) return result(`No such file or directory: ${target}`);
   if (command === "ls") {
-    if (entry.kind === "pdf") return result(entry.path.split("/").pop()!);
+    if (entry.kind !== "directory") return result(entry.path.split("/").pop()!);
     const prefix = entry.path === "/" ? "/" : entry.path + "/";
     return result(files.filter(f => f.path.startsWith(prefix) && !f.path.slice(prefix.length).includes("/"))
       .map(f => f.path.slice(prefix.length) + (f.kind === "directory" ? "/" : "")).join("  "));
@@ -88,5 +92,6 @@ export function execute(files: HomeEntry[], state: ShellState, line: string): Sh
     return { ...result(""), previous: state.cwd, cwd: entry.path };
   }
   if (entry.kind === "directory") return result(`Use cd to enter ${target}.`);
+  if (entry.kind === "link") return { ...result(entry.url), linkUrl: entry.url };
   return { ...result(""), document: entry };
 }

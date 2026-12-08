@@ -26,7 +26,7 @@ export function Terminal({ files, visible, onActivate, onHide, onOpen }: {
     } else setHistoryIndex(history.length);
     draft.current = "";
     setInput("");
-    if (result.profileUrl) window.open(result.profileUrl, "_blank", "noopener,noreferrer");
+    if (result.linkUrl) window.open(result.linkUrl, "_blank", "noopener,noreferrer");
     if (result.document) onOpen(result.document);
   }
 
@@ -36,7 +36,7 @@ export function Terminal({ files, visible, onActivate, onHide, onOpen }: {
       <span>{state.cwd === "/" ? "~" : state.cwd.split("/").pop()} — zsh</span>
     </header>
     <div className="mac-terminal-scroll" ref={scroll}>
-      <div className="mac-terminal-hint">Type <b>ls</b> for files, <b>socials</b> for profiles, or <b>help</b> for all commands.</div>
+      <div className="mac-terminal-hint">Type <b>cd Projects</b>, then <b>ls</b> and <b>curl &lt;project&gt;</b> to open a project. Type <b>help</b> for all commands.</div>
       <div role="log" aria-label="Terminal history">{lines.map((line, i) => <pre key={i}>{line}</pre>)}</div>
       <form onSubmit={event => { event.preventDefault(); submit(input); }}>
         <label htmlFor="mac-command">{promptFor(state.cwd)}</label>{" "}

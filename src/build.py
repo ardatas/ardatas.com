@@ -1,11 +1,12 @@
 import os
 import argparse
 import hashlib
+import re
 import subprocess
 from pathlib import Path
 from macbook_files import publish_home
 from shutil import rmtree
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import mistune
 import frontmatter
@@ -221,13 +222,35 @@ def render_component(entry):
 # next/image reads optional configuration from process.env in this browser bundle.
 loading_bundle, loading_state_version = bundle_entry("loading-state", defines=("--define:process.env={}",))
 homepage_style_version = asset_version(loading_bundle.with_suffix(".css"))
+# Index the links visitors actually see, including secondary demos and write-ups.
+macbook_files = publish_home(Path(script_path).parent / "macbook-home", Path(args.output))
+used_paths = {entry["path"] for entry in macbook_files}
+for project in bs(lists["projects"]).select(".project-entry"):
+    title = project.select_one(".project-name").get_text(strip=True)
+    alias = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    links = dict.fromkeys(a["href"] for a in project.select(".project-description a[href]"))
+    targets = [urljoin(url, link) for link in links]
+    targets = [target for target in targets if urlsplit(target).scheme in {"http", "https"}]
+    targets.sort(key=lambda target: urlsplit(target).hostname != "github.com")
+    for position, target in enumerate(targets):
+        host = urlsplit(target).hostname
+        suffix = host.split(".")[0] if host != domain else urlsplit(target).path.strip("/").split("/")[0]
+        base = "/Projects/" + (alias if position == 0 else f"{alias}-{suffix}")
+        path = base
+        number = 2
+        while path in used_paths:
+            path = f"{base}-{number}"
+            number += 1
+        used_paths.add(path)
+        macbook_files.append({"kind": "link", "path": path, "url": target})
+
 rendered = index.render(
     homepage_style_version=homepage_style_version,
     loading_state_html=render_component("loading-state"),
     loading_state_version=loading_state_version,
     portrait_html=render_component("portrait"),
     macbook_html=render_component("macbook"),
-    macbook_files=publish_home(Path(script_path).parent / "macbook-home", Path(args.output)),
+    macbook_files=macbook_files,
     lists=lists, name=name, title=name,
 )
 soup = bs(rendered)

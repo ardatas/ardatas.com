@@ -22,8 +22,12 @@ export function MacbookFinder({ location, files, icons, go, open, close }: {
     </header>
     {location.searching && <input ref={search} aria-label="Search files and folders" placeholder="Search files and folders" value={query} onChange={e => setQuery(e.target.value)} />}
     <div className="mac-finder-files" data-icons={icons && !location.searching}>
-      {entries.map(entry => <button key={entry.path} title={entry.path} onClick={() => entry.kind === "pdf" ? open(entry) : go(entry.path)}>
-        {entry.kind === "directory" ? <img alt="" src="/macbook/icons/folder.webp" /> : <span className="mac-file-icon" aria-hidden="true">PDF</span>}
+      {entries.map(entry => <button key={entry.path} title={entry.path} onClick={() => {
+        if (entry.kind === "link") window.open(entry.url, "_blank", "noopener,noreferrer");
+        else if (entry.kind === "pdf") open(entry);
+        else go(entry.path);
+      }}>
+        {entry.kind === "directory" ? <img alt="" src="/macbook/icons/folder.webp" /> : <span className="mac-file-icon" aria-hidden="true">{entry.kind === "link" ? "↗" : "PDF"}</span>}
         {entry.path.split("/").pop()}
       </button>)}
       {!entries.length && <small>{location.searching ? "No matching files" : "Empty folder"}</small>}
