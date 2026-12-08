@@ -21,7 +21,7 @@
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="/index.css?v=6965c02d583f" />
+    <link rel="stylesheet" href="/index.css?v=fff1b2bd6693" />
 
     <link rel="stylesheet" href="/site-path.css?v=db66aeaf8a44" />
 

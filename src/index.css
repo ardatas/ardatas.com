@@ -201,18 +201,22 @@ article {
   white-space: pre;
 }
 
+.handwritten-circle {
+  padding-inline: 0.4em;
+}
+
 .handwritten-ring {
   position: absolute;
-  top: 0.04em;
-  left: -0.26em;
-  width: calc(100% + 0.52em);
-  height: calc(100% - 0.08em);
+  top: -0.08em;
+  left: 0;
+  width: 100%;
+  height: calc(100% + 0.16em);
   overflow: visible;
   pointer-events: none;
 }
 
 .whoami-note.is-writing .handwritten-word {
-  animation: whoami-write var(--ink-duration) linear var(--ink-delay) both;
+  animation: whoami-write var(--ink-duration) linear var(--ink-delay) backwards;
 }
 
 .whoami-note.is-writing a {
