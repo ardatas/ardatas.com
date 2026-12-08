@@ -44,7 +44,9 @@ type WindowRect = { x: number; y: number; width: number; height: number };
 function limits() {
   const right = window.innerWidth - margin;
   const bottom = window.innerHeight - margin;
-  const top = Math.max(margin, Math.ceil(document.getElementById("portfolio-path")?.getBoundingClientRect().bottom ?? 0) + margin);
+  const nav = document.getElementById("portfolio-path");
+  const navBottom = nav ? Math.min(nav.getBoundingClientRect().bottom, margin + nav.offsetHeight) : 0;
+  const top = Math.max(margin, Math.min(Math.ceil(navBottom) + margin, window.innerHeight * 0.4));
   const maxWidth = Math.min(1000, right - margin);
   const maxHeight = Math.min(1200, bottom - top);
   return { right, bottom, top, maxWidth, maxHeight, minWidth: Math.min(320, maxWidth), minHeight: Math.min(360, maxHeight) };
@@ -59,10 +61,9 @@ function fit(rect: WindowRect, area = limits()): WindowRect {
 function initialWindow(): WindowRect {
   const area = limits();
   const height = Math.round(area.maxHeight * 0.94);
-  // Start with an A4-shaped reading area, allowing for the toolbar and page margins.
-  const width = clamp(Math.round((height - 68) / Math.SQRT2 + 28), area.minWidth, area.maxWidth);
-  return fit({ width, height, x: margin + Math.random() * (area.right - margin - width),
-    y: area.top + Math.random() * (area.bottom - area.top - height) }, area);
+  const width = Math.min(760, area.maxWidth);
+  return fit({ width, height, x: (window.innerWidth - width) / 2,
+    y: area.top + (area.bottom - area.top - height) / 2 }, area);
 }
 
 function resizeFromCorner(rect: WindowRect, width: number, height: number) {
