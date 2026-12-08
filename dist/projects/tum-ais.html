@@ -10,18 +10,18 @@
 <link href="/favicon.png?v=a468793563a0" rel="icon" sizes="32x32" type="image/png"/>
 <link href="/favicon.svg?v=64398e270667" rel="icon" sizes="any" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png?v=1f8131d0b843" rel="apple-touch-icon" sizes="180x180"/>
-<title>Arda Tas | AI Systems at TUM AIS</title>
+<title>Arda Tas | Searchable experiment records at TUM AIS</title>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&amp;family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&amp;family=Instrument+Sans:wdth,wght@75..100,400..700&amp;display=swap" rel="stylesheet"/>
-<link href="/index.css?v=2f7b7d4fe56b" rel="stylesheet"/>
+<link href="/index.css?v=6965c02d583f" rel="stylesheet"/>
 <link href="/site-path.css?v=db66aeaf8a44" rel="stylesheet"/>
 <script defer="" src="/site-path.js?v=ccac3088c3db"></script>
 <script>
       /*to prevent Firefox FOUC, this must be here*/
       let FF_FOUC_FIX;
     </script>
-<meta content="https://ardatas.com/projects/tum-ais" property="og:url"/><meta content="Arda Tas | AI Systems at TUM AIS" property="og:title"/><meta content="Context-aware LLMs, RAG, and ontologies" property="og:description"/><meta content="https://ardatas.com/assets/experience.svg" property="og:image"/><meta content="website" property="og:type"/><meta content="Context-aware LLMs, RAG, and ontologies" name="description"/><meta content="ardatas.com" property="twitter:domain"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://ardatas.com/projects/tum-ais" property="twitter:url"/><meta content="Arda Tas | AI Systems at TUM AIS" name="twitter:title"/><meta content="Context-aware LLMs, RAG, and ontologies" name="twitter:description"/><meta content="https://ardatas.com/assets/experience.svg" name="twitter:image"/></head>
+<meta content="https://ardatas.com/projects/tum-ais" property="og:url"/><meta content="Arda Tas | Searchable experiment records at TUM AIS" property="og:title"/><meta content="Project-scoped retrieval and traceable data for construction robotics" property="og:description"/><meta content="https://ardatas.com/assets/experience.svg" property="og:image"/><meta content="website" property="og:type"/><meta content="Project-scoped retrieval and traceable data for construction robotics" name="description"/><meta content="ardatas.com" property="twitter:domain"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://ardatas.com/projects/tum-ais" property="twitter:url"/><meta content="Arda Tas | Searchable experiment records at TUM AIS" name="twitter:title"/><meta content="Project-scoped retrieval and traceable data for construction robotics" name="twitter:description"/><meta content="https://ardatas.com/assets/experience.svg" name="twitter:image"/></head>
 <body class="text-[#101114]" id="top">
 <div class="flex min-h-screen flex-col max-w-5xl mx-auto px-4 py-3 sm:py-8 text-[17px] leading-[1.55] sm:text-lg sm:leading-[1.55] font-[450] tracking-[-0.005em] antialiased font-sans">
 <div id="portfolio-path">
@@ -34,7 +34,7 @@
 <svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#dashboard-square-01"></use></svg><span class="nimbus-label">Projects</span>
 </a>
 <a aria-current="page" class="nimbus-item" data-fx="pop" href="/projects/tum-ais.html">
-<svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#file-02"></use></svg><span class="nimbus-label">AI Systems at TUM AIS</span>
+<svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#file-02"></use></svg><span class="nimbus-label">Searchable experiment records at TUM AIS</span>
 </a>
 <a class="nimbus-item" data-fx="pop" href="/links/">
 <svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#chain-link"></use></svg><span class="nimbus-label">Links</span>
@@ -47,18 +47,17 @@
 <h2 class="section-title mx-1 md:mx-2 [overflow-wrap:anywhere] font-mono italic tracking-tight px-1">cat ~/projects/tum-ais.html</h2>
 </legend>
 <article class="[overflow-wrap:anywhere]">
-<h2 class="m-0 mb-1 text-4xl">AI Systems at TUM AIS</h2>
-<h3 class="italic text-xl m-0 font-normal">Context-aware LLMs, RAG, and ontologies</h3>
+<h2 class="m-0 mb-1 text-4xl">Searchable experiment records at TUM AIS</h2>
+<h3 class="italic text-xl m-0 font-normal">Project-scoped retrieval and traceable data for construction robotics</h3>
 <div class="h-4"></div>
 </article>
 <img alt="" class="mb-4 h-16 w-16 object-contain" src="/assets/experience.svg"/>
 <article class="[overflow-wrap:anywhere]">
-<p>I work on a retrieval-augmented assistant for manufacturing research at TUM AIS. An ontology describes the relationships in an experimental campaign. A Python pipeline turns campaign records into a graph that the assistant can query.</p>
-<p>The retrieval layer selects graph context for a question and passes it to a language model served through Ollama. Keeping graph generation separate from model inference lets us test retrieval against campaign data independently of the model server.</p>
-<details class="mt-3">
-<summary class="cursor-pointer">Highlights</summary>
-<ul><li>Building AI systems with context-aware LLMs, retrieval-augmented generation (RAG), and ontologies.</li></ul>
-</details>
+<p>I built a system that lets construction robotics researchers document experiments and ask questions about sensor readings, audio recordings, and video data. The work focused on keeping answers tied to the right project and on preserving links back to the original files.</p>
+<h3>How it works</h3>
+<p>The Python ingestion pipeline links experiment records to source files and exports MLCommons Croissant metadata as JSON-LD. A FastAPI service uses SPARQL to retrieve records from a project-scoped RDF knowledge graph. An Ollama-hosted model uses those records to ground its answers.</p>
+<h3>How I checked it</h3>
+<p>I verified data types, values, and attributes across <strong>225 reconstructed HDF5 datasets</strong>. I also tested retrieval with two identically named projects containing different records. Returning a plausible answer from the wrong project counted as a failure.</p>
 </article>
 </fieldset>
 </main>

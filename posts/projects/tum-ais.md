@@ -1,12 +1,16 @@
 ---
-title: "AI Systems at TUM AIS"
-summary: "Context-aware LLMs, RAG, and ontologies"
+title: "Searchable experiment records at TUM AIS"
+summary: "Project-scoped retrieval and traceable data for construction robotics"
 coverImage: "/assets/experience.svg"
 order: -4
-highlights:
-  - "Building AI systems with context-aware LLMs, retrieval-augmented generation (RAG), and ontologies."
 ---
 
-I work on a retrieval-augmented assistant for manufacturing research at TUM AIS. An ontology describes the relationships in an experimental campaign. A Python pipeline turns campaign records into a graph that the assistant can query.
+I built a system that lets construction robotics researchers document experiments and ask questions about sensor readings, audio recordings, and video data. The work focused on keeping answers tied to the right project and on preserving links back to the original files.
 
-The retrieval layer selects graph context for a question and passes it to a language model served through Ollama. Keeping graph generation separate from model inference lets us test retrieval against campaign data independently of the model server.
+### How it works
+
+The Python ingestion pipeline links experiment records to source files and exports MLCommons Croissant metadata as JSON-LD. A FastAPI service uses SPARQL to retrieve records from a project-scoped RDF knowledge graph. An Ollama-hosted model uses those records to ground its answers.
+
+### How I checked it
+
+I verified data types, values, and attributes across **225 reconstructed HDF5 datasets**. I also tested retrieval with two identically named projects containing different records. Returning a plausible answer from the wrong project counted as a failure.

@@ -196,7 +196,7 @@ def img_tag_rule(img_tag: element.Tag):
 seo_common = {
     "url": url,
     "title": name,
-    "description": "Computer science portfolio focused on industrial data tooling, backend systems, and web products.",
+    "description": "Arda Tas, a TUM computer science student working on research software, performance engineering, and AI workflow automation.",
     "image": urljoin(url, "/assets/portfolio-systems.svg"),
 }
 

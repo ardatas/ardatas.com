@@ -10,18 +10,18 @@
 <link href="/favicon.png?v=a468793563a0" rel="icon" sizes="32x32" type="image/png"/>
 <link href="/favicon.svg?v=64398e270667" rel="icon" sizes="any" type="image/svg+xml"/>
 <link href="/apple-touch-icon.png?v=1f8131d0b843" rel="apple-touch-icon" sizes="180x180"/>
-<title>Arda Tas | Julia Set Explorer</title>
+<title>Arda Tas | Profiling a SIMD Julia-set renderer</title>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&amp;family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&amp;family=Instrument+Sans:wdth,wght@75..100,400..700&amp;display=swap" rel="stylesheet"/>
-<link href="/index.css?v=2f7b7d4fe56b" rel="stylesheet"/>
+<link href="/index.css?v=6965c02d583f" rel="stylesheet"/>
 <link href="/site-path.css?v=db66aeaf8a44" rel="stylesheet"/>
 <script defer="" src="/site-path.js?v=ccac3088c3db"></script>
 <script>
       /*to prevent Firefox FOUC, this must be here*/
       let FF_FOUC_FIX;
     </script>
-<meta content="https://ardatas.com/projects/julia" property="og:url"/><meta content="Arda Tas | Julia Set Explorer" property="og:title"/><meta content="Interactive fractals powered by C, WebAssembly, and SIMD" property="og:description"/><meta content="https://ardatas.com/assets/julia.svg" property="og:image"/><meta content="website" property="og:type"/><meta content="Interactive fractals powered by C, WebAssembly, and SIMD" name="description"/><meta content="ardatas.com" property="twitter:domain"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://ardatas.com/projects/julia" property="twitter:url"/><meta content="Arda Tas | Julia Set Explorer" name="twitter:title"/><meta content="Interactive fractals powered by C, WebAssembly, and SIMD" name="twitter:description"/><meta content="https://ardatas.com/assets/julia.svg" name="twitter:image"/></head>
+<meta content="https://ardatas.com/projects/julia" property="og:url"/><meta content="Arda Tas | Profiling a SIMD Julia-set renderer" property="og:title"/><meta content="A C17/SSE4.2 performance study with byte-for-byte correctness checks" property="og:description"/><meta content="https://ardatas.com/assets/julia.svg" property="og:image"/><meta content="website" property="og:type"/><meta content="A C17/SSE4.2 performance study with byte-for-byte correctness checks" name="description"/><meta content="ardatas.com" property="twitter:domain"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://ardatas.com/projects/julia" property="twitter:url"/><meta content="Arda Tas | Profiling a SIMD Julia-set renderer" name="twitter:title"/><meta content="A C17/SSE4.2 performance study with byte-for-byte correctness checks" name="twitter:description"/><meta content="https://ardatas.com/assets/julia.svg" name="twitter:image"/></head>
 <body class="text-[#101114]" id="top">
 <div class="flex min-h-screen flex-col max-w-5xl mx-auto px-4 py-3 sm:py-8 text-[17px] leading-[1.55] sm:text-lg sm:leading-[1.55] font-[450] tracking-[-0.005em] antialiased font-sans">
 <div id="portfolio-path">
@@ -34,7 +34,7 @@
 <svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#dashboard-square-01"></use></svg><span class="nimbus-label">Projects</span>
 </a>
 <a aria-current="page" class="nimbus-item" data-fx="pop" href="/projects/julia.html">
-<svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#file-02"></use></svg><span class="nimbus-label">Julia Set Explorer</span>
+<svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#file-02"></use></svg><span class="nimbus-label">Profiling a SIMD Julia-set renderer</span>
 </a>
 <a class="nimbus-item" data-fx="pop" href="/links/">
 <svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#chain-link"></use></svg><span class="nimbus-label">Links</span>
@@ -44,18 +44,19 @@
 <main class="flex flex-col">
 <fieldset class="notebook-panel border border-solid border-[var(--notebook-frame)] min-w-0 px-3 pb-3 pt-2 md:p-4">
 <legend class="min-w-0 max-w-full">
-<h2 class="section-title mx-1 md:mx-2 [overflow-wrap:anywhere] font-mono italic tracking-tight px-1">cat ~/julia/</h2>
+<h2 class="section-title mx-1 md:mx-2 [overflow-wrap:anywhere] font-mono italic tracking-tight px-1">cat ~/projects/julia.html</h2>
 </legend>
 <article class="[overflow-wrap:anywhere]">
-<h2 class="m-0 mb-1 text-4xl">Julia Set Explorer</h2>
-<h3 class="italic text-xl m-0 font-normal">Interactive fractals powered by C, WebAssembly, and SIMD</h3>
+<h2 class="m-0 mb-1 text-4xl">Profiling a SIMD Julia-set renderer</h2>
+<h3 class="italic text-xl m-0 font-normal">A C17/SSE4.2 performance study with byte-for-byte correctness checks</h3>
 <div class="h-4"></div>
 </article>
 <img alt="" class="mb-4 h-16 w-16 object-contain" src="/assets/julia.svg"/>
 <article class="[overflow-wrap:anywhere]">
-<p><a href="/julia/">Explore the Julia set</a> with adjustable parameters, animation, and a
-WebAssembly renderer built from the original C project. Each pixel represents a starting point for the iteration z → z² + c. Moving the real or imaginary part of c changes the boundary across the whole image.</p>
-<p>The SIMD implementation evaluates four pixels at once. In the native C benchmark, an 800 × 600 image at 100 iterations took 4.30 ms on a Ryzen 9 5950X, down from 13.18 ms with the scalar renderer. The browser explorer uses lower-resolution previews while moving and refines the image when the view settles.</p>
+<p>I profiled our C17 Julia-set renderer, identified the active-mask bottleneck, and fixed a correctness bug that let escaped lanes become active again. I also helped design the experiments that checked the SIMD output against the scalar reference. The main SIMD implementation was led by teammate Noah.</p>
+<h3>Benchmark and correctness</h3>
+<p>At the default settings (800 × 600, maximum 100 iterations), our team measured <strong>4.30 ms with SSE4.2 versus 13.18 ms with the scalar renderer</strong> on an AMD Ryzen 9 5950X. The reported timings average 100 runs; the project report gives the compiler, flags, and inputs. We compared output hashes across more than 30 scenarios, including widths not divisible by four and early escape cases. Outputs matched byte for byte.</p>
+<p><a href="https://github.com/ardatas/gra26capsproject#project-report">Read the project report and workload distribution</a> · <a href="/julia/">Try the WebAssembly demo</a></p>
 </article>
 </fieldset>
 </main>

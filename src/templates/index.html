@@ -9,10 +9,10 @@
       <div class="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_240px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
         <article class="whoami-note min-w-0 text-black prose-p:m-0 flex flex-col gap-3" data-handwritten>
           <p>
-            Heyy!! I'm Arda, a CS student at TUM in my 3rd semester. I'm a working student software engineer at <strong class="handwritten-highlight">Uhrwerk.AI</strong>, building AI workflows, and a research assistant at <a href="https://www.mec.ed.tum.de/en/ais/homepage/"><strong class="handwritten-highlight">TUM AIS</strong></a>.
+            I’m Arda, a computer science student at TUM. I build research software and AI workflows, and I’m focusing on <strong class="handwritten-highlight">high-performance computing</strong>, GPU performance, and AI inference.
           </p>
           <p>
-            Most of my spare time goes into building stuff (like this website 😝)
+            I work on research data and retrieval at <a href="https://www.mec.ed.tum.de/en/ais/homepage/"><strong class="handwritten-highlight">TUM AIS</strong></a> and build workflow automation at <strong class="handwritten-highlight">Uhrwerk.AI</strong>.
           </p>
           <p>
             Based in <span class="handwritten-circle">Munich<svg class="handwritten-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 54 C6 26 30 8 52 7 C76 6 95 20 95 46 C95 74 72 93 48 93 C24 93 7 78 6 52 C6 34 16 20 34 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" pathLength="1" stroke-dasharray="1" data-handwritten-draw /></svg></span>.
@@ -20,12 +20,36 @@
         </article>
         {{ portrait_html | safe }}
       </div>
-      <div id="contact" class="mt-3">
+      <nav id="contact" class="mt-4 flex flex-wrap gap-x-4 gap-y-2" aria-label="Portfolio links">
+        <a class="social-link font-semibold" href="#selected-work">Selected work</a>
+        <a class="social-link" href="https://linkedin.com/in/arda-tas" target="_blank" rel="noopener noreferrer">Contact or request CV on LinkedIn</a>
         <a class="social-link" href="https://github.com/ardatas" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="social-link ml-3" href="https://linkedin.com/in/arda-tas" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-      </div>
+      </nav>
     {% endcall %}
     <script src="/whoami-handwriting.js?v={{ asset_versions['whoami-handwriting.js'] }}" defer></script>
+    <section id="selected-work">
+      {% call fieldset("cat ~/selected-work.md") %}
+        <div class="grid min-w-0 gap-4 md:grid-cols-2">
+          <article class="notebook-panel min-w-0 border border-[var(--notebook-frame)] p-3 sm:p-4">
+            <h3 class="profile-title">Profiling a SIMD Julia-set renderer</h3>
+            <p class="profile-meta">C17 · SSE4.2 · Performance and correctness</p>
+            <p class="mt-2">I profiled the active-mask bottleneck, fixed a bug that let escaped SIMD lanes become active again, and designed tests against the scalar reference.</p>
+            <p class="mt-2">Our team measured <strong>4.30 ms vs. 13.18 ms</strong> at default settings and verified byte-identical output across more than 30 scenarios.</p>
+            <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+              <a class="social-link" href="/projects/julia.html">Read the benchmark</a>
+              <a class="social-link" href="/julia/">Try the demo</a>
+            </div>
+          </article>
+          <article class="notebook-panel min-w-0 border border-[var(--notebook-frame)] p-3 sm:p-4">
+            <h3 class="profile-title">Searchable experiment records at TUM AIS</h3>
+            <p class="profile-meta">Python · HDF5 · Research data</p>
+            <p class="mt-2">I built a system for construction robotics researchers to query sensor readings, recordings, and video data in natural language while keeping experiment records linked to their source files.</p>
+            <p class="mt-2">I verified reconstructed HDF5 data across <strong>225 datasets</strong> and tested that searches stayed within the selected project.</p>
+            <p class="mt-3"><a class="social-link" href="/projects/tum-ais.html">Read the research write-up</a></p>
+          </article>
+        </div>
+      {% endcall %}
+    </section>
     <section id="experience">
       {% call fieldset("cat ~/experience.md") %}
         <div class="flex flex-col gap-3">
@@ -43,7 +67,9 @@
               </div>
               <p class="profile-meta">Munich</p>
               <ul class="col-span-full mt-2 list-disc space-y-1 pl-5">
-                <li>I build and troubleshoot AI workflows with LangChain to automate ERP and CRM tasks for mid-sized German companies.</li>
+                <li>Build and troubleshoot LangChain workflows that automate ERP and CRM tasks for mid-sized German companies.</li>
+                <li>Develop third-party API integrations and agent tools with OAuth 2.0, typed clients, and explicit handling for validation errors and retries.</li>
+                <li>Test backend and frontend changes with unit, integration, and end-to-end tests before shipping through CI/CD.</li>
               </ul>
             </div>
           </div>
@@ -55,17 +81,17 @@
             <div class="profile-copy min-w-0 flex-1">
               <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
                 <div>
-                  <h3 class="profile-title">Institute of Automation and Information Systems</h3>
+                  <h3 class="profile-title">TUM Institute of Automation and Information Systems</h3>
                   <p class="font-medium">Research Assistant</p>
                 </div>
-                <time class="profile-date">Present</time>
+                <time class="profile-date" datetime="2026-07">07/2026 - present</time>
               </div>
               <p class="profile-meta"><a class="social-link" href="https://www.mec.ed.tum.de/en/ais/homepage/">Visit the TUM research group <span aria-hidden="true">↗</span></a></p>
               <ul class="col-span-full mt-2 list-disc space-y-1 pl-5">
-                <li>Built an end-to-end retrieval-augmented generation (RAG) system for construction robotics researchers to document experiments and query sensor readings, audio recordings, and video data in natural language.</li>
-                <li>Developed a Python pipeline for dataset ingestion and MLCommons Croissant metadata export, preserving the link between interview questions, answers, and source files in JSON-LD.</li>
-                <li>Integrated FastAPI, SPARQL, and an Ollama-hosted language model to retrieve project-specific records from an RDF knowledge graph and generate answers grounded in those records.</li>
-                <li>Implemented HDF5 reconstruction and verified data types, values, and attributes across 225 datasets. Tested retrieval isolation using identically named projects with distinct records.</li>
+                <li>Built a natural-language search and question-answering system for construction robotics experiments, covering sensor data, audio recordings, and video data.</li>
+                <li>Developed a Python ingestion and MLCommons Croissant export pipeline that preserves links between research records and source files in JSON-LD.</li>
+                <li>Used FastAPI, SPARQL, and an Ollama-hosted model to ground answers in project-specific RDF records. Tested isolation using identically named projects with distinct records.</li>
+                <li>Reconstructed HDF5 data and verified types, values, and attributes across 225 datasets.</li>
               </ul>
               <p class="mt-2"><strong>Research supervisors:</strong> Marius Krüger, M.Sc., and Paul Bommhardt, M.Sc.</p>
             </div>
@@ -84,14 +110,19 @@
                 <time class="profile-date">06/2022 - 07/2022</time>
               </div>
               <ul class="col-span-full mt-2 list-disc space-y-1 pl-5">
-                <li>I set up a Debian Linux virtual machine for development.</li>
-                <li>I learned how ZARM researchers use high-performance computing to analyze drop-tower data.</li>
-                <li>Thorsten Coordes, head of the IT department, supervised my internship.</li>
+                <li>Set up a Debian Linux virtual machine for development.</li>
+                <li>Learned how the research team uses high-performance computing to analyze drop-tower experiments.</li>
+                <li>Internship supervisor: Thorsten Coordes, head of IT.</li>
               </ul>
             </div>
           </div>
 
-          <div class="profile-row">
+        </div>
+      {% endcall %}
+    </section>
+    <section id="community">
+      {% call fieldset("cat ~/community.md") %}
+        <div class="profile-row">
             <div class="profile-logo profile-logo-square">
               <img src="/assets/logo-tbc.png" alt="TUM Blockchain Club" />
             </div>
@@ -105,14 +136,12 @@
               </div>
               <p class="profile-meta">Munich</p>
               <ul class="col-span-full mt-2 list-disc space-y-1 pl-5">
-                <li>I organize Web3 events with partner companies in Munich.</li>
-                <li>I helped organize the <a class="social-link" href="https://hackathon.tum-blockchain.com/">TUM Blockchain &amp; AI Hackathon</a> and built its website.</li>
-                <li>I built the website for the upcoming <a class="social-link" href="https://trading.tum-blockchain.com/">2027 Trading Challenge</a>.</li>
+                <li>Coordinate Web3 events with industry partners in Munich.</li>
+                <li>Helped organize the <a class="social-link" href="https://hackathon.tum-blockchain.com/">TUM Blockchain &amp; AI Hackathon</a> and built its website.</li>
+                <li>Built the website for the <a class="social-link" href="https://trading.tum-blockchain.com/">2027 Trading Challenge</a>.</li>
               </ul>
             </div>
           </div>
-
-        </div>
       {% endcall %}
     </section>
     <section id="achievements">
