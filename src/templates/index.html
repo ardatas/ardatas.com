@@ -126,6 +126,7 @@
         {{ lists["projects"]|safe }}
       {% endcall %}
     </section>
+    {# Temporarily disabled: larpyourresume promotion.
     <aside id="resume-builder" aria-label="Free AI resume builder">
       <a class="resume-promo" href="https://larpyourresume.com/" target="_blank" rel="noopener noreferrer" aria-labelledby="resume-promo-title resume-promo-brand">
         <div class="resume-promo-copy">
@@ -141,6 +142,7 @@
       </a>
     </aside>
     <script type="module" src="/resume-builder/globe.js?v={{ asset_versions['resume-builder/globe.js'] }}"></script>
+    #}
     <section id="macbook">
       {% call fieldset("Arda’s MacBook") %}
         <div id="macbook-desktop" data-files='{{ macbook_files | tojson }}'>{{ macbook_html | safe }}</div>

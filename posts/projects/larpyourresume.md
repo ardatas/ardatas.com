@@ -3,6 +3,7 @@ title: "larpyourresume"
 summary: "AI-assisted résumé builder that turns existing résumés into tailored applications with LaTeX-quality PDF output."
 coverImage: "/assets/logo-larpyourresume.svg"
 order: -6
+published: false
 website: "https://larpyourresume.com"
 highlights:
   - "Sisyphus AI assistant, job-specific tailoring, form and LaTeX editing, customizable layouts, autosave, and PDF export."

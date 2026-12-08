@@ -175,6 +175,7 @@ lists = {}
 for post_folder in post_folders:
     post_files = os.listdir(f"posts/{post_folder}")
     posts = [get_post(post_folder, f) for f in post_files]
+    posts = [post for post in posts if post.get("published", True)]
     posts = sorted(posts, key=lambda x: x["order"])
 
     for post in posts:
