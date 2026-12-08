@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&amp;family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&amp;family=Instrument+Sans:wdth,wght@75..100,400..600&amp;display=swap" rel="stylesheet"/>
-<link href="/index.css?v=f96dcb3a55af" rel="stylesheet"/>
+<link href="/index.css?v=67d754e2716b" rel="stylesheet"/>
 <link href="/site-path.css?v=db66aeaf8a44" rel="stylesheet"/>
 <script defer="" src="/site-path.js?v=ccac3088c3db"></script>
 <script>
@@ -44,7 +44,7 @@
 <main class="flex flex-col">
 <fieldset class="notebook-panel border border-solid border-[var(--notebook-frame)] min-w-0 px-3 pb-3 pt-2 md:p-4">
 <legend class="min-w-0 max-w-full">
-<h2 class="section-title mx-1 md:mx-2 [overflow-wrap:anywhere] font-mono italic tracking-tight px-1">cat ~https://purusmobiledetailing.com</h2>
+<h2 class="section-title mx-1 md:mx-2 [overflow-wrap:anywhere] font-mono italic tracking-tight px-1">cat ~/projects/purus.html</h2>
 </legend>
 <article class="[overflow-wrap:anywhere]">
 <h2 class="m-0 mb-1 text-4xl">Purus</h2>
@@ -53,13 +53,12 @@
 </article>
 <img alt="" class="mb-4 h-16 w-16 object-contain" src="/assets/projects.svg"/>
 <article class="[overflow-wrap:anywhere]">
-<p>Full-stack booking and customer-management platform for a mobile detailing business.</p>
-<p>Built with Next.js, React, TypeScript, and PostgreSQL, with Supabase authentication, role-based dashboards, automated email notifications, and calendar exports.</p>
-<p>Structured as a monorepo with independently deployable frontend and backend apps on Google Cloud Run.</p>
-<p><strong>Website:</strong> <a href="https://purusmobiledetailing.com">purusmobiledetailing.com</a></p>
+<p>A customer can request detailing for several cars in one booking. Each vehicle has its own package and optional treatments. Staff review the requested time and can propose a new one for the customer to accept.</p>
+<p>The public service catalog is a static Next.js export. A separate Node.js app handles booking writes and customer and staff dashboards. Supabase verifies the customer's identity, and PostgreSQL stores bookings, vehicles, and staff roles.</p>
+<p>A repeated request carries the same identifier so a retry can reuse the booking. Staff approval runs in a database transaction. Email reminders and calendar updates are handled separately from the booking form.</p>
 <details class="mt-3">
 <summary class="cursor-pointer">Highlights</summary>
-<ul><li>Built with Next.js, React, TypeScript, and PostgreSQL, with Supabase authentication, role-based dashboards, automated email notifications, and calendar exports.</li><li>Structured as a monorepo with independently deployable frontend and backend apps on Google Cloud Run.</li></ul>
+<ul><li>Built with Next.js, React, TypeScript, and PostgreSQL, with Supabase authentication, role-based dashboards, automated email notifications, and calendar exports.</li><li>Booking requests are idempotent. Staff approval and reservation updates run in a database transaction.</li></ul>
 </details>
 </article>
 </fieldset>

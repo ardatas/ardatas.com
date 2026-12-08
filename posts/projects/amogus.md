@@ -3,7 +3,6 @@ title: "Werkio"
 summary: "Full-stack job platform with AI-assisted application workflows"
 coverImage: "/assets/logo-werkio.png"
 order: -5
-website: "https://getwerkio.com"
 highlights:
   - "Built Gemini-based form mapping and cover-letter drafting across a TypeScript browser extension, React frontend, and Spring Boot backend."
   - "Added structured-output validation, evidence checks, and review steps for uncertain or sensitive fields. Users stay in control of form submission."
@@ -33,4 +32,4 @@ The platform uses PostgreSQL and Flyway behind a REST API, with Docker Compose
 and Caddy on AWS EC2. Job matching and email digests support the core job-search
 product.
 
-[Visit Werkio](https://getwerkio.com).
+The ingestion service uses separate RSS adapters for TU Munich, FU Berlin, and Forschungszentrum Jülich. They feed a shared job-matching workflow, so each source can handle its own feed format.

@@ -14,9 +14,9 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&amp;family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&amp;family=Instrument+Sans:wdth,wght@75..100,400..600&amp;display=swap" rel="stylesheet"/>
-<link href="/index.css?v=f96dcb3a55af" rel="stylesheet"/>
+<link href="/index.css?v=67d754e2716b" rel="stylesheet"/>
 <link href="/site-path.css?v=db66aeaf8a44" rel="stylesheet"/>
-<script defer="" src="/loading-state.js?v=51f15f84e4bd"></script>
+<script defer="" src="/loading-state.js?v=fe510289cdcd"></script>
 <link href="/loading-state.css?v=c59b4f7c2b32" rel="stylesheet"/>
 <script>
       /*to prevent Firefox FOUC, this must be here*/
@@ -195,14 +195,14 @@
 <span>Purus</span>
 </summary>
 <article class="project-description">
-<p>Full-stack booking and customer-management platform for a mobile detailing business.</p>
-<p>Built with Next.js, React, TypeScript, and PostgreSQL, with Supabase authentication, role-based dashboards, automated email notifications, and calendar exports.</p>
-<p>Structured as a monorepo with independently deployable frontend and backend apps on Google Cloud Run.</p>
-<p><strong>Website:</strong> <a href="https://purusmobiledetailing.com">purusmobiledetailing.com</a></p>
+<p>A customer can request detailing for several cars in one booking. Each vehicle has its own package and optional treatments. Staff review the requested time and can propose a new one for the customer to accept.</p>
+<p>The public service catalog is a static Next.js export. A separate Node.js app handles booking writes and customer and staff dashboards. Supabase verifies the customer's identity, and PostgreSQL stores bookings, vehicles, and staff roles.</p>
+<p>A repeated request carries the same identifier so a retry can reuse the booking. Staff approval runs in a database transaction. Email reminders and calendar updates are handled separately from the booking form.</p>
 <details class="project-highlights">
 <summary>Highlights</summary>
-<ul><li>Built with Next.js, React, TypeScript, and PostgreSQL, with Supabase authentication, role-based dashboards, automated email notifications, and calendar exports.</li><li>Structured as a monorepo with independently deployable frontend and backend apps on Google Cloud Run.</li></ul>
+<ul><li>Built with Next.js, React, TypeScript, and PostgreSQL, with Supabase authentication, role-based dashboards, automated email notifications, and calendar exports.</li><li>Booking requests are idempotent. Staff approval and reservation updates run in a database transaction.</li></ul>
 </details>
+<a href="/projects/purus.html">Read project write-up</a>
 </article>
 </details>
 </li>
@@ -216,6 +216,8 @@
 <p>I built MercaTUM at the TUM Blockchain &amp; AI Hackathon: an on-demand LLM
 marketplace prototype with BSV micropayments and MCP integration for external
 AI agents.</p>
+<p>Each task starts with a quote and a spending cap. The user approves a BSV transaction in their wallet, and the server verifies its receipt before running the model. If the wallet response is uncertain, the server checks the original transaction before allowing another payment.</p>
+<p>For coding tasks, users choose files from a specific GitHub revision and receive a downloadable patch. External agents can request the same workflow through MCP while the wallet approval stays with the user.</p>
 <p>The project was awarded 3rd place in BSV Association’s DeFi Rails for Agentic
 Payments track.</p>
 <p><a href="https://github.com/ardatas/mercaTUM-">View the source code on GitHub</a>.</p>
@@ -255,11 +257,12 @@ boundaries; GitHub Actions runs the checks before integration.</p>
 <p>The platform uses PostgreSQL and Flyway behind a REST API, with Docker Compose
 and Caddy on AWS EC2. Job matching and email digests support the core job-search
 product.</p>
-<p><a href="https://getwerkio.com">Visit Werkio</a>.</p>
+<p>The ingestion service uses separate RSS adapters for TU Munich, FU Berlin, and Forschungszentrum Jülich. They feed a shared job-matching workflow, so each source can handle its own feed format.</p>
 <details class="project-highlights">
 <summary>Highlights</summary>
 <ul><li>Built Gemini-based form mapping and cover-letter drafting across a TypeScript browser extension, React frontend, and Spring Boot backend.</li><li>Added structured-output validation, evidence checks, and review steps for uncertain or sensitive fields. Users stay in control of form submission.</li><li>Wrote Playwright end-to-end tests for browser workflows and failure cases, plus backend integration and security tests.</li></ul>
 </details>
+<a href="/projects/amogus.html">Read project write-up</a>
 </article>
 </details>
 </li>
@@ -277,6 +280,7 @@ services, using mock data and adapters.</p>
 outputs with AJV, and withholds tools that fail conformance checks. Scoped QA
 endpoints let each service be tested separately. A dashboard displays validation
 findings, call traces, durations, and errors.</p>
+<p>ChatGPT connects over Streamable HTTP. A hotel search can return both structured results and an embedded results widget. The proxy also exposes a tool catalog so developers can see which tools passed validation and which the proxy withheld.</p>
 <p>The project uses Express, the MCP SDK, Vitest, and Docker Compose.</p>
 <p><a href="https://github.com/ardatas/check24-chatgpt-app">View the project on GitHub</a>.</p>
 <details class="project-highlights">
@@ -293,12 +297,13 @@ findings, call traces, durations, and errors.</p>
 <span>AI Systems at TUM AIS</span>
 </summary>
 <article class="project-description">
-<p>I build AI systems with context-aware LLMs, retrieval-augmented generation
-(RAG), and ontologies.</p>
+<p>I work on a retrieval-augmented assistant for manufacturing research at TUM AIS. An ontology describes the relationships in an experimental campaign. A Python pipeline turns campaign records into a graph that the assistant can query.</p>
+<p>The retrieval layer selects graph context for a question and passes it to a language model served through Ollama. Keeping graph generation separate from model inference lets us test retrieval against campaign data independently of the model server.</p>
 <details class="project-highlights">
 <summary>Highlights</summary>
 <ul><li>Building AI systems with context-aware LLMs, retrieval-augmented generation (RAG), and ontologies.</li></ul>
 </details>
+<a href="/projects/tum-ais.html">Read project write-up</a>
 </article>
 </details>
 </li>
@@ -309,7 +314,8 @@ findings, call traces, durations, and errors.</p>
 <span>Header</span>
 </summary>
 <article class="project-description">
-<p>I did a frontend overhaul for the agentic startup joinheader.</p>
+<p>I redesigned Header’s frontend around the steps of building a newsletter. Visitors choose a topic, specify what to keep or skip, and preview how those preferences shape an issue.</p>
+<p>The interactive demo shows how RSS feeds, podcasts, and newsletters fit into the same source picker. Readers can switch between sample topics and open a demo dashboard before connecting an account.</p>
 <p><a href="https://header-ui-ux-overhaul.vercel.app">Explore the frontend overhaul</a>.</p>
 </article>
 </details>
@@ -324,9 +330,8 @@ findings, call traces, durations, and errors.</p>
 <p>I have been an active member of TUM Blockchain Club since May 2026. I take part
 in Web3 events and help organize the TUM Blockchain Hackathon 2026.</p>
 <p>I also built the event website at
-<a href="https://hackathon.tum-blockchain.com">hackathon.tum-blockchain.com</a>. The work
-combines web development with the coordination needed to run a student-led
-technical event.</p>
+<a href="https://hackathon.tum-blockchain.com">hackathon.tum-blockchain.com</a>. The Next.js site uses TypeScript content files for the schedule, sponsor tracks, speakers, and prizes. Organizers can update the event data independently of the React components that render each page.</p>
+<p>The site links registration to Devfolio. After the event, the homepage became a photo gallery while the schedule, prize tracks, and FAQs stayed available.</p>
 </article>
 </details>
 </li>
@@ -338,7 +343,8 @@ technical event.</p>
 </summary>
 <article class="project-description">
 <p><a href="/julia/">Explore the Julia set</a> with adjustable parameters, animation, and a
-WebAssembly renderer built from the original C project.</p>
+WebAssembly renderer built from the original C project. Each pixel represents a starting point for the iteration z → z² + c. Moving the real or imaginary part of c changes the boundary across the whole image.</p>
+<p>The SIMD implementation evaluates four pixels at once. In the native C benchmark, an 800 × 600 image at 100 iterations took 4.30 ms on a Ryzen 9 5950X, down from 13.18 ms with the scalar renderer. The browser explorer uses lower-resolution previews while moving and refines the image when the view settles.</p>
 </article>
 </details>
 </li>

@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&amp;family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&amp;family=Instrument+Sans:wdth,wght@75..100,400..600&amp;display=swap" rel="stylesheet"/>
-<link href="/index.css?v=f96dcb3a55af" rel="stylesheet"/>
+<link href="/index.css?v=67d754e2716b" rel="stylesheet"/>
 <link href="/site-path.css?v=db66aeaf8a44" rel="stylesheet"/>
 <script defer="" src="/site-path.js?v=ccac3088c3db"></script>
 <script>
@@ -44,7 +44,7 @@
 <main class="flex flex-col">
 <fieldset class="notebook-panel border border-solid border-[var(--notebook-frame)] min-w-0 px-3 pb-3 pt-2 md:p-4">
 <legend class="min-w-0 max-w-full">
-<h2 class="section-title mx-1 md:mx-2 [overflow-wrap:anywhere] font-mono italic tracking-tight px-1">cat ~https://getwerkio.com</h2>
+<h2 class="section-title mx-1 md:mx-2 [overflow-wrap:anywhere] font-mono italic tracking-tight px-1">cat ~/projects/amogus.html</h2>
 </legend>
 <article class="[overflow-wrap:anywhere]">
 <h2 class="m-0 mb-1 text-4xl">Werkio</h2>
@@ -71,7 +71,7 @@ boundaries; GitHub Actions runs the checks before integration.</p>
 <p>The platform uses PostgreSQL and Flyway behind a REST API, with Docker Compose
 and Caddy on AWS EC2. Job matching and email digests support the core job-search
 product.</p>
-<p><a href="https://getwerkio.com">Visit Werkio</a>.</p>
+<p>The ingestion service uses separate RSS adapters for TU Munich, FU Berlin, and Forschungszentrum Jülich. They feed a shared job-matching workflow, so each source can handle its own feed format.</p>
 <details class="mt-3">
 <summary class="cursor-pointer">Highlights</summary>
 <ul><li>Built Gemini-based form mapping and cover-letter drafting across a TypeScript browser extension, React frontend, and Spring Boot backend.</li><li>Added structured-output validation, evidence checks, and review steps for uncertain or sensitive fields. Users stay in control of form submission.</li><li>Wrote Playwright end-to-end tests for browser workflows and failure cases, plus backend integration and security tests.</li></ul>

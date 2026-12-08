@@ -35,6 +35,8 @@
                   {{ icon('github' if source else 'arrow-up-right-01') }}
                   {{ "Source code" if source else "Visit website" }}
                 </a>
+              {% elif not post.website and post.href.endswith(".html") %}
+                <a href="{{ post.href }}">Read project write-up</a>
               {% endif %}
             </article>
           </details>

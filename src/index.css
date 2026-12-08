@@ -680,3 +680,10 @@ article {
   margin: 4px 0 10px; text-align: left; background: var(--inset-surface);
   border: 1px solid var(--notebook-border); border-radius: 8px;
 }
+
+.project-panel { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.project-panel[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.project-panel-clip { min-height: 0; overflow: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .project-panel { transition: grid-template-rows 260ms ease-in-out, opacity 180ms ease-out; }
+}

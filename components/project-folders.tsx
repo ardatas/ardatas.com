@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import GlassFolder, { type FolderFile } from "@/components/ui/glass-folder-cards";
 
 type Project = { name: string; description: string; highlights: boolean };
@@ -8,6 +8,14 @@ type ProjectFoldersProps = {
   initiallyOpen: boolean;
   initialProject: number | null;
 };
+
+function FolderPanel({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div className="project-panel" data-open={open} inert={!open} aria-hidden={!open}>
+      <div className="project-panel-clip">{children}</div>
+    </div>
+  );
+}
 
 export function ProjectFolders({ projects, initiallyOpen, initialProject }: ProjectFoldersProps) {
   const [open, setOpen] = useState(initiallyOpen);
@@ -22,7 +30,8 @@ export function ProjectFolders({ projects, initiallyOpen, initialProject }: Proj
       const notes = article.querySelector("details");
       if (notes && highlights) notes.open = true;
       article.focus({ preventScroll: true });
-      article.scrollIntoView({ block: "nearest", behavior: "instant" });
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      article.scrollIntoView({ block: "start", behavior: reducedMotion ? "instant" : "smooth" });
     });
   }
 
@@ -36,7 +45,7 @@ export function ProjectFolders({ projects, initiallyOpen, initialProject }: Proj
         onOpenChange={next => { setOpen(next); if (!next) setActive(null); }}
         onFileSelect={(_, index) => read(index)}
       />
-      {open && (
+      <FolderPanel open={open}>
         <ul className="project-glass-grid" aria-label="Projects">
           {projects.map((project, index) => {
             const buttonId = catalogId + "-project-" + index;
@@ -54,16 +63,16 @@ export function ProjectFolders({ projects, initiallyOpen, initialProject }: Proj
                   />
                   <label className="project-row-name" htmlFor={buttonId}>{project.name}</label>
                 </div>
-                {active === index && (
+                <FolderPanel open={active === index}>
                   <article className="project-description" aria-label={project.name} tabIndex={-1}
                     ref={node => { articles.current[index] = node; }}
                     dangerouslySetInnerHTML={{ __html: project.description }} />
-                )}
+                </FolderPanel>
               </li>
             );
           })}
         </ul>
-      )}
+      </FolderPanel>
     </div>
   );
 }
