@@ -33,6 +33,35 @@ node --test tests/footer-plane.test.mjs
 PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
+## Social profile
+
+Edit `src/data/me.json` in display order and run `pnpm build`. Keep each
+`id` stable for reporting. An optional `short` creates a root shortcut
+for an HTTPS destination. The initial shortcuts are `/ig`, `/in`, `/gh`
+and `/larp`. The profile itself is at `https://ardatas.com/me`.
+
+The QR download is `public/me/qr.png` and the 1200 × 630 sharing image
+is `public/me/preview.jpg`. The QR encodes `https://ardatas.com/me?utm_source=qr`.
+Use `?utm_source=instagram`, `?utm_source=tiktok` or `?utm_source=x` in bios
+when the app hides its referrer. Without either signal, clicks count as direct.
+
+On cPanel, PHP with PDO SQLite creates `~/.ardatas-profile/clicks.sqlite`
+outside the web root on the first click. The app stores UTC daily totals
+by link, platform and channel (profile or shortcut). It stores no visitor
+identifiers, IP addresses or raw referrers. Counts are approximate. Script
+blocking can hide profile clicks, and automated visits can count as redirects.
+To view totals on the host or on a downloaded copy, run
+
+```sh
+sqlite3 -header -column ~/.ardatas-profile/clicks.sqlite \
+  'SELECT link, platform, channel, SUM(clicks) AS clicks FROM clicks GROUP BY link, platform, channel ORDER BY clicks DESC'
+```
+
+For local click testing, run `PROFILE_PRIVATE_DIR="$(mktemp -d)" php -S 127.0.0.1:4173 -t dist`.
+Static previews support the links and QR code without recording clicks.
+The cPanel deployment copies files over the old build, so retire the old
+shortcut directory on the host if you remove or rename a shortcut.
+
 ## Saved links
 
 The navbar opens the public saved-links board at `/links`. Adding, editing, and removing notes requires the board password. The endpoint requires PHP 8.5.13 or newer with PDO SQLite. Both hosted domains inherit the cPanel account’s PHP 8.5 selection. On cPanel,

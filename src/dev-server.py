@@ -10,13 +10,12 @@ app = Flask(__name__)
 
 @app.route("/<path:path>")
 def send_static(path):
-    try:
-        return send_from_directory(dist, path, max_age=0)
-    except NotFound:
+    for candidate in (path, f"{path}.html", os.path.join(path, "index.html")):
         try:
-            return send_from_directory(dist, f"{path}.html", max_age=0)
+            return send_from_directory(dist, candidate, max_age=0)
         except NotFound:
-            return send_from_directory(public, path, max_age=60 * 60 * 24 * 365)
+            continue
+    return send_from_directory(public, path, max_age=60 * 60 * 24 * 365)
 
 
 @app.errorhandler(404)

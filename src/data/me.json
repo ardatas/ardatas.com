@@ -1,0 +1,8 @@
+[
+  {"id":"website", "label":"Personal Website", "url":"https://ardatas.com/"},
+  {"id":"larp", "label":"larpyourresume", "url":"https://larpyourresume.com/", "short":"larp"},
+  {"id":"linkedin", "label":"LinkedIn", "url":"https://linkedin.com/in/arda-tas", "short":"in"},
+  {"id":"github", "label":"GitHub", "url":"https://github.com/ardatas", "short":"gh"},
+  {"id":"instagram", "label":"Instagram", "detail":"@larpyourresume", "url":"https://www.instagram.com/larpyourresume/", "short":"ig"},
+  {"id":"contact", "label":"Contact", "url":"mailto:inquiries@ardatas.com"}
+]

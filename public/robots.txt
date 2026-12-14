@@ -1,2 +1,20 @@
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: LinkedInBot
+User-agent: Slackbot
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: TikTokSpider
+User-agent: WhatsApp
+User-agent: meta-externalfetch
+Allow: /me$
+Allow: /me/$
+Allow: /me?*
+Allow: /me/?*
+Allow: /me/index.html$
+Allow: /me/preview.jpg$
+Disallow: /
+
 User-agent: *
 Disallow: /
