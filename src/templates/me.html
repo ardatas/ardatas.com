@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="referrer" content="no-referrer">
     {% set title = "Arda Taş · Links" %}
-    {% set description = "Computer Science @ TUM · Munich, Germany. Find my portfolio, larpyourresume, social profiles and contact details." %}
+    {% set description = "Computer Science @ TUM · Munich, Germany. Find my portfolio, social profiles and email, or follow @larpyourresume on Instagram and TikTok." %}
     <title>{{ title }}</title>
     <link rel="canonical" href="{{ profile }}">
     <link rel="icon" href="/favicon.svg">
@@ -53,14 +53,15 @@
             <linearGradient id="insta" x1="0" x2="0.8" y1="1" y2="0"><stop stop-color="#ffb237"/><stop offset=".46" stop-color="#fc3167"/><stop offset="1" stop-color="#8641db"/></linearGradient>
             <g stroke="url(#insta)" stroke-width="2.3"><rect x="1.5" y="1.5" width="21" height="21" rx="6"/><circle cx="12" cy="12" r="4.8"/></g><circle cx="18" cy="6" r="1.4" fill="#bf36b0" stroke="none"/>
           </svg>
-          {% elif link.id in ("linkedin", "github", "larp") %}
+          {% elif link.id in ("linkedin", "github", "tiktok") %}
           <span class="brand {{ link.id }}" aria-hidden="true"></span>
           {% elif link.id == "contact" %}
           <svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.8" y="4" width="20.4" height="16" rx="3"/><path d="m2.5 6 8.3 6.3a2 2 0 0 0 2.4 0L21.5 6"/></svg>
           {% else %}
           <svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>
           {% endif %}
-          <span>{{ link.label }}{% if link.detail %} <small>{{ link.detail }}</small>{% endif %}</span>
+          {% set detail = link.url.removeprefix("mailto:") if link.url.startswith("mailto:") else link.detail %}
+          <span>{{ link.label }}{% if detail %} <small>{{ detail }}</small>{% endif %}</span>
           <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
         </a>
         {% endfor %}

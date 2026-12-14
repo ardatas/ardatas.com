@@ -26,6 +26,8 @@ class ProfileTest(unittest.TestCase):
         self.assertTrue((DIST / "me/qr.png").read_bytes().startswith(b"\x89PNG"))
         self.assertIn("Saved links", (DIST / "links/index.html").read_text())
         for item in links:
+            if item["url"].startswith("mailto:"):
+                self.assertIn(f'<small>{item["url"].removeprefix("mailto:")}</small>', page)
             if "short" in item:
                 fallback = DIST / item["short"] / "index.html"
                 self.assertIn("0;url=" + item["url"], fallback.read_text())
@@ -68,6 +70,9 @@ class ProfileTest(unittest.TestCase):
         redirect = request("GET", "/ig?url=https://example.org", Referer="https://t.co/private")
         self.assertEqual(redirect.status, 302)
         self.assertEqual(redirect.getheader("Location"), "https://www.instagram.com/larpyourresume/")
+        tiktok = request("GET", "/tt?utm_source=instagram")
+        self.assertEqual(tiktok.status, 302)
+        self.assertEqual(tiktok.getheader("Location"), "https://www.tiktok.com/@larpyourresume")
         request("GET", "/in/?utm_source=qr")
         db = sqlite3.connect(Path(private.name) / "clicks.sqlite")
         self.addCleanup(db.close)
@@ -75,4 +80,5 @@ class ProfileTest(unittest.TestCase):
             ("contact", "profile", "instagram", 2),
             ("instagram", "shortcut", "x", 1),
             ("linkedin", "shortcut", "qr", 1),
+            ("tiktok", "shortcut", "instagram", 1),
         ])

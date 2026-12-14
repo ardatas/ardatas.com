@@ -162,7 +162,7 @@ small {
 span.brand { background: currentColor; mask: var(--icon) center / contain no-repeat; }
 .github { --icon: url(github.svg); }
 .linkedin { --icon: url(linkedin.svg); color: var(--blue); }
-.larp { --icon: url(/assets/logo-larpyourresume.svg); transform: scale(1.16); }
+.tiktok { --icon: url(tiktok.svg); }
 .arrow { width: 18px; height: 18px; margin-left: auto; color: var(--muted); }
 #qr {
   width: fit-content;

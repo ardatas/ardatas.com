@@ -38,7 +38,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py'
 Edit `src/data/me.json` in display order and run `pnpm build`. Keep each
 `id` stable for reporting. An optional `short` creates a root shortcut
 for an HTTPS destination. The initial shortcuts are `/ig`, `/in`, `/gh`
-and `/larp`. The profile itself is at `https://ardatas.com/me`.
+and `/tt`. The profile itself is at `https://ardatas.com/me`.
 
 The QR download is `public/me/qr.png` and the 1200 × 630 sharing image
 is `public/me/preview.jpg`. The QR encodes `https://ardatas.com/me?utm_source=qr`.
