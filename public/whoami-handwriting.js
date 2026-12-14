@@ -2,6 +2,14 @@
   const note = document.querySelector("[data-handwritten]");
   if (!note || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+  // A selection may already exist if the deferred script loaded slowly.
+  function isSelected() {
+    const selection = document.getSelection();
+    return selection && !selection.isCollapsed && selection.rangeCount > 0
+      && selection.getRangeAt(0).intersectsNode(note);
+  }
+  if (isSelected()) return;
+
   const walker = document.createTreeWalker(note, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       if (node.parentElement.closest("svg, [aria-hidden='true']")) {
@@ -55,5 +63,19 @@
     highlight.style.setProperty("--highlight-duration", `${end - start}s`);
   }
 
+  // Remove clipping without replacing any nodes in the user's selection.
+  function finish() {
+    note.classList.remove("is-writing");
+    document.removeEventListener("selectionchange", revealSelection);
+    note.removeEventListener("pointerdown", finish);
+    clearTimeout(timeout);
+  }
+  function revealSelection() {
+    if (isSelected()) finish();
+  }
+
   note.classList.add("is-writing");
+  const timeout = setTimeout(finish, total * perCharacter * 1000 + 100);
+  document.addEventListener("selectionchange", revealSelection);
+  note.addEventListener("pointerdown", finish);
 })();
