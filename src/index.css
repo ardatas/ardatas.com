@@ -149,9 +149,13 @@ article {
   @apply prose prose-base text-[0.9375rem] sm:text-base max-w-none prose-neutral dark:prose-invert prose-headings:font-semibold prose-p:leading-relaxed prose-li:leading-relaxed;
 }
 
+.notebook-panel:has(.whoami-note) .section-title {
+  @apply text-xl sm:text-[22px] leading-tight;
+}
+
 .whoami-note {
   font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive;
-  font-size: clamp(1.375rem, 2vw, 1.5625rem);
+  font-size: clamp(1.8125rem, 2.4vw, 1.9375rem);
   font-weight: 600;
   line-height: 1.36;
   letter-spacing: 0;
@@ -209,7 +213,7 @@ article {
   @apply inline-flex min-h-11 items-center gap-2 text-sm sm:text-base font-medium text-[var(--notebook-muted)];
 }
 
-@media (max-width: 359px) {
+@media (max-width: 460px) {
   .handwritten-highlight {
     display: inline;
     white-space: normal;
@@ -218,6 +222,10 @@ article {
   }
 
   .handwritten-highlight::before { content: none; }
+}
+
+@media (max-width: 359px) {
+  .handwritten-circle { padding-inline: 0.2em; }
   .contact-email svg { display: none; }
 }
 

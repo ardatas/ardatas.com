@@ -37,9 +37,13 @@ for (const engine of [chromium, webkit]) {
     await checkIntro(page);
     resume();
     await page.locator("#contact-profiles .github-contact-surface").waitFor({ state: "attached" });
-    for (const width of [320, 390, 768, 1280]) {
+    for (const width of [320, 390, 768, 1280, 1366]) {
       await page.setViewportSize({ width, height: 844 });
       await checkIntro(page);
+      const sizes = await page.evaluate(() => [".whoami-note", ".section-title", "#experience .section-title"]
+        .map(selector => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)));
+      assert(Math.abs(sizes[0] - Math.min(31, Math.max(29, width * 0.024))) < 0.01);
+      assert.deepEqual(sizes.slice(1), width < 640 ? [20, 18] : [22, 20]);
     }
     await page.locator(".whoami-note").evaluate(el => window.getSelection().selectAllChildren(el));
     assert.match(await page.evaluate(() => window.getSelection().toString()), /Munich, Germany/);
