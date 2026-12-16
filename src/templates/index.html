@@ -6,9 +6,9 @@
 {% block content %}
   <div class="flex flex-col gap-3">
     {% call fieldset("whoami") %}
-      <div class="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_240px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div class="grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_240px] md:gap-6 lg:grid-cols-[minmax(0,1fr)_256px]">
         <div class="min-w-0">
-          <article class="whoami-note min-w-0 text-black prose-p:m-0 flex flex-col gap-3">
+          <article class="whoami-note min-w-0 text-black prose-p:m-0 flex flex-col gap-2">
             <p>
               I’m a computer science student at TUM with hands-on research and industry experience in software engineering, scientific data processing, and applied AI.
             </p>
@@ -19,7 +19,7 @@
               Based in <span class="handwritten-circle">Munich, Germany<svg class="handwritten-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M3 53 C2 18 12 6 49 5 C82 3 98 11 98 48 C99 81 91 94 52 95 C16 97 2 88 2 55 C2 38 4 25 9 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg></span>.
             </p>
           </article>
-          <nav id="contact" class="mt-4 flex flex-wrap items-center gap-2" aria-label="Portfolio links">
+          <nav id="contact" class="-ml-2 mt-2 flex flex-wrap items-center gap-x-2" aria-label="Portfolio links">
             <div id="contact-profiles" class="flex">
               <a class="p-2" href="https://github.com/ardatas" aria-label="GitHub">{{ icon("github", "24") }}</a>
               <a class="p-2" href="https://linkedin.com/in/arda-tas" aria-label="LinkedIn">{{ icon("linkedin-01", "24") }}</a>

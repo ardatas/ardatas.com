@@ -149,8 +149,12 @@ article {
   @apply prose prose-base text-[0.9375rem] sm:text-base max-w-none prose-neutral dark:prose-invert prose-headings:font-semibold prose-p:leading-relaxed prose-li:leading-relaxed;
 }
 
+.notebook-panel:has(.whoami-note) {
+  @apply pt-1 pb-4 min-[360px]:px-4 md:px-6 md:pt-2.5 md:pb-6;
+}
+
 .notebook-panel:has(.whoami-note) .section-title {
-  @apply text-xl sm:text-[22px] leading-tight;
+  @apply mx-0 text-xl sm:text-[22px] leading-tight;
 }
 
 .whoami-note {
