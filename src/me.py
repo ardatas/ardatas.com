@@ -5,16 +5,17 @@ from pathlib import Path
 from shutil import copytree
 
 ROOT = Path(__file__).resolve().parents[1]
+PROFILE_SOURCE = ROOT / "src/data/me.json"
+PROFILE_LINKS = json.loads(PROFILE_SOURCE.read_text())
 REDIRECT = "<?php\nrequire dirname(__DIR__) . '/me/redirect.php';\n"
 
 
 def publish_profile(output, env, version):
-    source = ROOT / "src/data/me.json"
-    links = json.loads(source.read_text())
+    links = PROFILE_LINKS
     folder = output / "me"
     copytree(ROOT / "public/me", folder, dirs_exist_ok=True)
     copytree(ROOT / "server/me", folder, dirs_exist_ok=True)
-    (folder / "links.json").write_bytes(source.read_bytes())
+    (folder / "links.json").write_bytes(PROFILE_SOURCE.read_bytes())
     ids, aliases = set(), set()
     for link in links:
         key = link["id"]

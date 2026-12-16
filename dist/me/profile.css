@@ -90,11 +90,11 @@ h1, h2, p { margin: 0; }
 h1, h2 { font-family: Bricolage, sans-serif; font-weight: 760; }
 h1 {
   margin: 12px 0 6px;
-  font-size: clamp(2.15rem, 5svh, 2.75rem);
+  font-size: clamp(1.875rem, 4.5svh, 2.375rem);
   line-height: 1.05;
   letter-spacing: -.032em;
 }
-header p { font-size: clamp(.85rem, 3.9vw, 1rem); letter-spacing: -.015em; }
+header p { font-size: clamp(.8125rem, 3.65vw, .9375rem); letter-spacing: -.015em; }
 button, a {
   font: inherit;
   color: inherit;
@@ -146,7 +146,7 @@ nav a {
   min-height: clamp(52px, 7.3svh, 66px);
   padding: 10px clamp(16px, 4vw, 22px);
   border-radius: 18px;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 650;
   letter-spacing: -.02em;
   text-align: left;
@@ -196,7 +196,7 @@ dialog a, #copy { display: grid; place-items: center; min-height: 46px; }
 }
 @media (max-width: 360px) {
   small { display: block; margin: 0; }
-  nav a { gap: 12px; font-size: 1rem; }
+  nav a { gap: 12px; font-size: .9375rem; }
 }
 @media (hover: hover) {
   nav a:hover, .round:hover, #qr:hover { background: var(--paper); }

@@ -59,8 +59,8 @@
 .julia-footer { padding-top: 12px; display: flex; flex-direction: column; gap: 12px; }
 .julia-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .julia-project-note { margin-top: 4px; padding-top: 18px; border-top: 1px solid var(--j-line); }
-.julia-project-lead { max-width: 760px; font-size: 21px; font-weight: 600; line-height: 1.35; letter-spacing: -.025em; }
-.julia-project-story { max-width: 780px; margin-top: 10px; font-size: 16px; font-weight: 500; line-height: 1.65; }
+.julia-project-lead { max-width: 760px; font-size: 19px; font-weight: 600; line-height: 1.35; letter-spacing: -.025em; }
+.julia-project-story { max-width: 780px; margin-top: 10px; font-size: 15px; font-weight: 500; line-height: 1.65; }
 .julia-project-story strong { font-weight: 700; }
 .julia-project-benchmark { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--j-muted); }
 .julia-project-benchmark a { text-decoration: underline; }

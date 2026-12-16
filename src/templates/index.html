@@ -7,26 +7,35 @@
   <div class="flex flex-col gap-3">
     {% call fieldset("whoami") %}
       <div class="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_240px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <article class="whoami-note min-w-0 text-black prose-p:m-0 flex flex-col gap-3" data-handwritten>
-          <p>
-            I’m a computer science student at TUM with hands-on research and industry experience in software engineering, scientific data processing, and applied AI.
-          </p>
-          <p>
-            Excited to work and learn on <strong class="handwritten-highlight">high-performance computing</strong>, especially GPU performance and AI inference.
-          </p>
-          <p>
-            Based in <span class="handwritten-circle">Munich, Germany<svg class="handwritten-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M3 53 C2 18 12 6 49 5 C82 3 98 11 98 48 C99 81 91 94 52 95 C16 97 2 88 2 55 C2 38 4 25 9 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" pathLength="1" stroke-dasharray="1" data-handwritten-draw /></svg></span>.
-          </p>
-        </article>
+        <div class="min-w-0">
+          <article class="whoami-note min-w-0 text-black prose-p:m-0 flex flex-col gap-3">
+            <p>
+              I’m a computer science student at TUM with hands-on research and industry experience in software engineering, scientific data processing, and applied AI.
+            </p>
+            <p>
+              Excited to work and learn on <strong class="handwritten-highlight">high-performance computing</strong>, especially GPU performance and AI inference.
+            </p>
+            <p>
+              Based in <span class="handwritten-circle">Munich, Germany<svg class="handwritten-ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M3 53 C2 18 12 6 49 5 C82 3 98 11 98 48 C99 81 91 94 52 95 C16 97 2 88 2 55 C2 38 4 25 9 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg></span>.
+            </p>
+          </article>
+          <nav id="contact" class="mt-4 flex flex-wrap items-center gap-2" aria-label="Portfolio links">
+            <div id="contact-profiles" class="flex">
+              <a class="p-2" href="https://github.com/ardatas" aria-label="GitHub">{{ icon("github", "24") }}</a>
+              <a class="p-2" href="https://linkedin.com/in/arda-tas" aria-label="LinkedIn">{{ icon("linkedin-01", "24") }}</a>
+            </div>
+            {% if contact_url %}
+            <a class="contact-email social-link" href="{{ contact_url }}">
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+              {{ contact_url.removeprefix('mailto:') }}
+            </a>
+            {% endif %}
+            <noscript><a class="social-link" href="#selected-work">Selected work</a></noscript>
+          </nav>
+        </div>
         {{ portrait_html | safe }}
       </div>
-      <nav id="contact" class="mt-4 flex flex-wrap gap-x-4 gap-y-2" aria-label="Portfolio links">
-        <a class="social-link font-semibold" href="#selected-work">Selected work</a>
-        <a class="social-link" href="https://linkedin.com/in/arda-tas" target="_blank" rel="noopener noreferrer">Contact or request CV on LinkedIn</a>
-        <a class="social-link" href="https://github.com/ardatas" target="_blank" rel="noopener noreferrer">GitHub</a>
-      </nav>
     {% endcall %}
-    <script src="/whoami-handwriting.js?v={{ asset_versions['whoami-handwriting.js'] }}" defer></script>
     <section id="experience">
       {% call fieldset("cat ~/experience.md") %}
         <div class="flex flex-col gap-3">

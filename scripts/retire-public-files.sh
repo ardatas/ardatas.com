@@ -9,7 +9,7 @@ retire() {
     mkdir -p -m 700 "$backup/$group"
     mv -- "$file" "$backup/$group/"
 }
-for name in _next _not-found _not-found.html _not-found.txt index.txt appointment-picker.js; do
+for name in _next _not-found _not-found.html _not-found.txt index.txt appointment-picker.js whoami-handwriting.js; do
     retire portfolio "${1%/}/$name"
 done
 for file in "${1%/}"/__next.*.txt; do retire portfolio "$file"; done

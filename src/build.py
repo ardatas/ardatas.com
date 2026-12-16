@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 from macbook_files import publish_home
-from me import publish_profile
+from me import PROFILE_LINKS, publish_profile
 from shutil import rmtree
 from urllib.parse import urljoin, urlsplit
 
@@ -52,7 +52,7 @@ env.globals["css_version"] = asset_version(Path(args.output) / "index.css")
 public_path = os.path.join(script_path, "..", "public")
 env.globals["asset_versions"] = {}
 for asset in ("assets/hugeicons.svg", "favicon.svg", "favicon.ico", "favicon.png", "apple-touch-icon.png",
-              "site-path.css", "whoami-handwriting.js", "travel/globe.js", "travel/globe.css",
+              "site-path.css", "travel/globe.js", "travel/globe.css",
               "julia/explorer.js", "julia/explorer.css", "julia/manifest.json", "resume-builder/globe.js", "footer-plane.js"):
     env.globals["asset_versions"][asset] = asset_version(Path(public_path) / asset)
 
@@ -246,6 +246,8 @@ for project in bs(lists["projects"]).select(".project-entry"):
         macbook_files.append({"kind": "link", "path": path, "url": target})
 
 rendered = index.render(
+    contact_url=next((link["url"] for link in PROFILE_LINKS
+                      if link["id"] == "contact" and link["url"].startswith("mailto:")), None),
     homepage_style_version=homepage_style_version,
     loading_state_html=render_component("loading-state"),
     loading_state_version=loading_state_version,

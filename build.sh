@@ -45,7 +45,7 @@ for asset in "${assets[@]}"; do
     cp "public/assets/$asset" dist/assets/
 done
 cp public/{favicon.svg,favicon.ico,favicon.png,apple-touch-icon.png,robots.txt} dist/
-cp public/{link-conversion.js,site-path.css,footer-plane.js,whoami-handwriting.js} dist/
+cp public/{link-conversion.js,site-path.css,footer-plane.js} dist/
 cp -R public/{travel,resume-builder,macbook} dist/
 cp public/portrait/arda-tiles{,-mobile}.webp dist/portrait/
 cp -R public/julia/. dist/julia/

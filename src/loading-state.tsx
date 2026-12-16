@@ -12,7 +12,7 @@ const root = document.getElementById("building-status");
 if (root) createRoot(root).render(<BuildingStatus />);
 
 const calendar = document.getElementById("github-calendar");
-const contacts = document.getElementById("contact");
+const contacts = document.getElementById("contact-profiles");
 
 function ContactAndActivity() {
   const days = useGitHubDays();

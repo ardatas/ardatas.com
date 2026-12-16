@@ -114,7 +114,7 @@ h3 {
 }
 
 .section-title {
-  @apply text-xl sm:text-[22px] leading-tight font-bold;
+  @apply text-lg sm:text-xl leading-tight font-bold;
 }
 
 .prose > ul {
@@ -146,12 +146,12 @@ h3 {
 }
 
 article {
-  @apply prose prose-base text-[17px] sm:text-lg max-w-none prose-neutral dark:prose-invert prose-headings:font-semibold prose-p:leading-relaxed prose-li:leading-relaxed;
+  @apply prose prose-base text-[0.9375rem] sm:text-base max-w-none prose-neutral dark:prose-invert prose-headings:font-semibold prose-p:leading-relaxed prose-li:leading-relaxed;
 }
 
 .whoami-note {
   font-family: "Caveat", "Bradley Hand", "Segoe Print", cursive;
-  font-size: clamp(1.8125rem, 2.4vw, 1.9375rem);
+  font-size: clamp(1.375rem, 2vw, 1.5625rem);
   font-weight: 600;
   line-height: 1.36;
   letter-spacing: 0;
@@ -164,11 +164,6 @@ article {
 
 .whoami-note strong {
   font-weight: 600;
-}
-
-.whoami-note a:focus-visible {
-  outline: 2px solid #315f87;
-  outline-offset: 4px;
 }
 
 .handwritten-highlight,
@@ -196,11 +191,6 @@ article {
   pointer-events: none;
 }
 
-.handwritten-word {
-  display: inline-block;
-  white-space: pre;
-}
-
 .handwritten-circle {
   padding-inline: 0.4em;
 }
@@ -215,39 +205,20 @@ article {
   pointer-events: none;
 }
 
-.whoami-note.is-writing .handwritten-word {
-  animation: whoami-write var(--ink-duration) linear var(--ink-delay) backwards;
+.contact-email {
+  @apply inline-flex min-h-11 items-center gap-2 text-sm sm:text-base font-medium text-[var(--notebook-muted)];
 }
 
-.whoami-note.is-writing a {
-  text-decoration: none;
-}
-
-.whoami-note.is-writing a .handwritten-word {
-  text-decoration: underline;
-  text-underline-offset: 0.1em;
-}
-
-.whoami-note.is-writing .handwritten-highlight::before {
-  animation: whoami-write var(--highlight-duration) linear var(--highlight-delay) both;
-}
-
-.whoami-note.is-writing [data-handwritten-draw] {
-  animation: whoami-draw var(--ink-duration) ease-out var(--ink-delay) both;
-}
-
-@keyframes whoami-write {
-  from {
-    clip-path: inset(-0.4em calc(100% + 0.25em) -0.4em -0.25em);
+@media (max-width: 359px) {
+  .handwritten-highlight {
+    display: inline;
+    white-space: normal;
+    background: linear-gradient(transparent 58%, #f5e1a8 58% 92%, transparent 92%);
+    box-decoration-break: clone;
   }
-  to {
-    clip-path: inset(-0.4em -0.25em -0.4em -0.25em);
-  }
-}
 
-@keyframes whoami-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  .handwritten-highlight::before { content: none; }
+  .contact-email svg { display: none; }
 }
 
 .whoami-portrait {
@@ -296,7 +267,7 @@ article {
 }
 
 .profile-title {
-  @apply text-[19px] font-[650] leading-6 tracking-tight;
+  @apply text-[1.0625rem] font-[650] leading-6 tracking-tight;
 }
 
 .profile-date {
@@ -304,12 +275,11 @@ article {
 }
 
 .profile-meta {
-  @apply mt-0.5 text-[15px] leading-6 text-[var(--notebook-muted)];
+  @apply mt-0.5 text-sm leading-5 text-[var(--notebook-muted)];
 }
 
 @media (max-width: 639px) {
   .whoami-portrait { max-width: 12rem; }
-  .whoami-note { font-size: 1.6875rem; }
   .profile-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 8px 10px; }
   .profile-logo { width: 2.5rem; height: 2.5rem; }
   .profile-copy { display: contents; }
@@ -317,7 +287,7 @@ article {
   .profile-copy > p { grid-column: 1 / -1; }
   .profile-copy > p.mt-2 { margin-top: 2px; }
   #contact :is(a, button), .links-footer .social-link { min-height: 44px; }
-  #contact a { display: inline-grid; place-items: center; min-width: 44px; }
+  #contact-profiles a { display: inline-grid; place-items: center; min-width: 44px; }
 }
 
 .skill-panel {
@@ -464,14 +434,6 @@ article {
   * {
     transition: none !important;
   }
-
-  .whoami-note.is-writing .handwritten-word,
-  .whoami-note.is-writing .handwritten-highlight::before,
-  .whoami-note.is-writing [data-handwritten-draw] {
-    animation: none !important;
-    clip-path: none !important;
-    stroke-dashoffset: 0 !important;
-  }
 }
 
 .icon {
@@ -537,7 +499,7 @@ article {
   transform: perspective(640px) rotateX(-9deg); transform-origin: center bottom;
   transition: transform .36s cubic-bezier(.2,.8,.3,1);
 }
-.project-folder-title { font-size: 24px; line-height: 1.1; font-weight: 650; letter-spacing: -.045em; }
+.project-folder-title { font-size: 22px; line-height: 1.1; font-weight: 650; letter-spacing: -.045em; }
 .project-folder-meta { margin-top: 8px; font: 12px/1.5 "IBM Plex Mono", monospace; color: #e2edf4; }
 .project-folder-meta > [aria-hidden] { margin-inline: 4px; opacity: .6; }
 .folder-close-label, .project-drawer[open] .folder-open-label { display: none; }
@@ -556,7 +518,7 @@ article {
 .project-name {
   display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 5px 12px;
   list-style: none; cursor: pointer; border-radius: inherit; color: var(--foreground);
-  font-size: 17px; font-weight: 650;
+  font-size: 1rem; font-weight: 650;
 }
 .project-name::-webkit-details-marker { display: none; }
 .project-name img { width: 30px; height: 30px; flex: none; }
@@ -576,7 +538,7 @@ article {
 .project-highlights summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 599px) {
   .project-cabinet { padding: 22px 4px 8px; }
-  .project-name { padding-inline: 8px; gap: 6px; font-size: 16px; }
+  .project-name { padding-inline: 8px; gap: 6px; font-size: .9375rem; }
   .project-name img { width: 24px; height: 24px; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -635,8 +597,8 @@ article {
 .project-glass-catalog .gf-back { background: #41657f; }
 .project-glass-catalog .gf-tint { background: linear-gradient(155deg, rgb(71 107 135 / 84%), rgb(48 78 103 / 96%)); }
 .project-glass-catalog .gf-label { color: white; text-align: left; }
-.project-glass-catalog .gf-title { font-size: 36px; font-weight: 650; }
-.project-glass-catalog .gf-meta { font-size: 19px; color: #e2edf4; }
+.project-glass-catalog .gf-title { font-size: 32px; font-weight: 650; }
+.project-glass-catalog .gf-meta { font-size: 17px; color: #e2edf4; }
 .project-glass-catalog .gf-shadow { background: rgb(26 51 77 / 20%); }
 .project-glass-catalog .gf-lines { display: none; }
 .project-glass-catalog .gf-sheet-name { font-size: 16px; }
@@ -661,11 +623,11 @@ article {
 .project-row-name {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   flex: 1; min-width: 0; min-height: 44px; text-align: left; overflow-wrap: anywhere;
-  font-size: 17px; font-weight: 650; cursor: pointer;
+  font-size: 1rem; font-weight: 650; cursor: pointer;
 }
 @container (max-width: 22rem) {
   .project-folder-row { gap: 6px; }
-  .project-row-name { font-size: 16px; letter-spacing: -.015em; }
+  .project-row-name { font-size: .9375rem; letter-spacing: -.015em; }
 }
 .project-row-name::after {
   content: ""; flex: none; width: 7px; height: 7px; margin-right: 4px;
