@@ -3,6 +3,10 @@
 My portfolio website, built with a custom static site generator
 
 ## Dependencies
+
+Run `nvm install` from the repository root to use the pinned Node.js version for both the portfolio and Studyplan.
+If you use Node.js 26, use [26.15.1 or later](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability) for the `JSON.parse()` security fix.
+
 ```sh
 pnpm install --frozen-lockfile
 uv sync
