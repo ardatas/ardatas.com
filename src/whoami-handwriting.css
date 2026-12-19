@@ -1,0 +1,37 @@
+@media (prefers-reduced-motion: no-preference) {
+  .whoami-note.is-writing .handwritten-word {
+    display: inline-block;
+    animation: whoami-write var(--ink-duration) linear var(--ink-delay) backwards;
+  }
+
+  .whoami-note.is-writing .handwritten-highlight::before {
+    animation: whoami-write var(--highlight-duration) linear var(--highlight-delay) both;
+  }
+
+  .whoami-note.is-writing [data-handwritten-draw] {
+    stroke-dasharray: 1;
+    animation: whoami-draw var(--ink-duration) ease-out var(--ink-delay) both;
+  }
+
+  @keyframes whoami-write {
+    from {
+      clip-path: inset(-0.4em calc(100% + 0.25em) -0.4em -0.25em);
+    }
+    to {
+      clip-path: inset(-0.4em -0.25em -0.4em -0.25em);
+    }
+  }
+
+  @keyframes whoami-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* On narrow screens the highlight wraps. Reveal its ink with each word. */
+  @media (max-width: 460px) {
+    .whoami-note.is-writing .handwritten-highlight { background: none; }
+    .whoami-note.is-writing .handwritten-highlight .handwritten-word {
+      background: linear-gradient(transparent 58%, #f5e1a8 58% 92%, transparent 92%);
+    }
+  }
+}

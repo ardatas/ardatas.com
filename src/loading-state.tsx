@@ -3,6 +3,7 @@ import "./site-path";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { MacbookDesktop } from "@/components/macbook-desktop";
 import "./macbook.css";
+import "./whoami-handwriting.css";
 import { createPortal } from "react-dom";
 import ProfileContacts from "@/components/profile-contacts";
 import GitHubActivity, { useGitHubDays } from "@/components/github-activity";

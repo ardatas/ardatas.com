@@ -12,7 +12,7 @@ async function checkIntro(page) {
   })), true, "The complete intro must be visible without interaction");
   assert.equal(await note.locator(".handwritten-ring path").evaluate(
     path => getComputedStyle(path).strokeDasharray
-  ), "none", "The location circle must be complete from the first paint");
+  ), "none", "The location circle must be complete once the reveal ends");
   const mail = page.locator('#contact a[href="mailto:inquiries@ardatas.com"]');
   assert(await mail.isVisible());
   assert.equal((await mail.innerText()).trim(), "inquiries@ardatas.com");
@@ -23,7 +23,7 @@ async function checkIntro(page) {
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch({ executablePath: process.env[engine.name().toUpperCase() + "_PATH"] });
   try {
-    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    const page = await browser.newPage({ reducedMotion: "reduce" });
     let resume;
     const bundle = new Promise(resolve => { resume = resolve; });
     await page.route("**/*", async route => {
@@ -45,11 +45,21 @@ for (const engine of [chromium, webkit]) {
       assert(Math.abs(sizes[0] - Math.min(31, Math.max(29, width * 0.024))) < 0.01);
       assert.deepEqual(sizes.slice(1), width < 640 ? [20, 18] : [22, 20]);
     }
-    await page.locator(".whoami-note").evaluate(el => window.getSelection().selectAllChildren(el));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const note = page.locator(".whoami-note");
+    const writing = () => note.evaluate(el =>
+      Array.from(el.querySelectorAll(".handwritten-word")).some(word => getComputedStyle(word).clipPath !== "none")
+    );
+    assert(await writing(), "Expected the handwriting reveal to be in progress");
+    assert(await page.locator("#contact .contact-email").isVisible());
+    await note.evaluate(el => window.getSelection().selectAllChildren(el));
+    await page.waitForFunction(() => !document.querySelector(".whoami-note.is-writing"), null, { timeout: 1000 });
     assert.match(await page.evaluate(() => window.getSelection().toString()), /Munich, Germany/);
     await page.evaluate(() => window.getSelection().removeAllRanges());
+    assert.equal(await writing(), false, "Clearing selection must not restart the animation");
     await checkIntro(page);
-    console.log(engine.name(), "first paint, contacts and selection passed");
+    console.log(engine.name(), "reduced motion, contacts, handwriting and selection passed");
   } finally {
     await browser.close();
   }
