@@ -115,3 +115,27 @@ export function makePlane(parent) {
   }
   return batch(jet);
 }
+
+// Two tapered streams behind the engine nacelles. Parent them to the live
+// jet so they follow its roll, independently of the miniature on the map.
+export function makeTrails(jet) {
+  const trails = [];
+  for (const side of [-1, 1]) {
+    const trail = group(jet, -0.13, -0.394, side * 0.96);
+    for (let i = 0; i < 32; i++) {
+      const t = i / 32;
+      const r = 0.086 - t * 0.065;
+      box(trail, "#f7fcff", -0.115 - 0.22 * i, 0, side * t * t * 0.21, 0.23 - 0.18 * t * t, r, r);
+    }
+    batch(trail);
+    const mesh = trail.children[0];
+    mesh.castShadow = mesh.receiveShadow = false;
+    trails.push(trail);
+  }
+  return (amount) => {
+    for (const trail of trails) {
+      trail.visible = amount > 0;
+      trail.scale.set(amount, amount, 1);
+    }
+  };
+}

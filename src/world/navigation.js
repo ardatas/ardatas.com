@@ -1,8 +1,24 @@
 export const gap = 13.6;
 
+// Only Istanbul and Munich have air gates. Munich and the TUM lab
+// share the first walkable bridge, followed by the other stops.
+export function isFlight(from, to) {
+  return (from === 0 && to === 1) || (from === 1 && to === 0);
+}
+
 // Footprints in stop order, each [left, back, right, front] in local x,z.
 // Group fixed scenery together, leaving the aisles and the rugs walkable.
 const plots = [
+  // Galata, school, tram and the quay
+  [
+    [-5, -3.8, 5, -0.52],
+    [-5, -0.52, -3.1, 0.58],
+    [-2.17, -0.52, -1.83, 0.65],
+    [-1.7, -0.52, 0.64, 0.51],
+    [0.34, -0.52, 2.57, 0.25],
+    [2.57, -0.52, 4.52, 0.7],
+    [-5, 2.52, 5, 3.8],
+  ],
   // Munich square, lamps, bike and bench
   [
     [-5, -3.8, 5, -0.5],
@@ -18,16 +34,6 @@ const plots = [
     [-1.34, 2.66, 1.65, 3.8],
     [1.73, 2.86, 3.71, 3.34],
     [3.84, 2.66, 5, 3.8],
-  ],
-  // Galata, school, tram and the quay
-  [
-    [-5, -3.8, 5, -0.52],
-    [-5, -0.52, -3.1, 0.58],
-    [-2.17, -0.52, -1.83, 0.65],
-    [-1.7, -0.52, 0.64, 0.51],
-    [0.34, -0.52, 2.57, 0.25],
-    [2.57, -0.52, 4.52, 0.7],
-    [-5, 2.52, 5, 3.8],
   ],
   // Lab console, rack, striped robot cell and flight case
   [
@@ -103,7 +109,7 @@ const epsilon = 1e-8;
 for (let i = 0; i < plots.length - 1; i++) {
   const left = i * gap + 5;
   const right = (i + 1) * gap - 5;
-  if (i < 2) solids.push([left, -3.8, right, 3.8]);
+  if (isFlight(i, i + 1)) solids.push([left, -3.8, right, 3.8]);
   else solids.push([left, -3.8, right, lane - 0.7], [left, lane + 0.7, right, 3.8]);
 }
 
@@ -133,11 +139,7 @@ export function move(x, z, dx, dz, radius = 0.4) {
     z = Math.max(-3.8 + radius, Math.min(3.8 - radius, slide(1, z, x, dz / steps, radius)));
     const from = Math.round(x / gap);
     const to = from + direction;
-    if (
-      (from === 1 || to === 1) &&
-      direction * (x - from * gap) >= edge - epsilon &&
-      Math.abs(z - lane) <= 0.5
-    ) {
+    if (isFlight(from, to) && direction * (x - from * gap) >= edge - epsilon && Math.abs(z - lane) <= 0.5) {
       return { x, z, flight: to };
     }
   }

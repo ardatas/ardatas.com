@@ -2,13 +2,14 @@ import * as THREE from "three";
 import { box, group, batch } from "./kit.js";
 import { makeArda, makeLuna } from "./characters.js";
 import { seat } from "./desk.js";
-import { makePlane } from "./plane.js";
+import { makePlane, makeTrails } from "./plane.js";
 import { crossing } from "./crossings.js";
 import { isFlight, stops } from "./stops.js";
 import { gap } from "./navigation.js";
 import { Walker } from "./walker.js";
 import { createSprites } from "./sprites.js";
 import { followDrop } from "./intro.js";
+import { endScene, flightDuration, flightShot, takeOff } from "./cinema.js";
 
 const params = new URLSearchParams(location.search);
 const isolated = params.has("island");
@@ -150,7 +151,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     drawSprites(project, unit, image.hidden ? actors : null);
     const shot = intro.frame(performance.now(), width, height, true);
     if (shot) {
-      // The unoccupied route already contains Munich. Add the tile with
+      // The unoccupied route already contains Istanbul. Add the tile with
       // Arda and Luna only once the falling character reaches the ground.
       image.hidden = shot.impact < 0;
       const [x, y] = project(-0.3, 0.026, 1.65);
@@ -275,6 +276,7 @@ function cloudBank(parent) {
   ]) {
     const puff = group(bank, x, y, z);
     puff.userData.size = size;
+    puff.userData.x = x;
     box(puff, "#98bfea", 0, 0, 0, 2.52, 0.38, 1.14);
     box(puff, "#fffdf3", 0, 0.23, 0, 2.62, 0.29, 1.24);
     box(puff, "#fffdf3", -0.24, 0.52, 0, 1.66, 0.35, 1.03);
@@ -329,7 +331,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
   });
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
-  let plane, clouds;
+  let plane, clouds, trails;
   function island(i) {
     if (!islands.has(i)) {
       const root = group(world, gap * i);
@@ -393,6 +395,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     draw();
   }
   function travel(to, jump = false, continuing = false) {
+    if (journey?.flight) endScene();
     island(to);
     const departure = walker.actors;
     walker.reset(continuing);
@@ -413,7 +416,9 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       const flight = isFlight(goal, to);
       if (flight) {
         plane ??= makePlane(world);
+        trails ??= makeTrails(plane);
         clouds ??= cloudBank(world);
+        takeOff();
       }
       // Start from the player's actual position, even partway across a bridge.
       // A camera sweep lets a shortcut leave a side aisle without walking
@@ -428,9 +433,10 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
         from: position,
         departure,
         flight,
+        startView: flight ? { ...view } : null,
         sweep: !flight && (!!departure || distance > 1),
         distance,
-        duration: flight ? 2650 : distance > 1 ? 850 + distance * 100 : 1750,
+        duration: flight ? flightDuration : distance > 1 ? 850 + distance * 100 : 1750,
       };
     }
     goal = to;
@@ -477,42 +483,11 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       if (!journey.flight && !journey.sweep) walk = Math.min(1, fraction * 8, (1 - fraction) * 8);
       direction = Math.sign(goal - journey.from);
       if (fraction >= 1) {
+        if (journey.flight) endScene();
         position = goal;
         journey = null;
       }
     }
-    const x = (panorama ? midpoint : position) * gap;
-    const flying = !!journey?.flight;
-    const sweeping = journey?.sweep;
-    const departure = progress < 0.5 ? journey?.departure : null;
-    const arc = Math.sin(Math.PI * progress) ** 2;
-    const lift = flying ? arc : 0;
-    const altitude = Math.max(12, Math.min(18, (8 * height) / width)) * lift;
-    const boarding =
-      flying || sweeping ? THREE.MathUtils.smoothstep(Math.min(progress, 1 - progress), 0.015, 0.145) : 0;
-    if (plane) {
-      plane.visible = flying;
-      clouds.visible = flying && lift > 0.37;
-      if (flying) {
-        plane.position.set(x, 1.13 + altitude, 1.65);
-        plane.scale.setScalar(boarding * (0.5 + 0.65 * lift));
-        plane.rotation.set(
-          0.16 * Math.sin(2 * Math.PI * progress),
-          direction > 0 ? 0 : Math.PI + 0.87,
-          0.34 * Math.cos(progress * Math.PI),
-          "YZX",
-        );
-        clouds.position.set(((journey.from + goal) * gap) / 2, altitude, 0);
-        const growth = THREE.MathUtils.smoothstep(lift, 0.37, 0.69);
-        for (const puff of clouds.children) puff.scale.setScalar(puff.userData.size * growth);
-      }
-    }
-    arda.root.visible = luna.root.visible = !panorama && boarding < 1;
-    arda.root.scale.setScalar(1 - boarding);
-    luna.root.scale.setScalar(1 - boarding);
-    const travelX = Math.abs(x - previousX);
-    previousX = x;
-    if (!actors) stride += travelX * 3.65;
     const zoomFactor = zoomedOut ? 0.75 : zoom;
     const atLaptop = focus?.id === "tools";
     let next = {
@@ -522,16 +497,63 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       turn: focus?.actor === "pack" ? Math.PI : 0,
       seated: atLaptop ? 1 : 0,
     };
+    const flight = journey?.flight
+      ? flightShot(progress, direction, width, height, journey.startView, next)
+      : null;
+    if (flight) {
+      next = flight.view;
+      position = mix(journey.from, goal, flight.travel);
+    }
+    const x = (panorama ? midpoint : position) * gap;
+    const sweeping = journey?.sweep;
+    const departure = progress < 0.5 ? journey?.departure : null;
+    const arc = Math.sin(Math.PI * progress) ** 2;
+    const lift = flight?.lift ?? 0;
+    const altitude = Math.max(12, Math.min(20, (8 * height) / width)) * lift;
+    const boarding =
+      flight?.board ??
+      (sweeping ? THREE.MathUtils.smoothstep(Math.min(progress, 1 - progress), 0.015, 0.145) : 0);
+    if (plane) {
+      plane.visible = !!flight && boarding > 0;
+      clouds.visible = !!flight && lift > 0.35;
+      if (flight) {
+        const { orbit, travel } = flight;
+        plane.position.set(x, 1.13 + altitude, 1.65);
+        plane.scale.setScalar(boarding * (0.52 + 0.64 * lift));
+        plane.rotation.set(
+          0.24 * Math.sin(2 * Math.PI * orbit),
+          direction > 0 ? 0 : Math.PI,
+          0.36 * (1 - 2 * travel) * (1 - 0.9 * lift),
+          "YZX",
+        );
+        trails(THREE.MathUtils.smoothstep(lift, 0.64, 0.99));
+        // The near clouds pass faster than those behind the jet.
+        clouds.position.set(x, altitude, 0);
+        const growth = THREE.MathUtils.smoothstep(lift, 0.35, 0.72);
+        for (const puff of clouds.children) {
+          const velocity = puff.position.z > 0 ? 19 : 11;
+          puff.position.x = puff.userData.x + direction * (0.5 - travel) * velocity;
+          puff.scale.setScalar(puff.userData.size * growth);
+        }
+      }
+    }
+    arda.root.visible = luna.root.visible = !panorama && boarding < 1;
+    arda.root.scale.setScalar(1 - boarding);
+    luna.root.scale.setScalar(1 - boarding);
+    const travelX = Math.abs(x - previousX);
+    previousX = x;
+    if (!actors) stride += travelX * 3.65;
     const opening = intro.active;
     const shot = intro.frame(t, width, height);
     if (shot) next = followDrop(shot, next, height);
     // On software renderers, spend fewer pixels on the rapid camera sweep.
     // Keep the title, the wave and the settled map at native resolution.
-    slowFrames = shot && dt > 40 ? slowFrames + 1 : 0;
-    if (!shot && renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
-    else if (shot?.t > 0.16 && slowFrames >= 3 && renderer.getPixelRatio() > 0.65)
-      renderer.setPixelRatio(0.65);
-    const smoothing = snap || motion.matches || opening ? 1 : 1 - Math.exp(-dt / 136);
+    const cinematic = shot || flight;
+    slowFrames = cinematic && dt > 40 ? slowFrames + 1 : 0;
+    if (!cinematic && renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
+    else if ((shot?.t > 0.16 || flight) && slowFrames >= 3 && renderer.getPixelRatio() > 0.85)
+      renderer.setPixelRatio(0.85);
+    const smoothing = snap || motion.matches || opening || flight ? 1 : 1 - Math.exp(-dt / 136);
     let moving = false,
       settling = false;
     for (const key in next) {
@@ -547,9 +569,8 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     placeMarkers = moving || !!journey;
     snap = false;
     // Track the altitude directly so the camera stays level with the jet on descent.
-    const span = sweeping ? view.h * (1 + arc * Math.sqrt(journey.distance)) : view.h;
-    const h = mix(span, Math.max(9, (9.2 * height) / width), lift),
-      w = (h * width) / height;
+    const h = sweeping ? view.h * (1 + arc * Math.sqrt(journey.distance)) : view.h;
+    const w = (h * width) / height;
     Object.assign(camera, {
       left: -w * (0.5 + view.offset),
       right: w * (0.5 - view.offset),
@@ -569,10 +590,32 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     // The side view looks through the studio and its bridge lamps.
     // Keep them out of the foreground while the camera is at the desk.
     const closeup = seated > 0.5;
-    for (const path of crossings.keys()) path.visible = !closeup;
+    // Unfold the route from the city's two gates as we rise to map
+    // height. Scale every connected part around the same point on the quay.
+    const isolate = shot ? 1 - shot.arrival.settle : (flight?.framing ?? 0);
+    const center = flight?.cityIndex ?? goal;
+    function framePlot(root, index, z) {
+      const side = Math.sign(index - center);
+      const amount = side ? isolate : 0;
+      root.scale.setScalar(1 - amount);
+      root.position.x = mix(index * gap, center * gap + side * 5, amount);
+      root.position.z = mix(z, 1.65, amount);
+    }
+    for (const [path, edge] of crossings) {
+      const adjacent = edge === center || edge === center + 1;
+      path.visible = !closeup && (!isolate || (adjacent && isolate < 1));
+      framePlot(path, edge - 0.5, 1.65);
+    }
     for (const [i, plot] of bounds.entries()) {
-      if (isolated || closeup ? i === goal : frustum.intersectsBox(plot)) {
+      const visible =
+        isolated || closeup || isolate === 1
+          ? i === center
+          : isolate
+            ? Math.abs(i - center) <= 1
+            : frustum.intersectsBox(plot);
+      if (visible) {
         const { root, model } = island(i);
+        framePlot(root, i, 0);
         root.visible = true;
         model.update(time, seated);
       } else if (islands.has(i)) {
@@ -628,17 +671,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       draw();
       return;
     }
-    if (updateMarkers)
-      onPlace(
-        project,
-        !!journey,
-        h,
-        flying ? { progress, lift } : null,
-        position,
-        actors,
-        walker.active,
-        settling,
-      );
+    if (updateMarkers) onPlace(project, !!journey, h, flight, position, actors, walker.active, settling);
     if (walker.active) draw();
     else if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react || atLaptop)))) {
       if (journey || moving) draw();
@@ -672,6 +705,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       draw();
     },
     dispose() {
+      if (journey?.flight) endScene();
       events.abort();
       clearTimeout(idleFrame);
       goal = undefined;

@@ -4,20 +4,9 @@ import { desk } from "./desk.js";
 import { studio } from "./studio.js";
 import { trail } from "./trail.js";
 
+export { isFlight } from "./navigation.js";
+
 export const stops = [
-  {
-    id: "munich",
-    title: "Munich",
-    category: "Home base",
-    build: munich,
-    label: "Hi, I’m Arda!",
-    target: "about",
-    spots: [
-      ["munich", "Life in Munich", -3.1, 3.5, -1.25],
-      ["tum", "Computer science at TUM", 1.05, 2.7, -1.25],
-      ["garching", "U6 to Garching", 3.68, 1.55, 0.28],
-    ],
-  },
   {
     id: "istanbul",
     title: "Istanbul",
@@ -31,6 +20,19 @@ export const stops = [
       ["school", "İstanbul Erkek Lisesi", 1.525, 3.74, -0.32],
     ],
     focus: { school: [1.525, 2.05, -1.02] },
+  },
+  {
+    id: "munich",
+    title: "Munich",
+    category: "Studies at TUM",
+    build: munich,
+    label: "Hi, I’m Arda!",
+    target: "about",
+    spots: [
+      ["munich", "Life in Munich", -3.1, 3.5, -1.25],
+      ["tum", "Computer science at TUM", 1.05, 2.7, -1.25],
+      ["garching", "U6 to Garching", 3.68, 1.55, 0.28],
+    ],
   },
   {
     id: "research",
@@ -108,10 +110,6 @@ export const stops = [
     ],
   },
 ];
-
-export function isFlight(from, to) {
-  return Math.abs(to - from) === 1 && (stops[from]?.id === "istanbul" || stops[to]?.id === "istanbul");
-}
 
 export const pages = {
   about: [

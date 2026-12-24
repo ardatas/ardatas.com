@@ -87,20 +87,27 @@ in and saving shared notes. The board loads its PaperCrumple bundle on demand.
 
 ## 3D homepage
 
-On a direct visit, Arda waves above the clouds and drops into Munich.
+On a direct visit, Arda waves above the clouds and drops into Istanbul.
+The camera tracks past İstanbul Erkek Lisesi before the map opens for exploration.
 Tap, click or press Enter to start the drop with sound. The animation also
 starts automatically, though browsers may mute it until the first interaction.
 Esc skips the opening. Use **?** → **Replay intro with sound** to return to
-Munich and play it again. Destination links and reduced motion skip the intro.
+Istanbul and play it again. Destination links and reduced motion skip the intro.
 
 The opening uses the live character and map camera. Its timing and the
 recorded effects in `public/world/arrival.mp3` are linked in `src/world/intro.js`.
 `src/world/sky.js` draws the clouds and particles. Regenerate the initial
 and fallback pose with `node scripts/render-hero.mjs` after changing the avatar.
 
-Choose **Fly to Istanbul** to visit İstanbul
-Erkek Lisesi, then return to Munich or continue to the TUM lab. Select a
-neighboring island or a stop on the minimap to travel there. Selecting a
+Choose **Fly to Munich** to follow the jet from the Bosphorus to TUM.
+The flight ends on the Munich campus. Walk across the bridge to the TUM lab
+or take the return flight to Istanbul. **Skip** and Esc end the current
+scene. The sky and location captions use the same timeline as the 3D camera
+in `src/world/cinema.js`. The layers in `src/world/horizon.js` switch from
+the Istanbul waterfront to the Alps at cruising altitude. The aircraft sound
+is in `public/world/flyby.mp3` and plays when browser permissions allow.
+
+Select a neighboring island or a stop on the minimap to travel there. Selecting a
 stop during a journey lands there immediately. Reduced motion skips travel
 animations.
 
@@ -131,9 +138,10 @@ With the build running under `pnpm preview`, run `node tests/world.mjs`
 using Playwright and Chromium. Set `PLAYWRIGHT_MODULE` to an external module
 path and `CHROMIUM_PATH` to a browser executable if needed. After changing
 the models or the default camera, run `node tests/world.mjs --thumbnails`
-with `cwebp` installed, then rebuild. The WebP images in `public/world/`
+with `cwebp` installed, then rebuild. Use `node tests/world.mjs --panorama`
+to refresh just the background after reordering stops. The WebP images in `public/world/`
 serve both the map and the interactive fallback for browsers without WebGL 2.
-The same command renders `route.webp` for the background and the higher-resolution
+The `--thumbnails` command renders `route.webp` for the background and the higher-resolution
 `gear.webp`, `pack.webp` and `tools.webp` for the jacket, backpack and seated views. Regenerate
 `walkers.webp` with `node scripts/render-walkers.mjs` after changing the
 characters or the default camera angle.

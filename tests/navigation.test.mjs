@@ -1,17 +1,30 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gap, move } from "../src/world/navigation.js";
+import { gap, isFlight, move } from "../src/world/navigation.js";
 import { Walker } from "../src/world/walker.js";
 
 const lane = 1.65;
 const close = (x, expected) => assert.ok(Math.abs(x - expected) < 1e-8, `${x} ≠ ${expected}`);
 
-test("a held arrow traverses the whole route and returns, including both flights", () => {
+test("only Istanbul and Munich share a flight, in either direction", () => {
+  const flights = [];
+  for (let from = -1; from <= 8; from++) {
+    for (let to = -1; to <= 8; to++) {
+      if (isFlight(from, to)) flights.push([from, to]);
+    }
+  }
+  assert.deepEqual(flights, [
+    [0, 1],
+    [1, 0],
+  ]);
+});
+
+test("a held arrow traverses the whole route with one flight each way", () => {
   const walker = new Walker();
   let index = 0;
   for (const [key, final, flights] of [
-    ["arrowright", 7, [1, 2]],
-    ["arrowleft", 0, [1, 0]],
+    ["arrowright", 7, [1]],
+    ["arrowleft", 0, [0]],
   ]) {
     walker.key(key, true);
     const boarded = [];
@@ -52,8 +65,6 @@ test("only outward movement at an air gate boards a flight, including destinatio
   for (const [from, to] of [
     [0, 1],
     [1, 0],
-    [1, 2],
-    [2, 1],
   ]) {
     const direction = to - from;
     const gate = move(from * gap, lane, direction * gap, 0);
@@ -70,7 +81,7 @@ test("only outward movement at an air gate boards a flight, including destinatio
 
 test("every boardwalk passes both travelers in both directions and keeps them inside the rails", () => {
   for (const radius of [0.25, 0.4]) {
-    for (let i = 2; i < 7; i++) {
+    for (let i = 1; i < 7; i++) {
       for (const sign of [-1, 1]) {
         const middle = (i + 0.5) * gap;
         const start = middle - (sign * gap) / 2;
@@ -87,10 +98,10 @@ test("every boardwalk passes both travelers in both directions and keeps them in
 });
 
 test("large steps stop at scenery and leave room to slide around the desk", () => {
-  // Campus, tram, robot, chair, stage, desk, camera and mailbox.
+  // Tram, campus, robot, chair, stage, desk, camera and mailbox.
   const fixtures = [
-    [1, 0],
     [3.5, 0.7],
+    [1, 0],
     [2.8, 0.65],
     [3.6, 0.69],
     [0, 0.78],
@@ -118,9 +129,9 @@ test("random walks stay on land or a bridge and never gain displacement", () => 
       const local = next.x - plot * gap;
       assert.ok(next.x >= -4.6 && next.x <= gap * 7 + 4.1);
       assert.ok(Math.abs(next.z) <= 3.4);
-      if (plot === 1) assert.ok(next.z <= 2.15);
+      if (plot === 0) assert.ok(next.z <= 2.15);
       if (Math.abs(local) > 4.6 + 1e-8) {
-        assert.ok(next.x > 2 * gap);
+        assert.ok(next.x > gap);
         assert.ok(Math.abs(next.z - lane) <= 0.3 + 1e-8);
       }
       if (plot === 7 && next.z > 2.9) assert.ok(local <= 3.1 + 1e-8);

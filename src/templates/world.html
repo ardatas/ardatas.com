@@ -29,15 +29,16 @@
   <div id="paper" aria-hidden="true">
     <i class="cloud"></i><i class="cloud"></i><i class="cloud"></i><i class="cloud"></i>
   </div>
+  <canvas id="horizon" aria-hidden="true" hidden></canvas>
   <div id="hero">
     <canvas id="sky" aria-hidden="true"></canvas>
     <img id="greeting" src="/world/hero.webp" alt="" fetchpriority="high">
     <h1><span>Arda Taş</span> <small>a curious mind based in Munich</small></h1>
     <canvas id="blast" aria-hidden="true"></canvas>
-    <button id="drop" aria-label="Drop into Munich with sound" aria-keyshortcuts="Enter Space"></button>
+    <button id="drop" aria-label="Drop into Istanbul with sound" aria-keyshortcuts="Enter Space"></button>
   </div>
   <header>
-    <a class="brand" href="#munich" aria-label="Arda Taş, home in Munich">
+    <a class="brand" href="#istanbul" aria-label="Arda Taş, back to Istanbul">
       <svg viewBox="0 0 24 24" class="avatar" aria-hidden="true" shape-rendering="crispEdges">
         <path fill="#142e56" d="M7 1h10v2h3v2h2v7h2v6h-3v3h-3v2H6v-2H3v-3H0v-6h2V5h2V3h3z"/>
         <path fill="#f3a775" d="M2 14h20v3H2zM5 8h14v11h-2v2H7v-2H5z"/>
@@ -71,7 +72,7 @@
     <nav id="minimap" aria-label="Travel between stops" hidden></nav>
     <div class="hud" hidden>
       <div id="route" hidden aria-hidden="true">
-        <span>MUC</span><i><svg><use href="#plane-icon"/></svg></i><span>IST</span>
+        <span>IST</span><i><svg><use href="#plane-icon"/></svg></i><span>MUC</span>
       </div>
       <div class="tools" role="group" aria-label="Camera">
         <button id="plus" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg></button>
@@ -105,12 +106,16 @@
           <button id="hint" aria-label="Show exploration controls"><svg viewBox="0 0 20 26"><rect x="3" y="2" width="14" height="22" rx="7"/><path d="M10 6v5"/></svg>Scroll to travel</button>
         </div>
         <nav class="step" aria-label="Travel">
-          <button class="key" id="back" aria-label="Previous stop"><svg><use href="#right-icon"/></svg><span hidden>Munich</span></button>
+          <button class="key" id="back" aria-label="Previous stop"><svg><use href="#right-icon"/></svg><span hidden>Istanbul</span></button>
           <button class="key primary" id="next"><span></span><svg><use href="#right-icon"/></svg></button>
         </nav>
       </footer>
     </div>
   </main>
+  <div id="cinema" hidden>
+    <div id="location" aria-hidden="true"><strong></strong><small></small></div>
+    <button id="skip" aria-keyshortcuts="Escape">Skip <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg></button>
+  </div>
   <dialog aria-labelledby="heading">
     <div class="panel">
       <div class="bar"><span class="eyebrow" id="subtitle"></span><button aria-label="Close" id="close" autofocus><svg><use href="#close-icon"/></svg></button></div>

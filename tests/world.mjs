@@ -1,4 +1,5 @@
 // Run against pnpm preview. Supply PLAYWRIGHT_MODULE if Playwright is installed elsewhere.
+// --panorama renders only the route. --thumbnails renders all fallback views during the suite.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -7,7 +8,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
   args: ["--enable-unsafe-swiftshader"],
 });
-const stops = ["munich", "istanbul", "research", "experience", "community", "projects", "studio", "trail"];
+const stops = ["istanbul", "munich", "research", "experience", "community", "projects", "studio", "trail"];
 const errors = [];
 const destinations = (page) => page.locator("nav#minimap button");
 
@@ -64,16 +65,23 @@ async function checkIntro(page, action) {
       timeout: action === "tap" ? 1200 : 10000,
     });
   }
+  if (action !== "escape") {
+    await page.locator('body[data-film="landing"] #skip').waitFor();
+    assert.equal(await page.locator("#location small").textContent(), "İstanbul Erkek Lisesi");
+  }
   await page.locator("body[data-intro]").waitFor({
     state: "detached",
     timeout: action === "escape" ? 1200 : 15000,
   });
   await page.locator(".speech").waitFor({ timeout: 15000 });
   assert(await page.locator("#hero").isHidden());
+  assert(await page.locator("#cinema").isHidden());
   assert(await page.locator("header").isVisible());
   assert(await page.locator("#next").isVisible());
   assert(await page.locator("dialog").isHidden());
   await stop(page, 0);
+  assert.equal(await page.locator(".speech").textContent(), "My high school");
+  assert.equal(await page.locator("#next span").textContent(), "Fly to Munich");
 }
 
 async function open({ motion = "reduce", flat = false, phone = false } = {}) {
@@ -111,7 +119,7 @@ async function stop(page, i, { thumbnail = false } = {}) {
     (i) => document.querySelectorAll("#minimap button")[i]?.ariaCurrent === "true",
     i,
   );
-  await page.locator(".speech").waitFor();
+  await page.locator(".speech").waitFor({ timeout: 12000 });
   const hash = new URL(page.url()).hash;
   if (i || hash) assert.equal(hash, "#" + stops[i]);
   if (!thumbnail) await checkMinimap(page, i);
@@ -305,11 +313,32 @@ async function checkComputer(page, touch = false) {
   assert.deepEqual(await position(), spawn);
 }
 
-try {
+async function render(page, name) {
+  const input = await page.screenshot({
+    omitBackground: true,
+    style:
+      "body{background:transparent!important} #world{filter:none!important} #paper,header,.hud,#markers,#minimap,dialog,dialog::backdrop{display:none!important}",
+  });
+  execFileSync("cwebp", ["-quiet", "-q", "88", "-o", "public/world/" + name + ".webp", "--", "-"], {
+    input,
+  });
+}
+
+async function renderPanorama(page) {
+  await page.setViewportSize({ width: 4000, height: 1320 });
+  await page.goto(new URL("?panorama", url).href);
+  await page.locator("#boot").waitFor({ state: "hidden", timeout: 30000 });
+  assert(await page.locator("#world").count());
+  await render(page, "route");
+}
+
+async function exerciseWorld() {
   const page = await open();
   assert(await page.locator("#back").isHidden());
   assert.equal(await page.locator(".place > :not(h2)").count(), 0);
-  assert.equal(await page.locator("#intro").textContent(), "a curious mind based in Munich");
+  assert(await page.locator("#intro").isHidden());
+  assert.equal(await page.locator("#title").innerText(), "Istanbul");
+  assert.equal(await page.locator("#next span").innerText(), "Fly to Munich");
   await checkSteadyControls(page);
   const close = async () => {
     await page.keyboard.press("Escape");
@@ -317,34 +346,38 @@ try {
   };
   const button = (name) => page.getByRole("button", { name, exact: true });
   const heading = () => page.locator("#heading").innerText();
-  // The Galata Tower is already visible to the right of Munich at 1100 × 720.
-  await page.mouse.move(955, 395);
+  // The Frauenkirche is already visible to the right of Istanbul at 1100 × 720.
+  await page.mouse.move(922, 382);
   assert(
     await destinations(page)
       .nth(1)
       .evaluate((b) => b.classList.contains("pointed")),
   );
-  await page.mouse.click(955, 395);
+  await page.mouse.click(922, 382);
   await stop(page, 1);
+  assert.equal(await page.locator("#next span").innerText(), "TUM AIS");
+  assert.match(await page.locator("#back").getAttribute("aria-label"), /Istanbul/);
   await page.locator("#back").click();
   await stop(page, 0);
+  await button("İstanbul Erkek Lisesi").click();
+  assert.equal(await heading(), "İstanbul Erkek Lisesi");
+  assert.match(await page.locator("dialog").innerText(), /German Abitur/);
+  await page.locator("dialog").getByRole("button", { name: "Fly to Munich" }).click();
+  await stop(page, 1);
+  assert(await page.locator("#route").isHidden());
+  assert(await page.locator("#intro").isVisible());
+  assert.equal(await page.locator("#intro").textContent(), "a curious mind based in Munich");
+  await button("Computer science at TUM").click();
+  assert.match(await page.locator("dialog").innerText(), /Technical University of Munich/);
+  await close();
   await button("Hi, I’m Arda!").click();
   assert.equal(await heading(), "Arda Taş");
   assert(await page.locator("#minimap").isHidden());
   await button("Meet Luna").click();
   assert.equal(await heading(), "Luna");
   await close();
-  await checkMinimap(page, 0);
+  await checkMinimap(page, 1);
   assert(await page.locator(".speech").evaluate((el) => document.activeElement === el));
-  await button("Fly to Istanbul").click();
-  await stop(page, 1);
-  assert(await page.locator("#route").isHidden());
-  await button("İstanbul Erkek Lisesi").click();
-  assert.equal(await heading(), "İstanbul Erkek Lisesi");
-  assert.match(await page.locator("dialog").innerText(), /German Abitur/);
-  await page.locator("dialog").getByRole("button", { name: "Fly to Munich" }).click();
-  await stop(page, 0);
-  assert(await page.locator("#intro").isVisible());
   const markerX = async () => Math.round((await button("Life in Munich").boundingBox()).x);
   const before = await markerX();
   await button("Zoom in").click();
@@ -473,7 +506,7 @@ try {
       );
       assert.deepEqual(blocked, [], width + "px " + stops[i] + " has obscured controls: " + blocked);
       if (i < 2) {
-        const title = await page.locator(i ? "#title" : "#intro").boundingBox();
+        const title = await page.locator(i === 0 ? "#title" : "#intro").boundingBox();
         const nav = await page.locator(".step").boundingBox();
         assert(
           title.y + title.height <= nav.y || title.x + title.width <= nav.x,
@@ -492,22 +525,12 @@ try {
   }
   console.log("All eight stops have reachable markers, controls and minimap destinations at eight sizes");
   if (process.argv.includes("--thumbnails")) {
-    const render = async (name) => {
-      const input = await page.screenshot({
-        omitBackground: true,
-        style:
-          "body{background:transparent!important} #world{filter:none!important} #paper,header,.hud,#markers,#minimap,dialog,dialog::backdrop{display:none!important}",
-      });
-      execFileSync("cwebp", ["-quiet", "-q", "88", "-o", "public/world/" + name + ".webp", "--", "-"], {
-        input,
-      });
-    };
     await page.setViewportSize({ width: 660, height: 500 });
     await page.goto(new URL("?island", url).href);
     for (const [i, name] of stops.entries()) {
       await page.keyboard.press(String(i + 1));
       await stop(page, i, { thumbnail: true });
-      await render(name);
+      await render(page, name);
     }
     // Keep the same projection as the thumbnails, but capture both sides of
     // the outfit at higher resolution for the two zoomed-in fallback views.
@@ -515,20 +538,16 @@ try {
     await page.keyboard.press("6");
     await stop(page, 5, { thumbnail: true });
     await button("Trail gear").click();
-    await render("gear");
+    await render(page, "gear");
     await button("My backpack").click();
-    await render("pack");
+    await render(page, "pack");
     await close();
     await walk(page, "ArrowRight", "x", 1.7);
     await page.keyboard.up("ArrowRight");
     await page.locator("#sit").click();
     await page.locator(".shortcuts").waitFor();
-    await render("tools");
-    await page.setViewportSize({ width: 4000, height: 1320 });
-    await page.goto(new URL("?panorama", url).href);
-    await page.locator("#boot").waitFor({ state: "hidden" });
-    assert(await page.locator("#world").count());
-    await render("route");
+    await render(page, "tools");
+    await renderPanorama(page);
   }
   await page.close();
 
@@ -559,15 +578,24 @@ try {
     else await moving.mouse.wheel(0, 160);
     await moving.locator("#markers").waitFor({ state: "hidden", timeout: 30000 });
     if (key) await moving.keyboard.up(key);
-    if (i !== 3) {
+    if (i < 2) {
       await moving.locator("#route").waitFor();
+      assert(await moving.locator("#skip").isVisible());
+      assert(await moving.locator("#horizon").isVisible());
       assert.deepEqual(
         await moving.locator("#route span").allTextContents(),
-        i === 1 ? ["MUC", "IST"] : ["IST", "MUC"],
+        i === 1 ? ["IST", "MUC"] : ["MUC", "IST"],
       );
     } else assert(await moving.locator("#route").isHidden());
     await checkMinimap(moving, i);
     await stop(moving, i);
+    if (i < 2) {
+      assert.equal(
+        await moving.locator("#location small").textContent(),
+        i === 1 ? "Technical University of Munich" : "İstanbul Erkek Lisesi",
+      );
+    }
+    assert(await moving.locator("#cinema").isHidden());
     assert(await moving.locator("#route").isHidden());
   }
   await checkWalking(moving);
@@ -584,9 +612,32 @@ try {
   await destinations(moving).nth(5).click();
   await stop(moving, 5);
   assert(await moving.locator("#route").isHidden());
+  // Skip in either direction without stranding the map in its letterboxed view.
+  await moving.keyboard.press("Home");
+  await moving.locator("#next").click();
+  await moving.locator("#skip").click();
+  await stop(moving, 1);
+  assert(await moving.locator("#cinema").isHidden());
+  await moving.locator("#back").click();
+  await moving.locator("#route").waitFor();
+  await moving.keyboard.press("Escape");
+  await stop(moving, 0);
+  assert(await moving.locator("#horizon").isHidden());
   await moving.close();
   const still = await open({ flat: true, phone: true });
   await still.waitForFunction(() => document.querySelector("#atlas").naturalWidth === 4000);
+  const checkTile = async (i) =>
+    still.waitForFunction((id) => {
+      const image = document.querySelector("#still");
+      return (
+        image.complete && image.naturalWidth === 660 && image.currentSrc.endsWith("/world/" + id + ".webp")
+      );
+    }, stops[i]);
+  await checkTile(0);
+  await still.locator(".speech").tap();
+  assert.equal(await still.locator("#heading").innerText(), "İstanbul Erkek Lisesi");
+  assert(await still.locator("#minimap").isHidden());
+  await still.locator("#close").tap();
   await walk(still, "ArrowLeft", "x", -0.2);
   await still.keyboard.up("ArrowLeft");
   await walk(still, "ArrowRight", "x", 0.2);
@@ -594,21 +645,13 @@ try {
   await stop(still, 0);
   await still.locator("#next").tap();
   await stop(still, 1);
-  await still.waitForFunction(() => document.querySelector("#still").naturalWidth === 660);
-  await still.locator(".speech").tap();
-  assert.equal(await still.locator("#heading").innerText(), "İstanbul Erkek Lisesi");
-  assert(await still.locator("#minimap").isHidden());
+  await checkTile(1);
+  await still.getByRole("button", { name: "Computer science at TUM" }).tap();
+  assert.equal(await still.locator("#heading").innerText(), "Computer science");
   await still.locator("#close").tap();
   await destinations(still).nth(3).tap();
   await stop(still, 3);
-  await still.waitForFunction(() => {
-    const image = document.querySelector("#still");
-    return (
-      image.complete &&
-      image.naturalWidth === 660 &&
-      new URL(image.currentSrc).pathname === "/world/experience.webp"
-    );
-  });
+  await checkTile(3);
   await destinations(still).nth(5).tap();
   await stop(still, 5);
   await checkComputer(still, true);
@@ -640,6 +683,13 @@ try {
   console.log("Intro autoplay, mobile tap, Escape, reduced motion and project deep link passed");
   assert.deepEqual(errors, []);
   console.log("Touch, animated wheel travel and WebGL-disabled fallback passed");
+}
+
+try {
+  if (process.argv.includes("--panorama")) {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    await renderPanorama(page);
+  } else await exerciseWorld();
 } finally {
   await browser.close();
 }

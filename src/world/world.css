@@ -120,13 +120,6 @@ h2 {
     radial-gradient(#9c896733 0.9px, transparent 1.1px) center / 20px 20px,
     linear-gradient(180deg, #f9f1df 15%, #f4e8cf);
 }
-#paper:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#a6d9fc, #e0f3ff 78%, #fff8e4);
-  opacity: var(--sky, 0);
-}
 #paper:after {
   content: "";
   position: absolute;

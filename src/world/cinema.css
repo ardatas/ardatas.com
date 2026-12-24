@@ -1,0 +1,137 @@
+/* The backdrop lives behind the actual model. The same bars frame both
+   location shots, with the interactive route still in reach on the flight. */
+#horizon,
+#cinema {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#horizon {
+  image-rendering: pixelated;
+}
+body[data-film] {
+  --bar: clamp(54px, 10.5dvh, 118px);
+  --matte: #0c1930;
+}
+#cinema {
+  z-index: 3;
+  color: #fff9eb;
+  background:
+    linear-gradient(
+      var(--matte) 0 var(--bar),
+      transparent var(--bar) calc(100% - var(--bar)),
+      var(--matte) calc(100% - var(--bar))
+    ),
+    linear-gradient(transparent 62%, #10163288 calc(100% - var(--bar))),
+    radial-gradient(ellipse at center, transparent 53%, #17244347);
+}
+#location {
+  position: absolute;
+  left: 5.2vw;
+  bottom: calc(var(--bar) + 5dvh);
+  text-shadow: 0 2px 6px #10183291;
+}
+#location strong {
+  display: block;
+  font: 400 clamp(50px, min(10vw, 10.4dvh), 128px) / 0.86 var(--pixel);
+  letter-spacing: 0.008em;
+  text-shadow:
+    0 0.04em #172b4c,
+    0 0.08em 0.17em #101c4280;
+}
+#location small {
+  margin-top: 0.8em;
+  display: flex;
+  gap: 0.72em;
+  align-items: center;
+  font:
+    650 clamp(14px, min(1.75vw, 2.35dvh), 24px) / 1.15 DM,
+    sans-serif;
+  letter-spacing: 0.015em;
+  color: #fff9eb;
+}
+#location small::before {
+  content: "";
+  background: #ffbf45;
+  width: 1.7em;
+  height: 0.19em;
+  box-shadow: 0 2px #58402966;
+}
+#skip {
+  pointer-events: auto;
+  position: absolute;
+  min-height: 44px;
+  min-width: 62px;
+  right: var(--edge);
+  bottom: calc(var(--bar) / 2);
+  translate: 0 50%;
+  font: 400 clamp(21px, 3dvh, 28px) / 1 var(--pixel);
+  gap: 5px;
+}
+#skip svg {
+  color: #ffca64;
+  width: 0.77em;
+  height: 0.77em;
+  stroke-width: 3;
+}
+#skip:hover {
+  color: #ffca64;
+}
+body[data-film] #stage #landscape {
+  mask-image: none;
+}
+body[data-film] #world {
+  filter: none;
+}
+body[data-film] header {
+  visibility: hidden;
+}
+body[data-film="flight"] #stage {
+  pointer-events: none;
+}
+body[data-film] #minimap {
+  left: 50%;
+  top: calc(var(--bar) / 2 - 2px);
+  transform: translate(-50%, -50%);
+  width: min(91vw, 72dvh, 620px);
+}
+body[data-film] #minimap button {
+  height: min(8dvh, 60px);
+}
+body[data-film] #minimap::before {
+  background: repeating-linear-gradient(to right, #fff4d1aa 0 4px, transparent 4px 8px);
+}
+body[data-film] #minimap i {
+  background: #ffbf45;
+  bottom: -3px;
+}
+body[data-film] #minimap button[aria-current="true"] img {
+  filter: drop-shadow(0 2px #ffbf45);
+}
+body[data-film] #route {
+  z-index: 4;
+  bottom: calc(var(--bar) / 2);
+  transform: translate(-50%, 50%);
+  color: #fffaeb;
+  padding: 0;
+  box-shadow: none;
+  border: none;
+  background: none;
+  font-size: clamp(21px, 3.1dvh, 34px);
+}
+body[data-film] #route i {
+  border-color: #fae7bc6e;
+}
+body[data-film] #route svg {
+  color: #ffbf45;
+  width: 1em;
+  height: 1em;
+}
+@media (max-width: 530px) {
+  body[data-film] #route {
+    left: var(--edge);
+    transform: translate(0, 50%);
+  }
+}

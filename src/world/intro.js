@@ -1,18 +1,14 @@
 import "./intro.css";
+import { blendView, endScene, landing, landingDuration, smooth } from "./cinema.js";
 import { paintSky, paintBurst } from "./sky.js";
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const mix = (a, b, t) => a + (b - a) * t;
-function smooth(start, end, t) {
-  const x = clamp((t - start) / (end - start));
-  return x * x * (3 - 2 * x);
-}
-
 // The pop at 0.12, the sweep at 0.59 and the footstep at 1.32
 // are timed relative to takeoff, including when a tap cuts the greeting short.
 const greetingTime = 2.2;
 const touchdown = 1.32;
-const duration = 2.05;
+const duration = touchdown + landingDuration;
 
 export function createIntro() {
   const sky = document.getElementById("sky");
@@ -49,6 +45,7 @@ export function createIntro() {
   }
   function finish() {
     live = false;
+    endScene();
     delete document.body.dataset.intro;
     source?.stop();
     source = undefined;
@@ -109,7 +106,17 @@ export function createIntro() {
       const reveal = smooth(0.83, 1.31, t);
       const center = 0.615 + 0.006 * Math.sin(clock * 3.1);
       const size = Math.min(0.54 * height, 0.92 * width);
-      const shot = { clock, t, launch, dive, impact, reveal, center, size };
+      const shot = {
+        clock,
+        t,
+        launch,
+        dive,
+        impact,
+        reveal,
+        center,
+        size,
+        arrival: landing(impact, width, height),
+      };
       const exit = smooth(0.06, 0.45, t);
       title.style.transform =
         "translateY(" + -47 * exit + "vh) scale(" + (1 + 0.055 * Math.sin(exit * Math.PI)) + ")";
@@ -122,7 +129,7 @@ export function createIntro() {
       paintBurst(blast, shot, w, h, x, y, unit);
     },
     // The fallback follows the exact same beats. Its destination is the
-    // avatar's projected ground point on the already-rendered Munich tile.
+    // avatar's projected ground point on the already-rendered Istanbul tile.
     still(shot, layer, x, y, unit) {
       const { t, launch, dive, impact, size, center } = shot;
       const h = innerHeight,
@@ -145,7 +152,7 @@ export function createIntro() {
   };
 }
 
-// Dolly down with the character, tip the lens toward Munich during the
+// Dolly down with the character, tip the lens toward Istanbul during the
 // dive, then absorb the stop and ease back to the normal map projection.
 export function followDrop(shot, target, height) {
   const { t, dive, impact, size, center } = shot;
@@ -153,7 +160,8 @@ export function followDrop(shot, target, height) {
   const hop = 4 * jump * (1 - jump);
   const wide = smooth(0.27, 0.93, t);
   const catchUp = smooth(0.96, 1.38, t);
-  const settle = smooth(0.11, 0.72, impact);
+  const settle = smooth(0.01, 0.86, impact);
+  const street = blendView(target, shot.arrival.lens, 1 - shot.arrival.settle);
   const landing = Math.max(0, impact);
   const shake = Math.exp(-landing * 10) * Math.sin(landing * 49);
   const air = 17 * (1 - dive * dive) + hop * 0.84;
@@ -171,13 +179,13 @@ export function followDrop(shot, target, height) {
   const lens = mix(held, 6.35, catchUp);
   return {
     ...target,
-    h: mix(lens + 0.31 * shake, target.h, settle),
-    yaw: mix(0.55 + 0.6 * bank - 0.13 * catchUp, target.yaw, settle),
-    pitch: mix(0.12 + 0.46 * wide + 0.37 * bank, target.pitch, settle),
-    x: mix(-0.3 + 0.045 * shake, target.x, settle),
-    z: mix(1.65, target.z, settle),
-    y: mix(air - 0.74 * hop + 1.276 - 0.12 * shake, target.y, settle),
-    offset: mix(0.063 * bank * Math.sin(dive * 5), target.offset, settle),
-    lift: mix(mix(0.5 - center, 0.17, wide) - 0.19 * catchUp, target.lift, settle),
+    h: mix(lens + 0.24 * shake, street.h, settle),
+    yaw: mix(0.55 + 0.6 * bank - 0.13 * catchUp, street.yaw, settle),
+    pitch: mix(0.12 + 0.46 * wide + 0.37 * bank, street.pitch, settle),
+    x: mix(-0.3 + 0.04 * shake, street.x, settle),
+    z: mix(1.65, street.z, settle),
+    y: mix(air - 0.74 * hop + 1.276 - 0.11 * shake, street.y, settle),
+    offset: mix(0.063 * bank * Math.sin(dive * 5), street.offset, settle),
+    lift: mix(mix(0.5 - center, 0.17, wide) - 0.19 * catchUp, street.lift, settle),
   };
 }

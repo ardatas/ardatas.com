@@ -108,6 +108,7 @@ function read(slug) {
 
 function show(id, point) {
   if (!scene) return;
+  if (scene.traveling) skipScene();
   scene.stopWalking();
   if (!panel.open) opener = document.activeElement;
   const stop = stops[current];
@@ -182,7 +183,7 @@ function show(id, point) {
       ],
       [
         "Travel",
-        "Tap a nearby island, scroll, swipe vertically or press Page Up or Page Down to travel between stops.",
+        "Tap a nearby island, scroll, swipe vertically or press Page Up or Page Down to travel between stops. Press Esc to skip a scene.",
       ],
       [
         "Look around",
@@ -264,6 +265,11 @@ el("contact").onclick = () => show("contact");
 el("plus").onclick = () => scene.zoom(1.22);
 el("minus").onclick = () => scene.zoom(1 / 1.22);
 el("reset").onclick = () => scene.reset();
+function skipScene() {
+  if (intro.active) intro.finish();
+  go(current, true, false);
+}
+el("skip").onclick = skipScene;
 el("next").onclick = () => go(current === last ? 0 : current + 1);
 el("back").onclick = () => go(current - 1);
 
@@ -396,11 +402,9 @@ function place(project, traveling, h, flight, position, actors, walking, settlin
   locator.style.left = (100 * (progress + 0.5)) / stops.length + "%";
   if (flight) {
     route.hidden = false;
-    route.style.setProperty("--flown", flight.progress * 100 + "%");
-    el("paper").style.setProperty("--sky", flight.lift);
+    route.style.setProperty("--flown", flight.travel * 100 + "%");
   } else if (!route.hidden) {
     route.hidden = true;
-    el("paper").style.removeProperty("--sky");
   }
   markers.hidden = traveling;
   if (traveling || opened) {
@@ -550,8 +554,8 @@ function selectStop(i) {
   el("intro").hidden = !home;
   el("title").hidden = home;
   el("title").textContent = stop.title;
-  el("back").hidden = home;
-  el("back").querySelector("span").hidden = !inIstanbul;
+  el("back").hidden = i === 0;
+  el("back").querySelector("span").hidden = !home;
   const flyBack = isFlight(i, i - 1);
   el("back").setAttribute("aria-label", flyBack ? "Fly to " + stops[i - 1].title : "Previous stop");
   el("back")
@@ -560,8 +564,8 @@ function selectStop(i) {
   el("next")
     .querySelector("use")
     .setAttribute("href", isFlight(i, i + 1) ? "#plane-icon" : "#right-icon");
-  el("next").querySelector("span").textContent = home
-    ? "Fly to Istanbul"
+  el("next").querySelector("span").textContent = inIstanbul
+    ? "Fly to Munich"
     : i === last
       ? "Start over"
       : stops[i + 1].title;
@@ -604,7 +608,7 @@ window.addEventListener(
     }
     if (e.ctrlKey) {
       e.preventDefault();
-      scene.zoom(Math.exp(-e.deltaY * 0.013));
+      if (!scene.traveling) scene.zoom(Math.exp(-e.deltaY * 0.013));
       return;
     }
     const now = performance.now();
@@ -626,12 +630,20 @@ window.addEventListener(
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || !scene || panel.open) return;
   const key = e.key.toLowerCase();
-  if (intro.active) {
-    if (key === "escape") intro.finish();
-    else if (key === "enter" || key === " ") {
-      if (!e.repeat) intro.drop();
-    } else return;
+  const enter = key === " " || key === "enter";
+  if (
+    (key === "escape" && (intro.active || scene.traveling)) ||
+    (enter && document.body.dataset.film && !minimap.contains(e.target))
+  ) {
+    if (!e.repeat) skipScene();
     e.preventDefault();
+    return;
+  }
+  if (intro.active) {
+    if (enter) {
+      if (!e.repeat) intro.drop();
+      e.preventDefault();
+    }
     return;
   }
   if (key.startsWith("arrow")) {
