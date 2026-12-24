@@ -1,4 +1,14 @@
-import { bridgeEntrance, gap, lane, move } from "./navigation.js";
+import {
+  bridgeEntrance,
+  gap,
+  isLeap,
+  jumpHeight,
+  lane,
+  leapPhase,
+  leapPeak,
+  lunaPeak,
+  move,
+} from "./navigation.js";
 
 const up = ["arrowup", "w"];
 const left = ["arrowleft", "a"];
@@ -17,6 +27,7 @@ export class Walker {
   actors = null;
   trail = [];
   crossing;
+  leapDirection = 0;
   rightAt = null;
   jumpTime = null;
 
@@ -28,13 +39,13 @@ export class Walker {
       return;
     }
     if (key === "d" && this.rightAt !== null) {
-      if (now < this.rightAt) this.jumpTime ??= 0;
-      else this.taps.add("d");
+      if (now >= this.rightAt) this.taps.add("d");
+      else if (!this.leapDirection) this.jumpTime ??= 0;
       this.rightAt = null;
       return;
     }
     if (key === "jump") {
-      if (down) this.jumpTime ??= 0;
+      if (down && !this.leapDirection) this.jumpTime ??= 0;
       return;
     }
     if (down) {
@@ -53,14 +64,29 @@ export class Walker {
     );
   }
 
-  get jumpPhase() {
+  get manualPhase() {
     return (this.jumpTime ?? 0) / jumpDuration;
   }
 
+  get crossingPhase() {
+    return this.leapDirection ? leapPhase(this.trail.at(-1).x, this.leapDirection) : 0;
+  }
+
+  get jumpPhase() {
+    if (!this.leapDirection) return this.manualPhase;
+    return jumpHeight(this.manualPhase, 1.08) > jumpHeight(this.crossingPhase, leapPeak)
+      ? this.manualPhase
+      : this.crossingPhase;
+  }
+
   get height() {
-    // Leave room at both ends of the arc to bend the knees on the ground.
-    const air = (this.jumpPhase - 0.1) / 0.76;
-    return Math.max(0, 4 * 1.08 * air * (1 - air));
+    // A player can already be in the air as they reach the takeoff pad.
+    return Math.max(jumpHeight(this.manualPhase, 1.08), jumpHeight(this.crossingPhase, leapPeak));
+  }
+
+  get lunaHeight() {
+    if (!this.leapDirection) return 0;
+    return jumpHeight(leapPhase(this.trail[0].x, this.leapDirection), lunaPeak);
   }
 
   stop(keepKeys = false) {
@@ -69,11 +95,13 @@ export class Walker {
       this.taps.clear();
       this.rightAt = null;
     }
-    this.crossing = undefined;
+    // Let an automatic leap finish even if the player releases focus.
+    if (!this.leapDirection) this.crossing = undefined;
     this.jumpTime = null;
   }
 
   reset(continuing = false) {
+    this.leapDirection = 0;
     this.stop(continuing);
     this.actors = null;
     this.trail = [];
@@ -89,9 +117,12 @@ export class Walker {
     const separation = Math.cos(this.yaw) * dx - Math.sin(this.yaw) * dz;
     if (Math.abs(separation) >= 0.88) return;
     const origin = this.trail.at(-1);
+    const index = Math.round(origin.x / gap);
     const side = Math.sign(dx) || 1;
     for (const sign of [side, -side]) {
       const target = move(origin.x, origin.z, sign * 1.22, 0, 0.25);
+      // Unlike a boardwalk, the gap past a launch pad has no floor.
+      if (isLeap(index, index + sign) && Math.abs(target.x - index * gap) > 4.75) continue;
       if (Math.abs(target.x - origin.x) < 1.1) continue;
       this.actors.luna = { x: arda.x + target.x - origin.x, z: arda.z, yaw: this.yaw };
       this.trail = [target, origin];
@@ -134,8 +165,13 @@ export class Walker {
     }
     const speed = Math.min(1, (elapsed * 0.0043) / length);
     const next = move(x, z, dx * speed, dz * speed);
-    if (crossing === undefined) this.crossing = bridgeEntrance(index, next.x, next.z, dx);
-    else if (speed === 1) this.crossing = undefined;
+    if (crossing === undefined) {
+      this.crossing = bridgeEntrance(index, next.x, next.z, dx);
+      if (isLeap(index, this.crossing)) this.leapDirection = this.crossing - index;
+    } else if (speed === 1) {
+      this.crossing = undefined;
+      this.leapDirection = 0;
+    }
     const distance = Math.hypot(next.x - x, next.z - z);
     const yaw = Math.atan2(dx, dz);
     const stop = Math.round(next.x / gap);

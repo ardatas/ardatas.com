@@ -2,9 +2,9 @@ import * as THREE from "three";
 import { box, group, batch } from "./kit.js";
 import { makeArda, makeLuna } from "./characters.js";
 import { makePlane, makeTrails } from "./plane.js";
-import { crossing } from "./crossings.js";
+import { crossing, jumpPad } from "./crossings.js";
 import { isFlight, stops } from "./stops.js";
-import { gap } from "./navigation.js";
+import { gap, isLeap, jumpHeight, leapPhase, leapPeak, lunaPeak } from "./navigation.js";
 import { Walker } from "./walker.js";
 import { createSprites } from "./sprites.js";
 import { followDrop } from "./intro.js";
@@ -44,15 +44,18 @@ function framing(width, height, focus, zoom, index, walk = 0, actors) {
   if (isolated)
     return { ...focus?.station?.camera, x: 0, y: 1.36, z: 0, h: tileHeight, offset: 0, lift: 0.014 };
   if (panorama) return { x: 0, y: 1.36, z: 0, h: (atlasWidth * height) / width, offset: 0, lift: 0 };
-  // Fit both devices in the space beside or above the story panel.
-  if (focus?.id === "devices") {
+  // Fit the equipment beside or above the story panel.
+  if (focus?.id === "devices" || focus?.id === "vlogs") {
     const below = (compact || width <= 759) && !(width >= height && height <= 600);
     const [x, y, z] = focus.point;
+    const rig = focus.id === "vlogs";
     return {
       x,
       y,
       z,
-      h: below ? Math.max(6.6, (5 * height) / width) : Math.max(focus.span, (7.2 * height) / width),
+      h: below
+        ? Math.max(6.6, ((rig ? 3.4 : 5) * height) / width)
+        : Math.max(focus.span, ((rig ? 4.8 : 7.2) * height) / width),
       offset: below ? 0 : -0.214,
       lift: below ? 0.24 : 0,
     };
@@ -132,7 +135,8 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     // Both desk details use the same high-resolution view of the room.
     const camera = focus?.station?.camera;
     const detail = focus?.id === "devices" ? "gear" : focus?.id;
-    const closeup = !!camera || detail === "gear" || detail === "pack" || detail === "award";
+    const closeup =
+      !!camera || detail === "gear" || detail === "pack" || detail === "award" || detail === "vlogs";
     const tile = closeup ? detail : stops[index].id;
     const src = "/world/" + tile + ".webp";
     if (image.getAttribute("src") !== src) image.src = src;
@@ -154,6 +158,11 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     };
     const [cx, cy] = project(0, 1.36, 0);
     hitTest = (x, y) => {
+      for (const side of [-1, 1]) {
+        if (!isLeap(index, index + side)) continue;
+        const [px, py] = project(side * 4.72, 0, 1.65);
+        if (Math.hypot(x - px, y - py) < Math.max(18, unit * 0.7)) return index + side;
+      }
       const step = Math.round((x - cx) / (unit * gap * Math.cos(angle)));
       const [tx, ty] = project(step * gap, 1.36, 0);
       if (step && Math.abs(y - ty) < unit * 3.6 && stops[index + step]) return index + step;
@@ -168,7 +177,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     image.style.left = cx + "px";
     image.style.top = cy + "px";
     image.hidden = (!!actors || walker.height > 0) && !closeup;
-    drawSprites(project, unit, image.hidden ? (actors ?? atRest) : null, walker.height);
+    drawSprites(project, unit, image.hidden ? (actors ?? atRest) : null, walker.height, walker.lunaHeight);
     const shot = intro.frame(performance.now(), width, height, true);
     if (shot) {
       // The unoccupied route already contains Istanbul. Add the tile with
@@ -205,6 +214,9 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
   window.addEventListener("resize", draw);
   return {
     still: true,
+    get traveling() {
+      return !!walker.leapDirection;
+    },
     destinationAt: (x, y) => hitTest?.(x, y),
     key(key, down) {
       walker.key(key, down);
@@ -341,7 +353,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
   // when any part of its plot first enters the camera's view.
   const bounds = stops.map((_, i) => {
     if (!isolated && i) {
-      const path = crossing(world, (i - 1) * gap, gap, isFlight(i - 1, i));
+      const path = crossing(world, (i - 1) * gap, gap, isFlight(i - 1, i), isLeap(i - 1, i));
       crossings.set(path, i);
     }
     return new THREE.Box3(
@@ -358,6 +370,10 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       root.userData.stop = i;
       if (i !== stops.length - 1) floor(root, i);
       const model = stops[i].build(root);
+      // Include the pad on the island itself so it also appears on the still map.
+      for (const side of [-1, 1]) {
+        if (isLeap(i, i + side)) jumpPad(root, side).userData.destination = i + side;
+      }
       root.visible = false;
       islands.set(i, { root, model });
     }
@@ -378,7 +394,11 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     }
     let node = ray.intersectObjects(parts)[0]?.object;
     if (!node) return;
-    while (node.parent !== world) node = node.parent;
+    while (node.parent !== world) {
+      if (node.userData.destination !== undefined && node.parent.userData.stop === goal)
+        return node.userData.destination;
+      node = node.parent;
+    }
     const edge = crossings.get(node);
     const target = edge === undefined ? node.userData.stop : edge > goal ? edge : edge - 1;
     if (target !== goal) return target;
@@ -434,6 +454,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       journey = null;
     } else {
       const flight = isFlight(goal, to);
+      const leap = isLeap(goal, to);
       if (flight) {
         plane ??= makePlane(world);
         trails ??= makeTrails(plane);
@@ -453,10 +474,11 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
         from: position,
         departure,
         flight,
+        leap,
         startView: flight ? { ...view } : null,
-        sweep: !flight && (!!departure || distance > 1),
+        sweep: !flight && !leap && (!!departure || distance > 1),
         distance,
-        duration: flight ? flightDuration : distance > 1 ? 850 + distance * 100 : 1750,
+        duration: flight ? flightDuration : leap ? 2250 : distance > 1 ? 850 + distance * 100 : 1750,
       };
     }
     goal = to;
@@ -489,7 +511,9 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       stride += step.distance * 3.65;
       placeMarkers = true;
     }
-    const actors = walker.actors;
+    // Keep the lens visible even if the player walked up against the camera case.
+    // The walker retains both positions for the return from the close-up.
+    const actors = focus?.id === "vlogs" ? null : walker.actors;
     let walk = 0,
       progress = 0,
       direction = 1;
@@ -525,8 +549,20 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     }
     const x = (panorama ? midpoint : position) * gap;
     const sweeping = journey?.sweep;
+    const leap = journey?.leap;
+    const jump = leap ? leapPhase(x - 0.3, direction) : walker.jumpPhase;
+    const air = leap ? jumpHeight(jump, leapPeak) : walker.height;
+    if (leap || walker.leapDirection) next.y += air * 0.36;
     const departure = progress < 0.5 ? journey?.departure : null;
     const arc = Math.sin(Math.PI * progress) ** 2;
+    // Swing around to show daylight under both jumpers. Keep the player's
+    // own orbit intact when they walk to the pad instead of choosing travel.
+    if (leap) {
+      next.yaw = mix(angle, 0.095, arc);
+      next.pitch = mix(pitch, 0.31, arc);
+      next.offset *= 1 - arc;
+      next.y += 0.45 * arc;
+    }
     const lift = flight?.lift ?? 0;
     const altitude = Math.max(12, Math.min(20, (8 * height) / width)) * lift;
     const boarding =
@@ -647,22 +683,25 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     const react = !motion.matches && focus?.actor;
     const person = actors?.arda;
     const cat = actors?.luna;
-    const pose = focus?.actor ? null : (actors ?? departure);
+    const pose = focus?.actor || leap ? null : (actors ?? departure);
     // Keep the walker's actual position intact so standing up reverses the move.
     // Keep using this island's seat as the camera reverses on stand-up.
     const station = stops[goal].station;
     const approach = station ? THREE.MathUtils.smoothstep(view.seated, 0, 0.78) : 0;
     const lounge = station?.id === "lounge";
+    const lineup = leap ? THREE.MathUtils.smoothstep(progress, 0, 0.25) : 0;
     arda.root.position.set(
       x + (person?.x ?? -0.3),
-      0.026 + (shot?.air ?? walker.height),
-      person?.z ?? departure?.arda.z ?? 1.65,
+      0.026 + (shot?.air ?? air),
+      person?.z ?? mix(departure?.arda.z ?? 1.65, 1.65, lineup),
     );
     const facing = pose?.arda.yaw ?? mix(view.yaw - 0.27 + view.turn, direction * 1.51, walk);
     arda.root.rotation.y = shot ? view.yaw - 0.27 + shot.spin + 0.02 * shot.pose.wave : facing;
-    const catX = departure ? departure.luna.x - departure.arda.x - 0.3 : 0.92;
+    const catX = departure ? mix(departure.luna.x - departure.arda.x - 0.3, 0.92, lineup) : 0.92;
+    const catZ = departure ? mix(departure.luna.z, 1.65 + 0.08 * walk, lineup) : 1.65 + 0.08 * walk;
     const follow = cat && !walker.active ? smoothing : 1;
-    v.set(x + (cat?.x ?? catX), 0.027, cat?.z ?? departure?.luna.z ?? 1.65 + 0.08 * walk);
+    const catAir = leap ? jumpHeight(leapPhase(x + catX, direction), lunaPeak) : walker.lunaHeight;
+    v.set(x + (cat?.x ?? catX), 0.027 + catAir, cat?.z ?? catZ);
     luna.root.rotation.y = pose?.luna.yaw ?? mix(view.yaw - 0.23, direction * 1.51, walk);
     if (approach) {
       const { seat, luna: perch } = station;
@@ -689,10 +728,10 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       react === "arda" ? 1 : 0,
       seated,
       shot?.pose,
-      walker.jumpPhase,
+      jump,
       lounge,
     );
-    luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0);
+    luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0, catAir);
     renderer.render(world, camera);
     if (shot) {
       snap = true;
@@ -703,7 +742,10 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     }
     if (updateMarkers) onPlace(project, !!journey, h, flight, position, walker, settling);
     if (walker.active) draw();
-    else if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react || focus.station)))) {
+    else if (
+      !motion.matches &&
+      (moving || journey || (!zoomedOut && (!focus || react || focus.station || focus.id === "vlogs")))
+    ) {
       if (journey || moving) draw();
       else idleFrame = setTimeout(draw, 32);
     }
@@ -769,7 +811,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       draw();
     },
     get traveling() {
-      return !!journey;
+      return !!journey || !!walker.leapDirection;
     },
   };
 }

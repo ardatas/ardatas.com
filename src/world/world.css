@@ -684,6 +684,15 @@ body[data-panel] #markers {
 .speech:after {
   border-top-color: var(--light);
 }
+.speech.below:before,
+.speech.below:after {
+  top: auto;
+  bottom: 100%;
+  transform: rotate(180deg);
+}
+.speech.below:before {
+  margin-bottom: 4px;
+}
 .spot {
   width: 46px;
   height: 46px;
@@ -1251,7 +1260,7 @@ header button,
   #minimap {
     left: 50%;
     width: min(92vw, 550px);
-    top: max(calc(env(safe-area-inset-top) + 64px), 9.5vh);
+    top: max(calc(env(safe-area-inset-top) + 64px), calc(3vh + 49px), 9.5vh);
     transform: translateX(-50%);
   }
   #minimap button:first-child span {

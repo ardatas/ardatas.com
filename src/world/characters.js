@@ -437,9 +437,11 @@ export function makeLuna() {
       legs.push({ paw, s, end });
     }
   }
-  function update(time, stride = 0, walk = 0, excitement = 0) {
+  function update(time, stride = 0, walk = 0, excitement = 0, air = 0) {
     const purr = Math.sin(time * 3.3);
     const pace = stride * 1.6;
+    const bound = THREE.MathUtils.smoothstep(air, 0, 1.42);
+    walk *= 1 - bound;
     coat.position.y = 0.11 * purr + 0.37 * walk * Math.sin(pace) ** 2;
     head.rotation.x = -0.16 + 0.045 * purr - excitement * 0.21;
     head.rotation.z = 0.047 * Math.sin(time * 1.8) - 0.25 * excitement;
@@ -449,11 +451,11 @@ export function makeLuna() {
     tail.rotation.x = -0.34 + 0.07 * purr;
     for (const { paw, s, end } of legs) {
       const reach = s === 1 && end === 1 ? excitement * (1.21 + 0.29 * Math.sin(time * 9)) : 0;
-      const pitch = s * end * walk * 0.52 * Math.sin(pace) - reach;
+      const pitch = s * end * walk * 0.52 * Math.sin(pace) - reach - end * bound * 0.93;
       const lift = 0.86 * walk * Math.max(0, -s * end * Math.cos(pace));
       // The toe extends farther from the pivot than the heel.
       const contact = 6.67 * Math.cos(pitch) + (pitch > 0 ? 2.52 : -1.44) * Math.sin(pitch);
-      paw.position.y = Math.max(6.67, contact) + lift;
+      paw.position.y = Math.max(6.67, contact) + lift + bound * 1.5;
       paw.rotation.x = pitch;
     }
   }

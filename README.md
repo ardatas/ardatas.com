@@ -117,6 +117,9 @@ for on-screen arrows and a **Jump** button.
 
 At a bridge entrance, release the controls and Arda and Luna will walk to
 the center of the next island. Walk onto a striped runway to board the plane.
+In **The studio** (**7**), select the play badge or the camera for a close-up.
+Walk onto the double arrows or choose **Jump to trail** to leap across the
+last gap with Luna. The opposite pad takes you back to the studio.
 Scroll, swipe vertically or press Page Up or Page Down to travel between
 stops. Drag sideways to rotate and pinch or use + and − to zoom. Select a blue
 marker or a character for details. M opens the map, R resets the camera and
@@ -149,7 +152,7 @@ with `cwebp` installed, then rebuild. Use `node tests/world.mjs --panorama`
 to refresh just the background after reordering stops. The WebP images in `public/world/`
 serve both the map and the interactive fallback for browsers without WebGL 2.
 The `--thumbnails` command renders `route.webp` for the background and the higher-resolution
-`gear.webp`, `pack.webp`, `datasets.webp`, `lounge.webp`, `award.webp` and `tools.webp` for close-ups. Regenerate
+`gear.webp`, `pack.webp`, `datasets.webp`, `lounge.webp`, `award.webp`, `vlogs.webp` and `tools.webp` for close-ups. Regenerate
 `walkers.webp` with `node scripts/render-walkers.mjs` after changing the
 characters or the default camera angle.
 

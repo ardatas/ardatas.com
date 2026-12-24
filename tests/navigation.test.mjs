@@ -78,6 +78,84 @@ test("releasing at either end of each bridge walks to the next stop and no farth
   }
 });
 
+test("Arda and Luna jump automatically only between the studio and the trail", () => {
+  for (const dt of [8, 33, 70]) {
+    for (const [from, to, leap] of [
+      [5, 6, false],
+      [6, 7, true],
+      [7, 6, true],
+      [6, 5, false],
+    ]) {
+      const walker = new Walker();
+      const key = from < to ? "arrowright" : "arrowleft";
+      const label = `${from} → ${to} at ${dt} ms per frame`;
+      walker.key(key, true);
+      for (let ms = 0; ms < 3000 && walker.crossing === undefined; ms += dt) {
+        assert.equal(walker.step(dt, from).index, from, label);
+      }
+      assert.equal(walker.crossing, to, label);
+      walker.key(key, false);
+
+      let index = from;
+      let ardaPeak = 0;
+      let lunaPeak = 0;
+      for (let ms = 0; ms < 6000 && walker.active; ms += dt) {
+        const step = walker.step(dt, index);
+        assert.equal(step.flight, undefined, label);
+        if (index !== step.index) {
+          assert.equal(step.index, to, label);
+          if (leap) assert.ok(walker.height > 0, label);
+        }
+        index = step.index;
+        if (walker.height > 0) assert.ok(walker.jumpPhase > 0 && walker.jumpPhase < 1, label);
+        ardaPeak = Math.max(ardaPeak, walker.height);
+        lunaPeak = Math.max(lunaPeak, walker.lunaHeight);
+      }
+      if (leap) {
+        assert.ok(ardaPeak > 1.4, label);
+        assert.ok(lunaPeak > 0.75, label);
+      } else {
+        close(ardaPeak, 0);
+        close(lunaPeak, 0);
+      }
+      assert.equal(walker.active, false, label);
+      assert.equal(index, to, label);
+      close(walker.actors.arda.x, -0.3);
+      close(walker.actors.arda.z, lane);
+      close(walker.height, 0);
+      close(walker.lunaHeight, 0);
+      close(walker.jumpPhase, 0);
+    }
+  }
+});
+
+test("jumping just before the studio pad keeps Arda airborne through takeoff", () => {
+  const walker = new Walker();
+  walker.key("arrowright", true);
+  for (let frame = 0; frame < 50; frame++) walker.step(16, 6);
+  walker.key("jump", true);
+  for (let frame = 0; frame < 20; frame++) walker.step(16, 6);
+  walker.key("arrowright", false);
+  assert.equal(walker.crossing, 7);
+  assert.ok(walker.height > 1);
+  assert.equal(finishWalk(walker, 6), 7);
+  close(walker.height, 0);
+});
+
+test("Luna stays on the landing pad when Arda turns at the rim", () => {
+  const walker = new Walker();
+  for (const [key, steps] of [
+    ["arrowleft", 57],
+    ["arrowup", 10],
+    ["arrowdown", 10],
+  ]) {
+    walker.key(key, true);
+    for (let frame = 0; frame < steps; frame++) walker.step(16, 7);
+    walker.key(key, false);
+  }
+  assert.ok(walker.actors.luna.x >= -4.75);
+});
+
 test("tapping D jumps in place and lands without walking", () => {
   const walker = new Walker();
   walker.key("d", true, 0);

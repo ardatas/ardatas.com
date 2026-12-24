@@ -139,7 +139,7 @@ function show(id, point) {
     devices: 4.35,
     files: 4,
     posts: 3.8,
-    vlogs: 4.6,
+    vlogs: 3.9,
   };
   const span = spans[id] ?? (id === "contact" && location ? 3.65 : 6.25);
   scene.focus(
@@ -212,7 +212,7 @@ function show(id, point) {
       ["Jump", "Tap D to jump. Hold D to walk right. You can also use the Jump button while moving."],
       [
         "Travel",
-        "Step onto a bridge and Arda and Luna will walk the rest of the way. Walk onto a striped runway to fly. You can also scroll, swipe vertically, tap a nearby island or use Page Up and Page Down. Press Esc to skip a scene.",
+        "Step onto a bridge to walk across, a striped runway to fly or the arrows by the studio to jump to the trail. You can also scroll, swipe vertically, tap a nearby island or use Page Up and Page Down. Press Esc to skip a scene.",
       ],
       [
         "Look around",
@@ -487,8 +487,14 @@ function place(project, traveling, h, flight, position, walker, settling) {
   const speechWidth = speechButton.offsetWidth;
   const speechHeight = speechButton.offsetHeight;
   const [bx, tipY] = project(pins[0].x, pins[0].y, pins[0].z);
+  // On small screens the studio badge and lens sit right behind the bubble.
+  const feet = project(pins[0].x, 0, pins[0].z)[1];
+  const below = stop.id === "studio" && (innerWidth <= 1080 || innerHeight <= 720) && feet < innerHeight - 130;
+  const bubbleOffset = below ? 41 : -29;
+  speechButton.classList.toggle("below", below);
+  speechButton.style.marginTop = bubbleOffset + "px";
   // Keep the action below the minimap even at a steep zoom on short screens.
-  const by = nearSeat ? Math.max(116, tipY) : tipY;
+  const by = below ? feet : nearSeat ? Math.max(116, tipY) : tipY;
   const occupied = [];
   function reserve(cx, cy, width, height) {
     const w = width / 2 + 22;
@@ -499,14 +505,14 @@ function place(project, traveling, h, flight, position, walker, settling) {
     const r = control.getBoundingClientRect();
     if (r.width && r.height) reserve(r.x + r.width / 2, r.y + r.height / 2, r.width, r.height);
   }
-  if (by >= 116) reserve(bx, by - 29, speechWidth, speechHeight);
+  if (by >= 116) reserve(bx, by + bubbleOffset, speechWidth, speechHeight);
   for (const { x, y, z } of pins.slice(-2)) {
     const [cx, cy] = project(x, y, z);
     reserve(cx, cy, 32, 34);
   }
   for (const pin of pins) {
     const { button, x, y, z } = pin;
-    const lift = pin === pins.at(-2) ? height : 0;
+    const lift = pin === pins.at(-2) ? height : pin === pins.at(-1) ? walker.lunaHeight : 0;
     const [sx, sy] = button === speechButton ? [bx, by] : project(x, y + lift, z);
     if (button.classList.contains("spot")) {
       const target =
@@ -533,7 +539,6 @@ function place(project, traveling, h, flight, position, walker, settling) {
       !button.classList.contains("spot") &&
       (sx < 18 || sx > innerWidth - 18 || sy < (speech ? 116 : 84) || sy > innerHeight - 60);
     button.hidden = outside && document.activeElement !== button;
-    if (speech) button.style.marginTop = "-29px";
     if (button.classList.contains("actor")) {
       button.dataset.x = x.toFixed(3);
       button.dataset.y = lift.toFixed(3);
@@ -616,7 +621,7 @@ function selectStop(i) {
       ? "Start over"
       : stops[i + 1].title;
   if (i === 3) el("next").querySelector("span").textContent = "The club";
-  if (i === 6) el("next").querySelector("span").textContent = "The trail";
+  if (i === 6) el("next").querySelector("span").textContent = "Jump to trail";
   current = i;
 }
 
@@ -720,6 +725,7 @@ document.addEventListener("visibilitychange", () => {
 
 const pointers = new Map();
 let drag;
+let tap;
 function objectAt(x, y) {
   if (markers.hidden || markers.classList.contains("returning")) return;
   return objects.find(({ cx, cy, w, h }) => Math.abs(x - cx) <= w && Math.abs(y - cy) <= h);
@@ -729,6 +735,7 @@ function distance() {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 stage.onpointerdown = (e) => {
+  tap = null;
   if (!scene || e.button !== 0) return;
   preview();
   pointers.set(e.pointerId, e);
@@ -769,19 +776,28 @@ stage.onpointermove = (e) => {
 stage.onpointerup = (e) => {
   pointers.delete(e.pointerId);
   if (drag?.terrain && !drag.mode && !drag.pinch && Math.hypot(drag.x - e.x, drag.y - e.y) < 6) {
-    const target = objectAt(e.x, e.y);
-    if (target) show(target.id);
-    else {
-      const destination = scene.destinationAt(e.x, e.y);
-      if (destination !== undefined) visit(destination);
-    }
+    tap = { x: e.x, y: e.y };
   }
   if (drag?.mode === "travel" && Math.abs(drag.y - e.y) > 36) go(current + Math.sign(drag.y - e.y));
   if (!pointers.size) drag = null;
 };
+// WebKit sends a click after touchend. Opening a dialog during pointerup
+// would let that same tap hit the new backdrop and close it again.
+stage.onclick = () => {
+  if (!tap) return;
+  const { x, y } = tap;
+  tap = null;
+  const target = objectAt(x, y);
+  if (target) show(target.id);
+  else {
+    const destination = scene.destinationAt(x, y);
+    if (destination !== undefined) visit(destination);
+  }
+};
 stage.onpointercancel = (e) => {
   pointers.delete(e.pointerId);
   drag = null;
+  tap = null;
 };
 
 function fallback() {

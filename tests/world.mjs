@@ -259,6 +259,31 @@ async function checkWalking(page) {
   console.log("Arrow and WASD walking, jump, dialog interruption and automatic crossing passed");
 }
 
+async function checkTrailJump(page) {
+  await page.keyboard.press("7");
+  await stop(page, 6);
+  assert.equal(await page.locator("#next span").textContent(), "Jump to trail");
+  await walk(page, "ArrowRight", "x", 4.81);
+  await page.keyboard.up("ArrowRight");
+  await page.waitForFunction(
+    (actor) =>
+      Number(document.querySelector(actor)?.dataset.y) > 1.4 &&
+      Number(document.querySelector("#luna")?.dataset.y) > 0.5,
+    actor,
+    { timeout: 15000 },
+  );
+  await stop(page, 7);
+  for (const character of [actor, "#luna"]) {
+    assert.equal(await page.locator(character).getAttribute("data-y"), "0.000");
+  }
+  assert.equal(await page.locator(actor).getAttribute("data-x"), "-0.300");
+  await page.locator("#back").click();
+  await stop(page, 6);
+  await page.locator("#next").click();
+  await stop(page, 7);
+  console.log("Studio takeoff, companion jump, landing and return passed");
+}
+
 async function checkComputer(page, touch = false) {
   const sit = page.locator("#sit");
   const dialog = page.locator("dialog");
@@ -546,6 +571,10 @@ async function exerciseWorld() {
   await close();
   await page.locator("#next").click();
   await stop(page, 6);
+  await button("Vlogs").click();
+  assert.equal(await heading(), "Behind the camera");
+  assert.match(await page.locator("dialog").innerText(), /Osmo Pocket 4 Creator Combo/);
+  await close();
   await button("Read my posts").click();
   await button("Searching experiment records").click();
   assert.match(await page.locator("article").innerText(), /225 reconstructed HDF5/);
@@ -585,6 +614,7 @@ async function exerciseWorld() {
     [390, 844],
     [480, 640],
     [768, 1024],
+    [800, 640],
     [800, 730],
     [844, 390],
     [1280, 720],
@@ -624,7 +654,7 @@ async function exerciseWorld() {
       }
     }
   }
-  console.log("All eight stops have reachable markers, controls and minimap destinations at eight sizes");
+  console.log("All eight stops have reachable markers, controls and minimap destinations at nine sizes");
   if (process.argv.includes("--thumbnails")) {
     await page.setViewportSize({ width: 660, height: 500 });
     await page.goto(new URL("?island", url).href);
@@ -635,7 +665,7 @@ async function exerciseWorld() {
     }
     // Keep the same projection as the thumbnails at higher resolution.
     await page.setViewportSize({ width: 1980, height: 1500 });
-    for (const [i, label, name] of [...seats, [4, "MercaTUM demo", "award"]]) {
+    for (const [i, label, name] of [...seats, [4, "MercaTUM demo", "award"], [6, "Vlogs", "vlogs"]]) {
       await page.keyboard.press(String(i + 1));
       await stop(page, i, { thumbnail: true });
       await button(label).click();
@@ -707,6 +737,9 @@ async function exerciseWorld() {
     assert(await moving.locator("#route").isHidden());
   }
   await checkWalking(moving);
+  await checkTrailJump(moving);
+  await moving.keyboard.press("4");
+  await stop(moving, 3);
   // Change course while walking, then again while the plane is in the air.
   await moving.setViewportSize({ width: 390, height: 844 });
   await moving.keyboard.press("PageUp");
@@ -769,6 +802,21 @@ async function exerciseWorld() {
   await stop(still, 3);
   await checkTile(3);
   await checkStations(still, true);
+  await destinations(still).nth(6).tap();
+  await stop(still, 6);
+  // On the 390 × 844 phone, tap the badge and camera directly, away from the pin.
+  for (const [x, y] of [[191, 340], [126, 386]]) {
+    await still.touchscreen.tap(x, y);
+    await still.locator("dialog").waitFor();
+    assert.equal(await still.locator("#heading").innerText(), "Behind the camera");
+    await still.waitForFunction(() => {
+      const tile = document.querySelector("#still");
+      return tile.naturalWidth === 1980 && tile.currentSrc.endsWith("/world/vlogs.webp");
+    });
+    await still.locator("#close").tap();
+    await still.locator("#markers:not(.returning) .speech").waitFor();
+  }
+  await checkTrailJump(still);
   await destinations(still).nth(5).tap();
   await stop(still, 5);
   await checkComputer(still, true);

@@ -1,4 +1,24 @@
 export const gap = 13.6;
+const trail = 7;
+export const leapPeak = 1.94;
+export const lunaPeak = 1.42;
+
+export function isLeap(from, to) {
+  return Math.min(from, to) === trail - 1 && Math.max(from, to) === trail;
+}
+
+// Anchor takeoff and landing to the two pads. The arc stays continuous
+// across the halfway stop change, regardless of frame rate or travel speed.
+export function leapPhase(x, direction) {
+  const across = 0.5 + (direction * (x - (trail - 0.5) * gap)) / (gap - 9.2);
+  return Math.max(0, Math.min(1, 0.1 + 0.76 * across));
+}
+
+export function jumpHeight(phase, peak) {
+  // Reserve the first and last part of the pose for bending the knees.
+  const air = (phase - 0.1) / 0.76;
+  return Math.max(0, 4 * peak * air * (1 - air));
+}
 
 // Only Istanbul and Munich have air gates. Munich and the TUM lab
 // share the first walkable bridge, followed by the other stops.
@@ -71,17 +91,17 @@ const plots = [
     [-4.8, -0.54, -3.67, 0.52],
     [-0.5, -2.39, 4.5, 0.21],
   ],
-  // Studio shelving, camera, writing desk, chair, plants and slate
+  // Studio lights, backdrop, director's chair, cases and slate
   [
     [-5, -3.8, 5, -2.79],
     [-5, -3.8, -4.48, 0.62],
-    [-4.4, -3.2, -1.2, -2.41],
-    [-4.74, -0.25, -3.98, 0.45],
-    [-3.94, -0.48, -2.31, 0.64],
-    [-3.44, -1.12, -2.96, -0.48],
-    [0.21, -1.34, 4.02, 0.53],
-    [1.22, -2.43, 2.28, -1.34],
-    [3.56, -2.79, 4.87, -1.39],
+    [-4.29, -2.69, -3.13, -1.53],
+    [-4.02, -0.73, -2.28, 0.64],
+    [-1.03, -2.73, -0.19, -1.91],
+    [0.59, -2.44, 2.06, -1.12],
+    [0.91, -0.86, 3.39, 0.59],
+    [3.17, -2.65, 3.92, -2],
+    [3.71, -1.51, 4.9, -0.38],
     [-4.39, 2.76, -3.16, 3.64],
     [3.87, 2.75, 4.5, 3.4],
   ],

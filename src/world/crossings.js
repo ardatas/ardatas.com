@@ -79,10 +79,37 @@ function airRoute(root, length) {
   }
 }
 
-export function crossing(parent, x, gap, flight) {
+export function jumpPad(root, direction) {
+  const pad = group(root, direction * 4.72, 0, 1.65);
+  pad.rotation.y = direction === 1 ? 0 : Math.PI;
+  box(pad, navy, 0, -0.024, 0, 1.02, 0.13, 1.64);
+  for (const z of [-0.74, 0.74]) {
+    box(pad, gold, 0, 0.061, z, 0.98, 0.05, 0.085);
+    box(pad, cream, 0.44, 0.1, z, 0.14, 0.13, 0.14);
+  }
+  for (const x of [-0.17, 0.2]) {
+    for (const wing of [-1, 1])
+      box(pad, "#75fade", x, 0.052, wing * 0.271, 0.14, 0.02, 0.62).rotation.y = -wing * 0.46;
+  }
+  return batch(pad);
+}
+
+function jumpArc(root, length) {
+  // A dotted arc between the takeoff arrows, just behind the jump.
+  for (let i = -4; i <= 4; i++) {
+    const u = i / 5;
+    const star = group(root, u * length * 0.47, 1.35 - 1.05 * u * u, -0.52);
+    star.rotation.z = Math.PI / 4;
+    box(star, "#df7725", 0, 0, 0, 0.16, 0.16, 0.1);
+    box(star, "#ffda50", 0, 0.02, 0.065, 0.13, 0.13, 0.05);
+  }
+}
+
+export function crossing(parent, x, gap, flight, leap) {
   const root = group(parent, x + gap / 2, 0, 1.65);
   const length = gap - 10;
   if (flight) airRoute(root, length);
+  else if (leap) jumpArc(root, length);
   else boardwalk(root, length);
   return batch(root);
 }

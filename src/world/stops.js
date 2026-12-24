@@ -121,8 +121,13 @@ export const stops = [
     build: studio,
     label: "Read my posts",
     target: "posts",
+    objects: [
+      ["vlogs", -3.15, 1.68, -0.07, 0.6, 1.03],
+      ["vlogs", -1.72, 2.64, -2.94, 1.21, 0.86],
+    ],
+    focus: { vlogs: [-3.15, 1.52, -0.07] },
     spots: [
-      ["vlogs", "Vlogs", -3.15, 1.65, 0.05],
+      ["vlogs", "Vlogs", -3.15, 3.04, -0.07],
       ["posts", "Notebook", 1.65, 1.06, -0.15],
       ["contact", "Get in touch", 2.96, 1.29, -0.4],
     ],
@@ -307,8 +312,8 @@ export const pages = {
   ],
   vlogs: [
     "Behind the camera",
+    "I film with the Osmo Pocket 4 Creator Combo. A mini tripod, a wireless mic and a fill light round out my kit.",
     "I’ll share my first vlog here once it’s ready.",
-    "",
     [["Find me online", "#contact"]],
   ],
   future: [
