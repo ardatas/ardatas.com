@@ -200,16 +200,44 @@ function leg(model, s) {
   return { hip, knee, foot, s };
 }
 
-// Solve a two-link leg to keep the sole flat on the ground through stance.
-function step({ hip, knee, foot, s }, stride, walk, height, seated) {
-  const reach = 4.12 * Math.sin(stride) * s * walk + seated * (7.6 + 0.45 * s);
-  const lift = 2.4 * Math.max(0, Math.cos(stride) * s) * walk;
-  const drop = height - ankleHeight - lift;
+// Solve the leg in its own plane, then undo the hip roll at the ankle.
+// This also keeps both soles flat when the stance widens for a landing.
+function step({ hip, knee, foot, s }, height, reach, lift, spread, shift, toe) {
+  const vertical = height - ankleHeight - lift;
+  const lateral = s * spread - shift;
+  const roll = Math.atan2(lateral, vertical);
+  const drop = lateral ? Math.hypot(vertical, lateral) : vertical;
   const bend = Math.acos(Math.min(1, Math.hypot(reach, drop) / (2 * legSegment)));
+  hip.position.x = s * 3.14 + shift;
   hip.position.y = height;
-  hip.rotation.x = -Math.atan2(reach, drop) - bend;
+  hip.rotation.set(-Math.atan2(reach, drop) - bend, 0, roll, "ZXY");
   knee.rotation.x = 2 * bend;
-  foot.rotation.x = -hip.rotation.x - knee.rotation.x;
+  foot.rotation.set(-hip.rotation.x - knee.rotation.x + toe, 0, -roll);
+}
+
+function introArm({ shoulder, forearm, hand, s }, time, wave, fall, crouch) {
+  const raised = s === 1 ? wave : 0;
+  const relaxed = s === -1 ? wave : 0;
+  const phase = time * Math.PI * 3;
+  const flutter = Math.sin(time * 10 + s);
+  // Ease the inward arc before the wrist reaches his face.
+  const sweep = Math.sin(phase);
+  const inward = Math.max(0, sweep + 0.5);
+  const elbow = sweep - (inward * inward) / (0.4 + inward);
+
+  // Lead the greeting with the elbow. The open palm trails the sweep.
+  shoulder.position.y = 10.44 + 1.15 * raised;
+  shoulder.rotation.x += -0.18 * raised + 0.14 * relaxed + 0.24 * s * fall + 0.2 * crouch;
+  shoulder.rotation.z +=
+    (2.05 + 0.075 * Math.sin(phase + 0.5)) * raised -
+    0.31 * relaxed +
+    s * (1.59 + 0.14 * s + 0.07 * flutter) * fall +
+    s * 0.47 * crouch;
+  forearm.rotation.x -= 0.32 * relaxed + 0.21 * fall + 0.7 * crouch;
+  forearm.rotation.z +=
+    (0.57 + 0.34 * elbow) * raised + 0.54 * relaxed + s * (0.37 + 0.09 * flutter) * fall + s * 0.16 * crouch;
+  hand.rotation.z = 0.24 * Math.sin(phase - 0.65) * raised + s * 0.15 * flutter * fall;
+  hand.scale.set(1 + 0.13 * raised, 1 + 0.53 * raised, 1 - 0.46 * raised);
 }
 
 export function makeArda() {
@@ -221,7 +249,10 @@ export function makeArda() {
   const { head, eyes } = face(torso);
   const legs = sides.map((s) => leg(model, s));
   const arms = sides.map((s) => arm(coat, s));
-  function update(time, stride = 0, walk = 0, excitement = 0, seated = 0) {
+  function update(time, stride = 0, walk = 0, excitement = 0, seated = 0, intro) {
+    const crouch = intro?.crouch ?? 0;
+    const fall = (intro?.fall ?? 0) * (1 - crouch);
+    const greeting = (intro?.wave ?? 0) * (1 - crouch - fall);
     walk *= 1 - seated;
     excitement *= 1 - seated;
     const swing = walk * Math.sin(stride);
@@ -229,16 +260,44 @@ export function makeArda() {
     const reach = THREE.MathUtils.smoothstep(seated, 0, 0.8);
     const bend = Math.sin(Math.PI * reach);
     const height =
-      THREE.MathUtils.lerp(hipHeight, 15.25, seated) - walk * (0.18 + 0.48 * Math.sin(stride) ** 2);
-    for (const limb of legs) step(limb, stride, walk, height, seated);
+      THREE.MathUtils.lerp(hipHeight, 15.25, seated) -
+      walk * (0.18 + 0.48 * Math.sin(stride) ** 2) -
+      0.36 * greeting -
+      1.31 * fall -
+      6.5 * crouch;
+    const shift = -0.86 * greeting;
+    const spread = 1.06 * greeting + 2.15 * fall + 1.86 * crouch;
+    torso.position.z = -3.4 * crouch;
+    for (const limb of legs) {
+      const { s } = limb;
+      limb.hip.position.z = torso.position.z;
+      const forward = 4.12 * Math.sin(stride) * s * walk + seated * (7.6 + 0.45 * s);
+      const lift = 2.4 * Math.max(0, Math.cos(stride) * s) * walk;
+      step(
+        limb,
+        height,
+        forward + (s === 1 ? 1.36 : -2.72) * greeting + (s === 1 ? -5.3 : 2.85) * fall + 3.4 * crouch,
+        lift + (s === 1 ? 1.6 : 7.7) * fall,
+        spread,
+        shift,
+        (s === 1 ? 0.25 : 0.43) * fall,
+      );
+    }
     model.position.z = 0.03 * seated - 0.18 * bend;
+    torso.position.x = shift;
     torso.position.y = height + (1 - walk) * (1 - seated) * 0.14 * Math.sin(time * 2.6);
-    torso.rotation.y = swing * 0.105;
-    torso.rotation.x = walk * 0.064 + seated * 0.29;
+    torso.rotation.y = swing * 0.105 - 0.06 * greeting - 0.17 * fall;
+    torso.rotation.x = walk * 0.064 + seated * 0.29 + 0.15 * fall + 0.43 * crouch;
+    torso.rotation.z = 0.06 * greeting - 0.08 * fall;
     head.rotation.x = -0.12 - excitement * 0.12 + 0.023 * Math.sin(time * 2);
-    head.rotation.y = (0.12 - 0.08 * seated) * Math.sin(time * 1.2) - swing * 0.14;
-    eyes.scale.y = Math.cos(time * 1.85) > 0.994 ? 0.1 : 1;
-    for (const { shoulder, forearm, hand, s } of arms) {
+    head.rotation.x += 0.16 * fall - 0.14 * crouch;
+    const glance = (0.12 - 0.08 * seated) * Math.sin(time * 1.2) - swing * 0.14;
+    head.rotation.y = THREE.MathUtils.lerp(glance, 0.31, greeting) + 0.12 * fall;
+    head.rotation.z = (0.022 + 0.018 * Math.sin(time * 3)) * greeting;
+    const blink = Math.cos(time * 1.85) > 0.994 ? 0.1 + 0.9 * (greeting + fall + crouch) : 1;
+    eyes.scale.y = blink * (1 - 0.12 * crouch);
+    for (const arm of arms) {
+      const { shoulder, forearm, hand, s } = arm;
       const wave = s === 1 ? excitement : 0;
       const tap = 0.66 * Math.sin(time * 14 + s * 1.5) + 0.34 * Math.sin(time * 9 + s);
       shoulder.scale.y = 1 + 0.2 * seated;
@@ -256,6 +315,7 @@ export function makeArda() {
         "ZXY",
       );
       hand.rotation.x = (0.56 + 0.12 * tap) * seated;
+      introArm(arm, time, greeting, fall, crouch);
     }
   }
   update(1);

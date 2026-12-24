@@ -8,6 +8,7 @@ import { isFlight, stops } from "./stops.js";
 import { gap } from "./navigation.js";
 import { Walker } from "./walker.js";
 import { createSprites } from "./sprites.js";
+import { followDrop } from "./intro.js";
 
 const params = new URLSearchParams(location.search);
 const isolated = params.has("island");
@@ -75,7 +76,7 @@ function framing(width, height, focus, zoom, index, walk = 0, actors) {
 
 // The still fallback keeps the same projection. An empty panorama joins
 // the islands, with Arda and Luna present only on the active tile.
-export function createStillScene(canvas, onPlace, walkedTo) {
+export function createStillScene(canvas, onPlace, walkedTo, intro) {
   const atlas = new Image();
   atlas.id = "atlas";
   atlas.src = "/world/route.webp";
@@ -133,6 +134,17 @@ export function createStillScene(canvas, onPlace, walkedTo) {
     image.style.top = cy + "px";
     image.hidden = !!actors && !closeup;
     drawSprites(project, unit, image.hidden ? actors : null);
+    const shot = intro.frame(performance.now(), width, height, true);
+    if (shot) {
+      // The unoccupied route already contains Munich. Add the tile with
+      // Arda and Luna only once the falling character reaches the ground.
+      image.hidden = shot.impact < 0;
+      const [x, y] = project(-0.3, 0.026, 1.65);
+      intro.still(shot, atlas.parentElement, x, y, unit);
+      requestTick();
+      return;
+    }
+    atlas.parentElement.style.transform = "";
     onPlace(project, false, view.h, null, index, actors, walker.active);
   }
   let pending = false,
@@ -259,7 +271,7 @@ function cloudBank(parent) {
   return bank;
 }
 
-export function createScene(canvas, onPlace, walkedTo) {
+export function createScene(canvas, onPlace, walkedTo, intro) {
   if (isolated || panorama) canvas.parentElement.classList.add("isolated");
   const world = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 150);
@@ -354,13 +366,14 @@ export function createScene(canvas, onPlace, walkedTo) {
   const view = { x: 0, y: 1.28, z: 0, h: 12, yaw: angle, pitch, offset: 0, lift: 0, turn: 0, seated: 0 };
   let snap = true,
     placeMarkers = true;
+  let pixelRatio,
+    slowFrames = 0;
 
   function resize() {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    renderer.setPixelRatio(
-      panorama ? 1 : Math.min(window.devicePixelRatio || 1, 2, 2048 / Math.max(width, height)),
-    );
+    pixelRatio = panorama ? 1 : Math.min(window.devicePixelRatio || 1, 2, 2048 / Math.max(width, height));
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     snap = true;
     draw();
@@ -488,14 +501,23 @@ export function createScene(canvas, onPlace, walkedTo) {
     if (!actors) stride += travelX * 3.65;
     const zoomFactor = zoomedOut ? 0.75 : zoom;
     const atLaptop = focus?.id === "tools";
-    const next = {
+    let next = {
       ...framing(width, height, focus, zoomFactor, goal, walk, actors),
       yaw: atLaptop ? deskYaw : focus ? angle : azimuth,
       pitch: atLaptop ? deskPitch : focus ? pitch : elevation,
       turn: focus?.actor === "pack" ? Math.PI : 0,
       seated: atLaptop ? 1 : 0,
     };
-    const smoothing = snap || motion.matches ? 1 : 1 - Math.exp(-dt / 136);
+    const opening = intro.active;
+    const shot = intro.frame(t, width, height);
+    if (shot) next = followDrop(shot, next, height);
+    // On software renderers, spend fewer pixels on the rapid camera sweep.
+    // Keep the title, the wave and the settled map at native resolution.
+    slowFrames = shot && dt > 40 ? slowFrames + 1 : 0;
+    if (!shot && renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
+    else if (shot?.t > 0.16 && slowFrames >= 3 && renderer.getPixelRatio() > 0.65)
+      renderer.setPixelRatio(0.65);
+    const smoothing = snap || motion.matches || opening ? 1 : 1 - Math.exp(-dt / 136);
     let moving = false;
     for (const key in next) {
       view[key] = mix(view[key], next[key], smoothing);
@@ -504,7 +526,7 @@ export function createScene(canvas, onPlace, walkedTo) {
     const seated = THREE.MathUtils.smoothstep(view.seated, 0.04, 0.96);
     // Idle animation changes the models, but the marker coordinates are
     // fixed until the camera or destination changes.
-    const updateMarkers = snap || moving || placeMarkers || motion.matches;
+    const updateMarkers = opening || snap || moving || placeMarkers || motion.matches;
     placeMarkers = moving || !!journey;
     snap = false;
     // Track the altitude directly so the camera stays level with the jet on descent.
@@ -540,8 +562,9 @@ export function createScene(canvas, onPlace, walkedTo) {
         islands.get(i).root.visible = false;
       }
     }
-    sun.position.set(x - (5 * radius) / 9, (10 * radius) / 9 + altitude, (6 * radius) / 9);
-    sun.target.position.set(x, altitude, 0);
+    const sunHeight = shot?.air ?? altitude;
+    sun.position.set(x - (5 * radius) / 9, (10 * radius) / 9 + sunHeight, (6 * radius) / 9);
+    sun.target.position.set(x, sunHeight, 0);
     const react = !motion.matches && focus?.actor;
     const person = actors?.arda;
     const cat = actors?.luna;
@@ -550,12 +573,14 @@ export function createScene(canvas, onPlace, walkedTo) {
     const approach = THREE.MathUtils.smoothstep(view.seated, 0, 0.78);
     arda.root.position.set(
       x + mix(person?.x ?? -0.3, seat.x, approach),
-      0.026,
+      0.026 + (shot?.air ?? 0),
       mix(person?.z ?? departure?.arda.z ?? 1.65, seat.z, approach),
     );
     const facing = pose?.arda.yaw ?? mix(view.yaw - 0.27 + view.turn, direction * 1.51, walk);
     const turn = seat.yaw - facing;
-    arda.root.rotation.y = facing + approach * Math.atan2(Math.sin(turn), Math.cos(turn));
+    arda.root.rotation.y = shot
+      ? view.yaw - 0.27 + shot.spin + 0.02 * shot.pose.wave
+      : facing + approach * Math.atan2(Math.sin(turn), Math.cos(turn));
     const catX = departure ? departure.luna.x - departure.arda.x - 0.3 : 0.92;
     const follow = cat && !walker.active ? smoothing : 1;
     luna.root.position.lerp(
@@ -572,9 +597,20 @@ export function createScene(canvas, onPlace, walkedTo) {
       approach,
     );
     if (walking && !motion.matches) walk = 1;
-    arda.update(time, stride, walk, react === "arda" ? 1 : 0, seated);
+    if (shot?.impact > 0 && shot.impact < 0.38) {
+      const jump = shot.impact / 0.38;
+      luna.root.position.y += 1.02 * jump * (1 - jump);
+    }
+    arda.update(shot ? 0.6 + shot.clock : time, stride, walk, react === "arda" ? 1 : 0, seated, shot?.pose);
     luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0);
     renderer.render(world, camera);
+    if (shot) {
+      snap = true;
+      const [px, py] = project(-0.3, 0.026 + shot.air, 1.65);
+      intro.effects(shot, width, height, px, py, height / h);
+      draw();
+      return;
+    }
     if (updateMarkers)
       onPlace(project, !!journey, h, flying ? { progress, lift } : null, position, actors, walker.active);
     if (walker.active) draw();

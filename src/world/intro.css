@@ -1,0 +1,107 @@
+/* A title sequence in the same scene as the map. Only the sky sits behind
+   the 3D canvas. The title, sparkles and tap target sit in front of it. */
+body:not([data-intro]) #hero,
+body[data-intro] :is(header, #boot, .hud, #markers, #minimap) {
+  display: none;
+}
+body[data-intro] #stage {
+  pointer-events: none;
+}
+body[data-intro] #stage #landscape {
+  mask-image: none;
+}
+body[data-intro] #world {
+  filter: none;
+}
+#hero,
+#sky,
+#blast,
+#drop {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+#hero {
+  user-select: none;
+  --pose: min(54dvh, 92vw);
+}
+#sky {
+  background: linear-gradient(#3575e7, #72c4ff 52%, #bbecff 77%, #fff7cf);
+}
+#blast,
+#sky {
+  image-rendering: pixelated;
+}
+#hero h1 {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  top: 21%;
+  translate: 0 -50%;
+  font-size: min(26vw, 26dvh);
+  text-align: center;
+  line-height: 0.85;
+  white-space: nowrap;
+  transform-origin: 50% 70%;
+}
+#hero h1 span {
+  display: block;
+  letter-spacing: 0.005em;
+  color: #fffdea;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.06em #112e62;
+  text-shadow:
+    0 0.025em #ffcd73,
+    0 0.046em #ed9236,
+    0 0.077em #112e62,
+    -0.03em 0.07em #112e62,
+    0.03em 0.07em #112e62,
+    0.03em 0.04em #112e62,
+    -0.03em 0.04em #112e62;
+}
+#hero small {
+  display: block;
+  margin-top: 0.85em;
+  color: #102f66;
+  text-shadow: 0 0.05em #c4eeff;
+  font: 400 min(6.7vw, 5.8dvh) / 1 var(--pixel);
+}
+@media (max-aspect-ratio: 3/4) {
+  #hero h1 {
+    top: 26%;
+    font-size: 27vw;
+  }
+}
+#blast {
+  z-index: 2;
+}
+#drop {
+  z-index: 3;
+  touch-action: none;
+}
+#drop:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -8px;
+}
+#greeting {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 61%;
+  width: var(--pose);
+  translate: -50% -50%;
+}
+body[data-intro="loading"] #stage {
+  visibility: hidden;
+}
+#replay {
+  display: flex;
+  padding: 0.5em 0;
+  margin: 0.7em 0;
+  color: var(--blue);
+  font: 400 24px/1 var(--pixel);
+}
+#replay:hover {
+  text-decoration: underline;
+}

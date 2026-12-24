@@ -1,5 +1,6 @@
 import "./world/world.css";
 import "./world/computer.css";
+import { createIntro } from "./world/intro.js";
 import { ardaHeight } from "./world/characters.js";
 import { seat } from "./world/desk.js";
 import { gap } from "./world/navigation.js";
@@ -12,6 +13,7 @@ const markers = el("markers");
 const route = el("route");
 const minimap = el("minimap");
 const panel = document.querySelector("dialog");
+const intro = createIntro();
 const body = el("content");
 const pad = (n) => String(n).padStart(2, "0");
 const last = stops.length - 1;
@@ -197,6 +199,15 @@ function show(id, point) {
     ]) {
       node(body, "h3", a);
       node(body, "p", b);
+    }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const replay = node(body, "button", "Replay intro with sound");
+      replay.id = "replay";
+      replay.onclick = () => {
+        clearPanel();
+        intro.begin(true);
+        go(0, true);
+      };
     }
     node(body, "a", "Read the text portfolio ↗", "terminal").href = "/portfolio/";
   } else if (id === "files") {
@@ -494,7 +505,10 @@ function restore() {
   go(indexOf(hash), true, false);
   if (hash === "contact") show("contact");
 }
-window.addEventListener("hashchange", restore);
+window.addEventListener("hashchange", () => {
+  if (intro.active) intro.finish();
+  restore();
+});
 document.querySelector(".brand").onclick = (e) => {
   e.preventDefault();
   go(0, true);
@@ -508,6 +522,12 @@ window.addEventListener(
   "wheel",
   (e) => {
     if (!scene || opened) return;
+    if (intro.active) {
+      e.preventDefault();
+      wheelTime = performance.now();
+      consumed = true;
+      return;
+    }
     if (e.ctrlKey) {
       e.preventDefault();
       scene.zoom(Math.exp(-e.deltaY * 0.013));
@@ -532,6 +552,14 @@ window.addEventListener(
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || !scene || panel.open) return;
   const key = e.key.toLowerCase();
+  if (intro.active) {
+    if (key === "escape") intro.finish();
+    else if (key === "enter" || key === " ") {
+      if (!e.repeat) intro.drop();
+    } else return;
+    e.preventDefault();
+    return;
+  }
   if (key.startsWith("arrow")) {
     if (!e.repeat) scene.key(key, true);
   } else if (key === "e" && !e.repeat && el("sit") && !scene.traveling) show("tools");
@@ -614,18 +642,20 @@ stage.onpointercancel = (e) => {
 
 function fallback() {
   if (opened) clearPanel();
+  if (intro.active) intro.finish();
   scene?.dispose();
-  scene = createStillScene(el("world"), place, walkedTo);
+  scene = createStillScene(el("world"), place, walkedTo, intro);
   restore();
 }
 el("world").addEventListener("webglcontextlost", fallback, { once: true });
 try {
   const canvas = el("world");
   scene = canvas.getContext("webgl2", { alpha: true, antialias: true })
-    ? createScene(canvas, place, walkedTo)
-    : createStillScene(canvas, place, walkedTo);
+    ? createScene(canvas, place, walkedTo, intro)
+    : createStillScene(canvas, place, walkedTo, intro);
 } catch (error) {
   console.warn("3D map unavailable", error);
-  scene = createStillScene(el("world"), place, walkedTo);
+  scene = createStillScene(el("world"), place, walkedTo, intro);
 }
+if (document.body.dataset.intro) intro.begin();
 restore();

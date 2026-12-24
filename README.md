@@ -87,7 +87,18 @@ in and saving shared notes. The board loads its PaperCrumple bundle on demand.
 
 ## 3D homepage
 
-The homepage opens in Munich. Choose **Fly to Istanbul** to visit İstanbul
+On a direct visit, Arda waves above the clouds and drops into Munich.
+Tap, click or press Enter to start the drop with sound. The animation also
+starts automatically, though browsers may mute it until the first interaction.
+Esc skips the opening. Use **?** → **Replay intro with sound** to return to
+Munich and play it again. Destination links and reduced motion skip the intro.
+
+The opening uses the live character and map camera. Its timing and the
+recorded effects in `public/world/arrival.mp3` are linked in `src/world/intro.js`.
+`src/world/sky.js` draws the clouds and particles. Regenerate the initial
+and fallback pose with `node scripts/render-hero.mjs` after changing the avatar.
+
+Choose **Fly to Istanbul** to visit İstanbul
 Erkek Lisesi, then return to Munich or continue to the TUM lab. Select a
 neighboring island or a stop on the minimap to travel there. Selecting a
 stop during a journey lands there immediately. Reduced motion skips travel

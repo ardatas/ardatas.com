@@ -10,10 +10,15 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v={{ asset_versions['favicon.svg'] }}">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v={{ asset_versions['apple-touch-icon.png'] }}">
   <link rel="preload" href="/world/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/world/jersey-10-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/world.css?v={{ style }}">
   <script defer src="/world.js?v={{ script }}"></script>
 </head>
 <body>
+  <script>
+    if (!location.hash && !/[?&](island|panorama)(?:[=&]|$)/.test(location.search) &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches) document.body.dataset.intro = "loading";
+  </script>
   <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="map-icon" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
     <symbol id="mail-icon" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM2 5l10 8L22 5"/></symbol>
@@ -23,6 +28,13 @@
   </svg>
   <div id="paper" aria-hidden="true">
     <i class="cloud"></i><i class="cloud"></i><i class="cloud"></i><i class="cloud"></i>
+  </div>
+  <div id="hero">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <img id="greeting" src="/world/hero.webp" alt="" fetchpriority="high">
+    <h1><span>Arda Taş</span> <small>a curious mind based in Munich</small></h1>
+    <canvas id="blast" aria-hidden="true"></canvas>
+    <button id="drop" aria-label="Drop into Munich with sound" aria-keyshortcuts="Enter Space"></button>
   </div>
   <header>
     <a class="brand" href="#munich" aria-label="Arda Taş, home in Munich">

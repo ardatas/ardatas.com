@@ -45,6 +45,37 @@ async function checkMinimap(page, i) {
   assert.deepEqual(overlaps, [], label + " minimap overlaps: " + overlaps);
 }
 
+async function checkIntro(page, action) {
+  const hero = page.locator("body[data-intro=ready] #hero");
+  await hero.waitFor({ timeout: 30000 });
+  const text = (await hero.innerText()).replace(/\s+/g, " ");
+  assert.match(text, /Arda Taş/i);
+  assert.match(text, /a curious mind based in Munich/i);
+  const controls = page.locator("header:visible, .hud button:visible, #minimap:visible, .speech:visible");
+  assert.equal(await controls.count(), 0, "Exploration controls appeared over the intro");
+
+  if (action === "escape") {
+    await page.keyboard.press("Escape");
+  } else {
+    if (action === "tap") await page.touchscreen.tap(195, 422);
+    // A tap must start the drop before the automatic title delay elapses.
+    await page.locator("body[data-intro=drop]").waitFor({
+      state: "attached",
+      timeout: action === "tap" ? 1200 : 10000,
+    });
+  }
+  await page.locator("body[data-intro]").waitFor({
+    state: "detached",
+    timeout: action === "escape" ? 1200 : 15000,
+  });
+  await page.locator(".speech").waitFor({ timeout: 15000 });
+  assert(await page.locator("#hero").isHidden());
+  assert(await page.locator("header").isVisible());
+  assert(await page.locator("#next").isVisible());
+  assert(await page.locator("dialog").isHidden());
+  await stop(page, 0);
+}
+
 async function open({ motion = "reduce", flat = false, phone = false } = {}) {
   const page = await browser.newPage({
     reducedMotion: motion,
@@ -63,8 +94,12 @@ async function open({ motion = "reduce", flat = false, phone = false } = {}) {
         return name === "webgl2" ? null : get.call(this, name, ...args);
       };
     });
-  await page.goto(url);
-  await page.locator(".speech").waitFor();
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
+  if (motion === "reduce") {
+    assert.equal(await page.locator("body[data-intro]").count(), 0, "Reduced motion should skip the intro");
+    await page.locator(".speech").waitFor({ timeout: 30000 });
+    assert(await page.locator("#hero").isHidden());
+  } else await checkIntro(page, "auto");
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator(flat ? "#still" : "#world").count(), 1);
   await checkMinimap(page, 0);
@@ -547,6 +582,18 @@ try {
       return image.complete && image.naturalWidth && image.currentSrc.endsWith("/world/" + view + ".webp");
     }, view);
   }
+  // Reload #projects to exercise a direct visit.
+  await still.emulateMedia({ reducedMotion: "no-preference" });
+  await still.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await still.locator("body[data-intro]").count(), 0, "Deep links should skip the intro");
+  await stop(still, 5);
+  assert(await still.locator("#hero").isHidden());
+  await still.goto("about:blank");
+  await still.goto(url, { waitUntil: "domcontentloaded" });
+  await checkIntro(still, "tap");
+  await still.reload({ waitUntil: "domcontentloaded" });
+  await checkIntro(still, "escape");
+  console.log("Intro autoplay, mobile tap, Escape, reduced motion and project deep link passed");
   assert.deepEqual(errors, []);
   console.log("Touch, animated wheel travel and WebGL-disabled fallback passed");
 } finally {
