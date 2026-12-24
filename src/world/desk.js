@@ -13,6 +13,9 @@ const shell = "#c4ccda",
   dark = "#363c4d",
   paper = "#fff9e9";
 
+const laptopYaw = 0.12;
+export const seat = { x: 1.74, z: 0.63, yaw: Math.PI + laptopYaw };
+
 function jackets(parent) {
   const rail = group(parent, -3.1, 0, -1.72);
   for (const x of [-1.6, 1.6]) {
@@ -58,7 +61,7 @@ function jackets(parent) {
 
 function laptop(parent) {
   const pc = group(parent, 1.58, 1.17, -0.87);
-  pc.rotation.y = 0.12;
+  pc.rotation.y = laptopYaw;
   box(pc, shell, 0, 0.04, 0, 2.02, 0.08, 1.24);
   box(pc, "#a3aabc", 0, 0.084, 0.368, 0.74, 0.01, 0.39);
   for (let i = 0; i < 5; i++)
@@ -69,14 +72,29 @@ function laptop(parent) {
   lid.rotation.x = -0.21;
   box(lid, shell, 0, 0.655, 0, 2.025, 1.31, 0.068);
   box(lid, ink, 0, 0.65, 0.02, 2, 1.286, 0.051);
-  box(lid, blue, 0, 0.66, 0.05, 1.91, 1.17, 0.012);
+  const projects = group(lid);
+  box(projects, blue, 0, 0.66, 0.05, 1.91, 1.17, 0.012);
   box(lid, ink, 0, 1.221, 0.067, 0.25, 0.055, 0.018);
   for (const x of [-0.57, 0, 0.57]) {
-    box(lid, "#6bc2ff", x, 0.663, 0.07, 0.38, 0.28, 0.022);
-    box(lid, "#95dbff", x - 0.09, 0.818, 0.07, 0.2, 0.06, 0.021);
-    box(lid, paper, x, 0.458, 0.07, 0.27, 0.04, 0.021);
+    box(projects, "#6bc2ff", x, 0.663, 0.07, 0.38, 0.28, 0.022);
+    box(projects, "#95dbff", x - 0.09, 0.818, 0.07, 0.2, 0.06, 0.021);
+    box(projects, paper, x, 0.458, 0.07, 0.27, 0.04, 0.021);
   }
-  sign(lid, "~/Projects", 0, 1.05, 0.069, 1.15, 0.21, blue, paper);
+  sign(projects, "~/Projects", 0, 1.05, 0.069, 1.15, 0.21, blue, paper);
+  batch(projects);
+  // Mirror the two rows of shortcuts on the miniature display.
+  const tools = group(lid);
+  box(tools, "#1c428c", 0, 0.66, 0.05, 1.91, 1.17, 0.012);
+  box(tools, paper, 0, 1.15, 0.06, 1.91, 0.18, 0.006);
+  const icons = [paper, ink, ink, dark, paper, "#ed704b", "#fcab1b", paper, "#9461f4", ink];
+  icons.forEach((color, i) => {
+    const x = ((i % 5) - 2) * 0.37;
+    const y = i < 5 ? 0.86 : 0.45;
+    box(tools, color, x, y, 0.07, 0.22, 0.22, 0.02);
+    box(tools, color === paper ? blue : paper, x, y, 0.086, 0.092, 0.084, 0.012);
+    box(tools, paper, x, y - 0.16, 0.07, 0.19, 0.024, 0.02);
+  });
+  batch(tools);
   // Space gray tablet, pencil and a loose pair of wired earbuds.
   const pad = group(parent, 3.38, 1.19, -1);
   pad.rotation.y = -0.3;
@@ -93,6 +111,30 @@ function laptop(parent) {
     box(parent, paper, x, 1.219, -0.075, 0.061, 0.065, 0.187);
     box(parent, paper, x, 1.237, 0.012, 0.099, 0.098, 0.1);
   }
+  batch(pc);
+  return { pc, projects, tools };
+}
+
+function deskChair(parent) {
+  const base = group(parent, seat.x, 0.024, seat.z);
+  base.rotation.y = seat.yaw;
+  const chair = group(base);
+  box(chair, dark, 0, 0.24, -0.09, 0.13, 0.34, 0.13);
+  box(chair, shell, 0, 0.31, -0.09, 0.1, 0.18, 0.1);
+  for (const s of [-1, 1]) {
+    box(chair, navy, s * 0.18, 0.09, -0.09, 0.45, 0.08, 0.09);
+    box(chair, navy, s * 0.36, 0.09, -0.09, 0.09, 0.08, 0.57);
+    for (const z of [-0.37, 0.19]) box(chair, ink, s * 0.36, 0.05, z, 0.11, 0.1, 0.13);
+    box(chair, navy, s * 0.32, 0.61, -0.43, 0.085, 0.61, 0.08);
+  }
+  box(chair, navy, 0, 0.36, -0.15, 0.86, 0.09, 0.55);
+  box(chair, blue, 0, 0.424, -0.15, 0.88, 0.085, 0.57);
+  box(chair, navy, 0, 0.91, -0.48, 0.89, 0.52, 0.13);
+  box(chair, blue, 0, 0.93, -0.55, 0.8, 0.39, 0.05);
+  box(chair, lemon, 0, 1.14, -0.553, 0.32, 0.055, 0.06);
+  batch(chair);
+  chair.visible = false;
+  return chair;
 }
 
 function windowView(parent) {
@@ -157,7 +199,7 @@ export function desk(parent) {
   for (const x of [-0.21, 4.19]) box(room, wood, x, 0.53, -1.09, 0.24, 1.06, 2.06);
   box(room, oak, 2, 1.07, -1.09, 4.99, 0.2, 2.59);
   box(room, wood, 2, 0.97, 0.15, 4.98, 0.067, 0.1);
-  laptop(room);
+  const { pc, projects, tools } = laptop(room);
   // Task light with a brass gooseneck and a blue enamel shade.
   box(room, navy, -0.048, 1.212, -1.56, 0.54, 0.08, 0.52);
   box(room, lemon, -0.048, 1.84, -1.56, 0.08, 1.21, 0.08);
@@ -186,6 +228,7 @@ export function desk(parent) {
     }
   }
   batch(room);
+  const chair = deskChair(parent);
   const steam = group(parent, 0.35, 1.17, -0.41);
   box(steam, pale, 0, 0.185, 0, 0.334, 0.37, 0.334);
   box(steam, "#522b26", 0, 0.37, 0, 0.268, 0.012, 0.268);
@@ -193,7 +236,17 @@ export function desk(parent) {
   batch(steam);
   const wisps = [0, 1, 2].map(() => box(steam, paper, 0, 0, 0, 0.05, 0.077, 0.052));
   return {
-    update(time) {
+    update(time, seated = 0) {
+      // Wait until Arda has turned to face the desk before rolling in.
+      const slide = Math.max(0, (seated - 0.55) / 0.45);
+      chair.visible = slide > 0;
+      chair.position.z = -1.24 * (1 - slide);
+      chair.scale.setScalar(Math.min(1, slide * 2.6));
+      tools.visible = seated > 0.5;
+      projects.visible = !tools.visible;
+      // Bring the display model within typing distance while Arda sits.
+      pc.position.set(1.58 + 0.065 * seated, 1.17, -0.87 + 0.68 * seated);
+      pc.scale.setScalar(1 - 0.42 * seated);
       wisps.forEach((v, i) => {
         const s = (time * 0.46 + i / 3) % 1;
         v.position.set(0.079 * Math.sin(time * 2 + s * 5), 0.44 + s * 0.48, 0);

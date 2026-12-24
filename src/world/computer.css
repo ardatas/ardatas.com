@@ -1,0 +1,210 @@
+#sit {
+  --bubble: var(--blue);
+  color: white;
+  background: var(--bubble);
+  padding: 8px 13px;
+}
+#sit:after {
+  border-top-color: var(--bubble);
+}
+#sit:is(:hover, :focus-visible) {
+  --bubble: #07388f;
+}
+#sit kbd {
+  font: bold 14px/1 var(--mono);
+  border-radius: 3px;
+  color: var(--ink);
+  background: var(--light);
+  padding: 4px 7px;
+  box-shadow: 0 2px #a0b7df;
+}
+@media (any-pointer: coarse) {
+  #sit kbd {
+    display: none;
+  }
+}
+
+/* Leave the seated character in view on the other side of the screen. */
+body[data-panel="tools"] dialog {
+  --rim: clamp(7px, 1vw, 14px);
+  --menu: clamp(42px, 4vw, 60px);
+  width: min(840px, 54vw);
+  height: min(520px, 36vw, 83dvh);
+  max-height: 92dvh;
+  padding: 0 0 12px;
+  margin: auto 3vw auto auto;
+  overflow: visible;
+  animation: power-on 280ms 140ms both;
+}
+@keyframes power-on {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+body[data-panel="tools"] dialog::backdrop {
+  backdrop-filter: none;
+  background: linear-gradient(90deg, transparent 20%, #07183d96 88%);
+}
+body[data-panel="tools"] .panel {
+  position: relative;
+  padding: 0;
+  border: var(--rim) solid #101e34;
+  border-radius: calc(var(--rim) + 6px);
+  background: #102451;
+  box-shadow:
+    0 0 0 2px #617593,
+    0 3px 0 3px #14233b,
+    0 20px 34px #0e204944;
+  height: 100%;
+}
+/* A notched silver lip echoes the open laptop on the desk. */
+body[data-panel="tools"] .panel:after {
+  content: "";
+  position: absolute;
+  bottom: calc(-1 * var(--rim) - 12px);
+  left: -5%;
+  width: 110%;
+  height: 12px;
+  border-radius: 2px 2px 12px 12px;
+  background:
+    linear-gradient(#778aa6 0 0) center top / 18% 5px no-repeat,
+    linear-gradient(#e9f1fb 20%, #adbbd1 20% 65%, #667996 65%);
+  box-shadow: 0 3px #192e4e;
+}
+body[data-panel="tools"] .bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+}
+body[data-panel="tools"] #subtitle {
+  display: none;
+}
+body[data-panel="tools"] #close {
+  width: auto;
+  height: var(--menu);
+  border: 0;
+  gap: 8px;
+  padding: 0 clamp(10px, 1.2vw, 20px);
+  font: 400 clamp(18px, 1.6vw, 24px) / 1 var(--pixel);
+  color: var(--blue);
+}
+body[data-panel="tools"] #close:before {
+  content: "Stand up";
+}
+body[data-panel="tools"] #close:focus-visible {
+  outline-offset: -4px;
+  outline-width: 2px;
+}
+body[data-panel="tools"] #close svg {
+  width: 14px;
+}
+body[data-panel="tools"] #content {
+  container-type: inline-size;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+}
+body[data-panel="tools"] #heading {
+  display: flex;
+  align-items: center;
+  height: var(--menu);
+  padding: 0 3%;
+  font-size: clamp(24px, 4.5cqi, 35px);
+  background: var(--light);
+}
+body[data-panel="tools"] #heading:before {
+  content: "";
+  width: 0.62em;
+  height: 0.42em;
+  margin-right: 0.42em;
+  background: #6699f1;
+  border: 0.09em solid var(--ink);
+  box-shadow: 0 0.21em 0 -0.07em var(--ink);
+  transform: translateY(-0.06em);
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+  align-items: stretch;
+  height: calc(100% - var(--menu));
+  gap: 0;
+  padding: 3% 2% min(12%, 16dvh);
+  background: #132d65 center bottom / cover;
+  overflow-y: auto;
+}
+.shortcuts a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  color: white;
+  font: 400 clamp(16px, 3.25cqi, 24px) / 1 var(--pixel);
+  text-align: center;
+  text-shadow: 0 2px #071638;
+  border-radius: 6px;
+}
+.shortcuts img {
+  width: min(12cqi, 14dvh, 85px);
+  aspect-ratio: 1;
+  transition: transform 150ms ease-out;
+}
+.shortcuts a:is(:hover, :focus-visible) {
+  background: #b6e0ff2b;
+  outline: 2px solid #d4e5ff;
+  outline-offset: -2px;
+}
+.shortcuts a:is(:hover, :focus-visible) img {
+  transform: translateY(-3px);
+}
+@media (max-aspect-ratio: 1.04) {
+  body[data-panel="tools"] dialog {
+    width: min(690px, 92vw);
+    height: min(480px, 56dvh);
+    margin: auto auto max(3dvh, env(safe-area-inset-bottom));
+  }
+  body[data-panel="tools"] dialog::backdrop {
+    background: linear-gradient(transparent 20%, #081d42aa);
+  }
+}
+@media (max-aspect-ratio: 1.04) and (max-width: 550px) {
+  .shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, 1fr);
+    padding: 1% 1.5% min(8dvh, 16%);
+  }
+  .shortcuts a {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 2px;
+    padding: 1px;
+    font-size: clamp(16px, 5.3cqi, 22px);
+  }
+  .shortcuts img {
+    width: min(14cqi, 6.7dvh, 60px);
+  }
+}
+@media (max-aspect-ratio: 1.04) and (max-height: 620px) {
+  .shortcuts {
+    padding-block: 0 2%;
+  }
+}
+@media (min-aspect-ratio: 1.04) and (max-width: 900px) {
+  body[data-panel="tools"] dialog {
+    height: min(48vw, 84dvh);
+  }
+  .shortcuts {
+    padding-inline: 1%;
+    padding-block: 1% 10%;
+  }
+  .shortcuts a {
+    padding-inline: 1px;
+  }
+}

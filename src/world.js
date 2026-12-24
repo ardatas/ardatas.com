@@ -1,5 +1,7 @@
 import "./world/world.css";
+import "./world/computer.css";
 import { ardaHeight } from "./world/characters.js";
+import { seat } from "./world/desk.js";
 import { gap } from "./world/navigation.js";
 import { isFlight, stops, pages } from "./world/stops.js";
 import { createScene, createStillScene } from "./world/scene.js";
@@ -13,6 +15,18 @@ const panel = document.querySelector("dialog");
 const body = el("content");
 const pad = (n) => String(n).padStart(2, "0");
 const last = stops.length - 1;
+const shortcuts = [
+  ["GrokBot", "/world/apps/bot.webp", "https://x.ai/bot"],
+  ["Grok Build", "/world/apps/build.webp", "https://x.ai/build"],
+  ["T3", "/world/apps/t3.webp", "https://t3.tools/"],
+  ["Hark", "/world/apps/hark.webp", "https://hark.com/"],
+  ["ChatGPT Pro", "/macbook/icons/chatgpt.webp", "https://chatgpt.com/"],
+  ["Claude", "/world/apps/claude.webp", "https://claude.ai/"],
+  ["Mistral Vibe", "/world/apps/vibe.webp", "https://mistral.ai/products/vibe/"],
+  ["Google AI Pro", "/world/apps/google.svg", "https://one.google.com/about/google-ai-plans/"],
+  ["Kirocrew", "/world/apps/crew.webp", "https://kiro.dev/crew/"],
+  ["Zed", "/macbook/icons/zed.webp", "https://zed.dev/"],
+];
 let current = 0;
 let pins = [];
 let scene;
@@ -93,8 +107,9 @@ function show(id, point) {
   scene.stopWalking();
   if (!panel.open) opener = document.activeElement;
   const stop = stops[current];
-  const mode = id === "map" || id === "help" ? id : id === "files" ? "computer" : "story";
+  const mode = ["map", "help", "tools"].includes(id) ? id : id === "files" ? "computer" : "story";
   document.body.dataset.panel = mode;
+  el("close").setAttribute("aria-label", id === "tools" ? "Stand up" : "Close");
   body.replaceChildren();
   opened = id;
   const location = stop.spots.find(([target]) => target === id);
@@ -117,12 +132,28 @@ function show(id, point) {
   };
   const span = spans[id] ?? (id === "contact" && location ? 3.65 : 6.25);
   scene.focus(
-    mode === "story" || mode === "computer" ? { id, point, span, actor, center: mode === "computer" } : null,
+    mode === "help" || mode === "map" ? null : { id, point, span, actor, center: mode === "computer" },
   );
   el("subtitle").textContent = stop.title + "  /  " + stop.category;
   const heading = node(body, "h2");
   heading.id = "heading";
-  if (id === "map") {
+  if (id === "tools") {
+    heading.textContent = "My AI tools";
+    const desktop = node(body, "nav", "", "shortcuts");
+    desktop.style.backgroundImage = 'url("/world/alpine-night.svg")';
+    desktop.setAttribute("aria-label", "AI tools");
+    for (const [name, icon, href] of shortcuts) {
+      const link = node(desktop, "a");
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = "Open " + name + " in a new tab";
+      const img = node(link, "img");
+      img.src = icon;
+      img.alt = "";
+      node(link, "span", name);
+    }
+  } else if (id === "map") {
     el("subtitle").textContent = "Munich · Home base";
     heading.textContent = "World map";
     const list = node(body, "div", "", "places");
@@ -155,6 +186,10 @@ function show(id, point) {
           "Pinch or press + and − to zoom. R returns you to the center of the island.",
       ],
       ["Inspect", "Select the speech bubble, Luna or any blue marker. Press Esc to return."],
+      [
+        "Use the laptop",
+        "At My desk, walk up to the laptop and choose Sit down or press E to see my AI tools.",
+      ],
       [
         "Jump ahead",
         "Choose any island on the route at the top. Press M for the full map or use the number keys 1–8.",
@@ -259,7 +294,7 @@ function pin(id, label, x, y, z, style = "spot") {
     };
     button.onpointerenter = button.onfocus = fit;
   }
-  button.onclick = () => show(id, style === "spot" ? [x, y, z] : undefined);
+  button.onclick = () => show(button.id === "sit" ? "tools" : id, style === "spot" ? [x, y, z] : undefined);
   return { button, x, y, z };
 }
 
@@ -312,12 +347,27 @@ function place(project, traveling, h, flight, position, actors, walking) {
     pin.z = actor?.z ?? 1.65;
   }
   const speechButton = pins[0].button;
-  speechButton.hidden = !!walking;
+  // Keep the laptop's blue project marker available. The character's speech
+  // bubble becomes an action only within reach of the front of the desk.
+  const stop = stops[current];
+  const nearDesk = stop.id === "projects" && Math.hypot(pins[0].x - seat.x, pins[0].z - seat.z) < 1.53;
+  if (nearDesk !== (speechButton.id === "sit")) {
+    speechButton.id = nearDesk ? "sit" : "";
+    speechButton.textContent = nearDesk ? "Sit down" : stop.label;
+    speechButton.setAttribute("aria-label", speechButton.textContent);
+    if (nearDesk) {
+      speechButton.setAttribute("aria-keyshortcuts", "E");
+      node(speechButton, "kbd", "E");
+    } else speechButton.removeAttribute("aria-keyshortcuts");
+  }
+  speechButton.hidden = !!walking && !nearDesk;
   const speechWidth = speechButton.offsetWidth;
   const speechHeight = speechButton.offsetHeight;
-  const [bx, by] = project(pins[0].x, pins[0].y, pins[0].z);
+  const [bx, tipY] = project(pins[0].x, pins[0].y, pins[0].z);
+  // Keep the action below the minimap even at a steep zoom on short screens.
+  const by = nearDesk ? Math.max(116, tipY) : tipY;
   const occupied = Array.from(controls, (button) => button.getBoundingClientRect());
-  if (!walking)
+  if (!speechButton.hidden)
     occupied.push({
       left: bx - speechWidth / 2,
       right: bx + speechWidth / 2,
@@ -329,8 +379,8 @@ function place(project, traveling, h, flight, position, actors, walking) {
     occupied.push({ left: cx - 16, right: cx + 16, top: cy - 17, bottom: cy + 17 });
   }
   for (const { button, x, y, z } of pins) {
-    if (walking && button === speechButton) continue;
-    let [sx, sy] = project(x, y, z);
+    if (button === speechButton && speechButton.hidden) continue;
+    let [sx, sy] = button === speechButton ? [bx, by] : project(x, y, z);
     if (button.classList.contains("spot")) {
       const target =
         unit >= 16 &&
@@ -484,7 +534,8 @@ window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
   if (key.startsWith("arrow")) {
     if (!e.repeat) scene.key(key, true);
-  } else if (key === "escape" && !padControls.hidden) togglePad(false);
+  } else if (key === "e" && !e.repeat && el("sit") && !scene.traveling) show("tools");
+  else if (key === "escape" && !padControls.hidden) togglePad(false);
   else if (key === "pageup") go(current - 1);
   else if (key === "pagedown") go(current + 1);
   else if (key === "home") go(0, true);

@@ -150,6 +150,87 @@ async function checkWalking(page) {
   console.log("Arrow walking, release, dialog interruption and boardwalk crossing passed");
 }
 
+async function checkComputer(page, touch = false) {
+  const sit = page.locator("#sit");
+  const dialog = page.locator("dialog");
+  const position = () => page.locator(actor).evaluate((el) => [+el.dataset.x, +el.dataset.z]);
+  const twoFrames = () =>
+    page.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    });
+  const spawn = [-0.3, 1.65];
+  assert.deepEqual(await position(), spawn);
+  assert(await sit.isHidden(), "The chair should be out of reach at spawn");
+  await page.keyboard.press("e");
+  assert(await dialog.isHidden());
+
+  // Sample each frame so a slow browser cannot skip the chair between polls.
+  await page.keyboard.down("ArrowRight");
+  try {
+    await page.waitForFunction(
+      (actor) =>
+        Number(document.querySelector(actor).dataset.x) >= 1.4 &&
+        document.querySelector("#sit")?.checkVisibility({ visibilityProperty: true }),
+      actor,
+      { timeout: 15000 },
+    );
+  } finally {
+    await page.keyboard.up("ArrowRight");
+  }
+  const besideChair = await position();
+  if (touch) await sit.tap();
+  else await sit.click();
+  await dialog.waitFor();
+  const links = dialog.locator(".shortcuts a");
+  assert.deepEqual(await links.allTextContents(), [
+    "GrokBot",
+    "Grok Build",
+    "T3",
+    "Hark",
+    "ChatGPT Pro",
+    "Claude",
+    "Mistral Vibe",
+    "Google AI Pro",
+    "Kirocrew",
+    "Zed",
+  ]);
+  await links.evaluateAll(async (items) => {
+    await Promise.all(items.map((link) => link.querySelector("img").decode()));
+    for (const link of items) {
+      const { x, y, width, height } = link.getBoundingClientRect();
+      if (
+        link.protocol !== "https:" ||
+        link.target !== "_blank" ||
+        !link.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+      )
+        throw new Error("Unusable desktop shortcut: " + link.textContent);
+    }
+  });
+  if (await page.locator("#still").count())
+    await page.waitForFunction(() => {
+      const image = document.querySelector("#still");
+      return image.naturalWidth === 1980 && image.currentSrc.endsWith("/world/tools.webp");
+    });
+  await page.keyboard.down("ArrowLeft");
+  await twoFrames();
+  await page.keyboard.up("ArrowLeft");
+  assert(await dialog.isVisible());
+  if (touch) await page.locator("#close").tap();
+  else await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await sit.waitFor();
+  await twoFrames();
+  assert.deepEqual(await position(), besideChair, "Movement must pause while using the computer");
+  await page.keyboard.press("e");
+  await page.locator(".shortcuts").waitFor();
+  await page.getByRole("button", { name: "Stand up" }).click();
+  await sit.waitFor();
+  await page.keyboard.press("r");
+  await sit.waitFor({ state: "hidden" });
+  assert.deepEqual(await position(), spawn);
+}
+
 try {
   const page = await open();
   assert(await page.locator("#back").isHidden());
@@ -220,6 +301,7 @@ try {
   titles.forEach((title, i) => assert(labels[i]?.includes(title), "Missing destination label: " + title));
   await page.locator(".places button").nth(5).click();
   await stop(page, 5);
+  await checkComputer(page);
   const gearNames = /north\s*face|nuptse|1996|arc[’']?teryx|\batom\b|jester|apple|macbook|ipad|iphone/i;
   const checkGear = async (label, description) => {
     await button(label).click();
@@ -359,6 +441,12 @@ try {
     await render("gear");
     await button("My backpack").click();
     await render("pack");
+    await close();
+    await walk(page, "ArrowRight", "x", 1.7);
+    await page.keyboard.up("ArrowRight");
+    await page.locator("#sit").click();
+    await page.locator(".shortcuts").waitFor();
+    await render("tools");
     await page.setViewportSize({ width: 4000, height: 1320 });
     await page.goto(new URL("?panorama", url).href);
     await page.locator("#boot").waitFor({ state: "hidden" });
@@ -446,6 +534,7 @@ try {
   });
   await destinations(still).nth(5).tap();
   await stop(still, 5);
+  await checkComputer(still, true);
   for (const [label, view] of [
     ["Trail gear", "gear"],
     ["My backpack", "pack"],

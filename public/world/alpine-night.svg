@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 256" width="1792" height="1024" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#102451"/>
+      <stop offset=".46" stop-color="#193875"/>
+      <stop offset=".73" stop-color="#254fa6"/>
+      <stop offset=".82" stop-color="#526dca"/>
+      <stop offset=".88" stop-color="#9a87cb"/>
+      <stop offset=".93" stop-color="#ffad91"/>
+    </linearGradient>
+    <linearGradient id="rock" x2="0" y2="1">
+      <stop stop-color="#233871"/>
+      <stop offset=".75" stop-color="#374c8f"/>
+      <stop offset="1" stop-color="#5460a3"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#877ebd"/>
+      <stop offset=".3" stop-color="#5168b1"/>
+      <stop offset="1" stop-color="#1b397b"/>
+    </linearGradient>
+    <path id="star" d="M0-1h1v1h1v1H1v1H0V1h-1V0h1z"/>
+    <path id="pine" d="M0 0h1v3h1v2h1v1H2v2h1v1h1v2H2v1h1v2h2v2H3v1h1v1h2v2H1v3H0v-3h-5v-2h2v-1h1v-1h-2v-2h2v-2h1v-1h-2V9h1V8h1V6h-1V5h1V3h1z"/>
+    <path id="fir" d="M0 0h1v2h1v2H1v1h2v2H2v1h2v2H1v2H0v-2h-3V8h2V7h-1V5h2V4h-1V2h1z"/>
+    <g id="grove">
+      <use href="#fir" y="6"/>
+      <use href="#fir" x="4" y="3"/>
+      <use href="#fir" x="8" y="5"/>
+      <use href="#fir" x="12"/>
+      <use href="#fir" x="16" y="4"/>
+      <use href="#fir" x="20" y="2"/>
+      <path d="M0 10h21v8H0z"/>
+    </g>
+    <g id="forest">
+      <use href="#grove" y="2"/>
+      <use href="#pine" x="6"/>
+      <use href="#pine" x="19" y="6"/>
+      <use href="#grove" x="22" y="8"/>
+      <use href="#pine" x="32" y="3"/>
+      <use href="#fir" x="37" y="6"/>
+      <path d="M0 16h41v14H0z"/>
+    </g>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0h448v256H0z"/>
+  <g fill="#b9ddff">
+    <path opacity=".46" d="M15 27h1v1h-1zM41 69h1v1h-1zM75 10h1v1h-1zM102 97h1v1h-1zM119 28h1v1h-1zM147 59h1v1h-1zM169 39h1v1h-1zM200 86h1v1h-1zM236 14h1v1h-1zM260 45h1v1h-1zM305 29h1v1h-1zM317 20h1v1h-1zM347 79h1v1h-1zM393 51h1v1h-1zM424 26h1v1h-1zM435 90h1v1h-1z"/>
+    <path opacity=".57" d="M9 125h1v1H9zM50 169h1v1h-1zM73 135h1v1h-1zM119 160h1v1h-1zM155 114h1v1h-1zM178 127h1v1h-1zM197 175h1v1h-1zM232 151h1v1h-1zM261 112h1v1h-1zM305 176h1v1h-1zM350 140h1v1h-1zM365 102h1v1h-1zM401 148h1v1h-1zM430 171h1v1h-1z"/>
+    <g opacity=".79">
+      <use href="#star" x="80" y="47"/>
+      <use href="#star" x="143" y="146"/>
+      <use href="#star" x="226" y="52"/>
+      <use href="#star" x="312" y="105"/>
+      <use href="#star" x="405" y="80"/>
+    </g>
+    <path fill="#fff2cb" opacity=".8" d="M33 95h1v1h-1zM112 58h1v1h-1zM186 70h1v1h-1zM215 133h1v1h-1zM279 80h1v1h-1zM337 39h1v1h-1zM373 165h1v1h-1zM416 134h1v1h-1z"/>
+  </g>
+
+  <!-- Thin bands of last light behind the limestone towers. -->
+  <path fill="#6581d1" opacity=".5" d="M0 193h23v1h8v1H0zM34 195h10v1H34zM65 199h22v-1h12v1h9v1H65zM208 200h18v-1h7v1h15v1h-40zM333 190h15v-1h25v1h10v1h-50zM392 191h8v1h-8zM413 199h35v2h-28v-1h-7z"/>
+  <path fill="#c19cd5" opacity=".8" d="M5 210h52v1H5zM85 212h14v-1h27v2H85zM219 213h31v-1h16v1h15v1h-62zM256 207h15v-1h11v1h11v1h-37zM297 207h8v1h-8zM370 209h31v-1h15v2h-46z"/>
+  <path fill="#ffc099" d="M209 221h57v1h-57zM244 219h17v1h-17zM291 218h31v1h-31zM82 220h13v1H82z"/>
+  <path fill="#6967ac" d="M0 211h13v3h10v1h8v-2h4v-2h4v-2h5v-1h5v2h3v2h4v1h8v2h6v1h9v2h6v2h8v2h11v-2h8v-3h5v-1h10v3h6v2h16v4h48v-6h13v-2h7v1h5v2h7v3h7v1h7v2h6v-2h5v-2h6v-2h9v-1h7v-2h4v-2h4v1h4v-3h5v-2h6v2h3v2h4v2h6v1h7v-2h7v-2h3v-3h5v-1h3v2h4v2h10v2h7v2h10v2h12v-2h9v-2h7v-3h6v1h7v-3h5v-3h4v-2h6v2h2v3h5v2h11v2h30v31H0z"/>
+
+  <!-- Broken west faces and the stepped summits. -->
+  <path fill="url(#rock)" d="M0 201h10v3h8v2h6v3h5v2h9v2h6v1h5v2h6v-3h4v-2h4v-3h4v-3h5v-3h3v-2h3v-2h7v2h3v3h2v4h2v4h3v-3h2v-2h3v-2h4v2h2v4h1v4h3v3h5v-2h3v-4h3v-3h3v-2h2v-3h3v-2h2v-4h3v-1h5v3h2v4h2v5h2v2h2v-6h2v-9h2v-2h3v-3h3v-2h7v1h5v-2h5v2h2v4h2v8h2v5h2v-2h2v-7h2v-2h3v-2h5v2h2v-1h4v2h1v5h2v9h3v-4h2v-3h2v-2h4v2h2v5h2v4h2v2h3v2h2v2h5v2h5v3h5v2h7v3h9v2h8v15H0z"/>
+  <path fill="#586abb" d="M0 201h10v3h6v2H9v2H6v3H3v3H0zM54 217h2v-4h3v-2h4v-3h4v-3h5v-3h3v-2h3v-2h7v2h-2v3h-3v2h-1v6h-3v5h-3v-7h-2v4h-3v2h-6v2zM95 211h2v-5h3v-2h4v3h-2v4h-2v3h-2v-3z"/>
+  <path fill="#867fc6" d="M67 208v-3h5v-3h3v-2h3v-2h7v2h-5v1h-2v3h-3v2h-3v2zM94 212h2v-4h2v-2h2v-2h4v1h-2v2h-2v3h-2v2z"/>
+  <path fill="#283d7d" d="M254 236v-5h9v-2h6v-3h6v-3h6v-2h3v-2h4v-2h6v-2h5v-3h4v-2h3v-3h2v-1h3v-3h4v-3h3v-3h4v-2h3v-2h6v1h2v5h2v2h3v3h1v5h3v-2h2v-2h3v-4h2v-2h6v2h2v-1h3v2h4v4h2v4h2v3h3v2h4v2h5v3h5v2h6v-1h3v-4h4v-1h4v-3h3v-4h5v-3h4v-2h5v-3h5v-2h9v2h5v2h3v2h8v39H254z"/>
+  <path fill="#586bbb" d="M288 219v-2h6v-2h5v-3h4v-2h3v-3h2v-1h3v-3h4v-3h3v-3h4v-2h3v-2h6v2h-3v3h-2v6h-2v3h-1v7h-2v-9h-3v5h-1v3h-3v3h-2v-6h-2v3h-4v1h-3v2h-4v2h-4v1zM342 209h2v-4h3v-4h2v-2h6v2h-2v3h-1v3h-2v6h-2v-4h-1v2h-5zM392 223v-3h6v-3h4v-1h4v-3h3v-4h5v-3h4v-2h5v-3h5v-2h9v2h-5v2h-3v2h-4v4h-2v3h-2v4h-2v-6h-3v3h-3v2h-2v3h-4v2h-6v3z"/>
+  <path fill="#bd9ccc" d="M303 212v-2h3v-3h2v-1h3v-3h4v-3h3v-3h4v-2h3v-2h6v2h-5v2h-2v2h-2v3h-2v-2h-2v3h-2v1h-2v2h-2v2h-3v2h-3v2zM347 205v-4h2v-2h6v2h-4v2h-2v2zM409 211v-2h5v-3h4v-2h5v-3h5v-2h9v2h-8v2h-4v2h-4v2h-4v2h-2v2z"/>
+  <path fill="#1e326d" d="M129 215h5v-6h2v-9h3v8h2v8h2v3h-5v3h-9zM159 217h5v-7h4v-13h2v-6h4v5h2v10h2v6h3v3h4v5h8v6h-34zM194 198h4v9h2v6h3v5h5v7h-12v-9h-2z"/>
+  <path fill="#5368b2" d="M115 218v-3h3v-4h3v-3h3v-2h2v-3h3v-2h2v-4h3v-1h5v3h-3v4h-1v6h-2v-4h-1v9h-3v4h-3v-5h-1v3h-4v2zM143 218h2v-8h2v-6h2v-9h2v-2h3v-3h3v-2h7v1h5v-2h5v2h-2v3h-4v4h-2v9h-1v6h-2v-3h-1v-8h-2v13h-2v3h-1v-7h-1v-6h-2v6h-2v5h-2v4zM178 221h2v-9h2v-8h2v-7h2v-2h3v-2h5v2h2v-1h4v2h-3v2h-4v4h-2v10h-2v-4h-1v7h-2v-2h-2v5h-3v3zM202 218v-7h4v-5h2v-3h2v-2h4v2h-2v4h-2v7h-3v4z"/>
+  <path fill="#8a84cb" d="M121 211v-3h3v-2h2v-3h3v-2h2v-4h3v-1h5v2h-5v3h-1v2h-3v4h-3v2h-2v2zM146 210v-3h1v-3h2v-9h2v-2h3v-3h3v-2h7v1h5v-2h5v2h-3v2h-6v2h-2v6h-1v-3h-2v-3h-2v5h-2v-2h-2v5h-2v-2h-1v6h-2v4zM182 207v-3h2v-7h2v-2h3v-2h5v2h2v-1h4v1h-2v2h-6v3h-2v4h-1v-5h-2v4h-1v4zM206 209v-3h2v-3h2v-2h4v2h-4v3h-2v3z"/>
+  <path fill="#f3b3bb" d="M131 201v-4h3v-1h5v1h-4v1h-2v3zM149 199v-4h2v-2h3v-3h3v-2h7v1h5v-2h5v2h-4v1h-5v1h-3v-1h-5v2h-2v2h-2v1h-2v4zM184 201v-4h2v-2h3v-2h5v1h-4v2h-2v2h-2v3zM196 194h4v1h-4zM325 193h6v1h-6zM321 197h3v1h-3z"/>
+  <path fill="#ffdfb4" d="M157 188h6v1h-6zM169 187h5v1h-5zM189 193h4v1h-4z"/>
+  <path fill="#7180bf" d="M136 203h1v4h-1zM149 211h1v3h-1zM154 204h1v2h-1zM158 200h1v6h-1zM167 200h1v5h-1zM173 195h1v2h-1zM185 209h1v2h-1zM194 204h1v3h-1zM218 217h2v1h-2zM243 227h7v1h-7zM329 201h1v3h-1zM313 209h2v1h-2zM335 204h1v3h-1z"/>
+
+  <!-- The far shore. -->
+  <path fill="#344c8b" d="M0 217h35v3h9v-1h11v3h15v-1h14v-2h14v2h14v2h19v-1h8v-2h7v-2h7v-1h7v2h8v2h6v2h13v2h13v2h10v2h11v2h12v2h12v-1h10v-2h10v-2h10v-2h15v-2h8v-2h10v2h10v3h17v-2h12v-2h16v-2h12v-3h16v2h11v2h46v25H0z"/>
+  <path fill="#20386e" d="M0 209h10v2h11v3h5v3h10v2h14v4h12v2h15v2h17v2h32v-2h11v1h11v1h7v1h11v2h8v1h12v1h12v1h14v2h33v-1h12v-2h8v-1h11v-2h14v-2h16v-2h8v-3h16v-2h32v1h21v-3h15v-2h54v32H0z"/>
+  <g fill="#20386e">
+    <use href="#grove" x="77" y="221"/>
+    <use href="#grove" x="98" y="219"/>
+    <use href="#grove" x="116" y="220"/>
+    <use href="#grove" x="135" y="222"/>
+    <use href="#grove" x="155" y="225"/>
+    <use href="#grove" x="282" y="223"/>
+    <use href="#grove" x="302" y="220"/>
+    <use href="#grove" x="323" y="216"/>
+  </g>
+  <path fill="#ffab70" d="M194 234h2v1h-2zM198 234h1v1h-1zM219 235h2v1h-2zM224 235h1v1h-1zM246 234h2v1h-2zM250 234h1v1h-1z"/>
+  <path fill="url(#water)" d="M0 237h448v19H0z"/>
+  <path fill="#d197bd" d="M175 238h39v1h-39zM218 238h31v1h-31zM210 240h18v1h-18zM238 240h15v1h-15zM217 242h14v1h-14z"/>
+  <path fill="#f8b28d" d="M217 238h7v1h-7zM215 240h4v1h-4zM223 240h3v1h-3zM249 238h5v1h-5z"/>
+  <path fill="#273f83" d="M102 240h64v1h-64zM143 243h47v1h-47zM169 246h42v1h-42zM209 249h12v1h-12zM183 251h19v1h-19zM248 242h26v1h-26zM255 248h56v1h-56zM271 249h29v1h-29zM234 251h19v1h-19z"/>
+  <path fill="#778cce" d="M183 244h24v1h-24zM230 245h22v1h-22zM217 247h13v1h-13zM189 249h13v1h-13zM238 249h6v1h-6zM226 252h10v1h-10zM208 254h8v1h-8z"/>
+
+  <!-- A mountain hut and its reflection in the tarn. -->
+  <g fill="#132855">
+    <use href="#forest" x="10" y="199"/>
+    <use href="#forest" x="49" y="207"/>
+    <use href="#forest" x="83" y="215"/>
+    <use href="#grove" x="121" y="226"/>
+    <use href="#grove" x="140" y="228"/>
+    <path d="M0 208h14v8h29v7h28v6h20v6h37v2h25v2h20v1h12v1h-16v1H0z"/>
+    <use href="#forest" transform="translate(350 214) scale(-1 1)"/>
+    <use href="#forest" transform="translate(390 206) scale(-1 1)"/>
+    <use href="#forest" transform="translate(430 201) scale(-1 1)"/>
+    <use href="#fir" x="261" y="231"/>
+    <use href="#pine" x="304" y="219"/>
+    <use href="#pine" x="317" y="222"/>
+    <use href="#fir" x="311" y="231"/>
+    <path d="M253 242h9v-2h28v-1h28v-3h30v-6h21v-9h21v-4h58v31H314v-2h-23v-1h-24v-1h-14z"/>
+  </g>
+  <path fill="#1a2147" d="M268 233h27v9h-27z"/>
+  <path fill="#713e4b" d="M269 234h2v-2h2v-2h2v-2h2v2h2v2h2v2h2v7h-14z"/>
+  <path fill="#0b1c3e" d="M266 233h2v-2h2v-2h2v-2h2v-2h13v-3h3v5h2v2h2v2h2v2h1v2h-15v-2h-2v-2h-2v-2h-3v2h-2v2h-2v2h-5z"/>
+  <path fill="#5364a8" d="M274 225h13v1h-13zM290 226h2v1h-2zM277 227h15v2h-13v-1h-2zM282 230h12v1h-12zM285 232h11v1h-11z"/>
+  <path fill="#d27545" d="M266 233h2v-2h2v-2h2v-2h2v-2h2v2h-2v2h-2v2h-2v2h-2v1h-2zM275 231h3v3h-3zM270 236h5v4h-5zM277 235h4v6h-4zM284 236h4v4h-4zM290 236h4v4h-4z"/>
+  <path fill="#ffe59a" d="M275 231h2v2h-2zM271 236h3v3h-3zM278 236h2v4h-2zM285 236h2v3h-2zM291 236h2v3h-2z"/>
+  <path fill="#bea2cc" opacity=".65" d="M287 218h2v2h-2zM284 216h4v1h-4zM279 214h5v1h-5z"/>
+  <path fill="#ea9270" d="M272 245h9v1h-9zM285 245h6v1h-6zM276 247h4v1h-4zM285 249h3v1h-3zM272 251h8v1h-8z"/>
+  <path fill="#ffd891" d="M275 245h4v1h-4zM283 247h5v1h-5zM278 249h2v1h-2z"/>
+
+  <!-- Near shore. -->
+  <g fill="#0b1e44">
+    <use href="#forest" x="7" y="210"/>
+    <use href="#forest" x="45" y="217"/>
+    <use href="#forest" x="85" y="226"/>
+    <use href="#pine" x="125" y="231"/>
+    <use href="#grove" x="131" y="237"/>
+    <use href="#pine" transform="translate(22 193) scale(2)"/>
+    <use href="#pine" transform="translate(69 210) scale(2)"/>
+    <use href="#pine" transform="translate(414 199) scale(2)"/>
+    <use href="#pine" transform="translate(435 189) scale(2)"/>
+    <use href="#grove" x="426" y="214"/>
+    <use href="#forest" transform="translate(411 212) scale(-1 1)"/>
+    <use href="#forest" transform="translate(373 219) scale(-1 1)"/>
+    <use href="#grove" x="311" y="233"/>
+    <path d="M0 222h32v6h31v7h31v4h24v5h18v2h17v2h15v2h8v2h10v2h16v2H0zM281 256v-2h11v-2h9v-2h10v-2h16v-3h18v-6h25v-5h25v-7h53v29z"/>
+  </g>
+</svg>

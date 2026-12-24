@@ -153,11 +153,15 @@ function arm(torso, s) {
   blocks(forearm, [
     [shell, 0, -2.31, 0, 3.92, 5.1, 5.2],
     [ink, 0, -4.99, 0, 4.06, 1.58, 5.3],
-    [skin, 0, -6.89, 0, 3.16, 2.88, 4.1],
-    [highlight, -s * 1.45, -6.49, 1.55, 1.5, 1.87, 1.74],
   ]);
   batch(forearm);
-  return { shoulder, forearm, s };
+  const hand = group(forearm, 0, -5.45, 0);
+  blocks(hand, [
+    [skin, 0, -1.44, 0, 3.16, 2.88, 4.1],
+    [highlight, -s * 1.45, -1.04, 1.55, 1.5, 1.87, 1.74],
+  ]);
+  batch(hand);
+  return { shoulder, forearm, hand, s };
 }
 
 function leg(model, s) {
@@ -197,8 +201,8 @@ function leg(model, s) {
 }
 
 // Solve a two-link leg to keep the sole flat on the ground through stance.
-function step({ hip, knee, foot, s }, stride, walk, height) {
-  const reach = 4.12 * Math.sin(stride) * s * walk;
+function step({ hip, knee, foot, s }, stride, walk, height, seated) {
+  const reach = 4.12 * Math.sin(stride) * s * walk + seated * (7.6 + 0.45 * s);
   const lift = 2.4 * Math.max(0, Math.cos(stride) * s) * walk;
   const drop = height - ankleHeight - lift;
   const bend = Math.acos(Math.min(1, Math.hypot(reach, drop) / (2 * legSegment)));
@@ -217,20 +221,41 @@ export function makeArda() {
   const { head, eyes } = face(torso);
   const legs = sides.map((s) => leg(model, s));
   const arms = sides.map((s) => arm(coat, s));
-  function update(time, stride = 0, walk = 0, excitement = 0) {
+  function update(time, stride = 0, walk = 0, excitement = 0, seated = 0) {
+    walk *= 1 - seated;
+    excitement *= 1 - seated;
     const swing = walk * Math.sin(stride);
-    const height = hipHeight - walk * (0.18 + 0.48 * Math.sin(stride) ** 2);
-    for (const limb of legs) step(limb, stride, walk, height);
-    torso.position.y = height + (1 - walk) * 0.14 * Math.sin(time * 2.6);
+    // Ease back as the chair rolls in, lifting both hands over the edge.
+    const reach = THREE.MathUtils.smoothstep(seated, 0, 0.8);
+    const bend = Math.sin(Math.PI * reach);
+    const height =
+      THREE.MathUtils.lerp(hipHeight, 15.25, seated) - walk * (0.18 + 0.48 * Math.sin(stride) ** 2);
+    for (const limb of legs) step(limb, stride, walk, height, seated);
+    model.position.z = 0.03 * seated - 0.18 * bend;
+    torso.position.y = height + (1 - walk) * (1 - seated) * 0.14 * Math.sin(time * 2.6);
     torso.rotation.y = swing * 0.105;
-    torso.rotation.x = walk * 0.064;
+    torso.rotation.x = walk * 0.064 + seated * 0.29;
     head.rotation.x = -0.12 - excitement * 0.12 + 0.023 * Math.sin(time * 2);
-    head.rotation.y = 0.12 * Math.sin(time * 1.2) - swing * 0.14;
+    head.rotation.y = (0.12 - 0.08 * seated) * Math.sin(time * 1.2) - swing * 0.14;
     eyes.scale.y = Math.cos(time * 1.85) > 0.994 ? 0.1 : 1;
-    for (const { shoulder, forearm, s } of arms) {
+    for (const { shoulder, forearm, hand, s } of arms) {
       const wave = s === 1 ? excitement : 0;
-      shoulder.rotation.set(swing * 0.54 * s - wave * 0.32, 0, s * 0.107 + wave * 1.66, "ZXY");
-      forearm.rotation.set(-0.17 - walk * 0.25, 0, wave * (1.02 + 0.49 * Math.sin(time * 11)), "ZXY");
+      const tap = 0.66 * Math.sin(time * 14 + s * 1.5) + 0.34 * Math.sin(time * 9 + s);
+      shoulder.scale.y = 1 + 0.2 * seated;
+      forearm.scale.y = 1 + 0.12 * seated;
+      shoulder.rotation.set(
+        swing * 0.54 * s - wave * 0.32 - 1.96 * reach + 0.62 * bend,
+        0,
+        s * 0.107 + wave * 1.66,
+        "ZXY",
+      );
+      forearm.rotation.set(
+        -0.17 - walk * 0.25 - 1.97 * bend + 0.018 * tap * seated,
+        0,
+        wave * (1.02 + 0.49 * Math.sin(time * 11)) - s * 0.16 * reach,
+        "ZXY",
+      );
+      hand.rotation.x = (0.56 + 0.12 * tap) * seated;
     }
   }
   update(1);

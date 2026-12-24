@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { box, group, batch } from "./kit.js";
 import { makeArda, makeLuna } from "./characters.js";
+import { seat } from "./desk.js";
 import { makePlane } from "./plane.js";
 import { crossing } from "./crossings.js";
 import { isFlight, stops } from "./stops.js";
@@ -19,6 +20,8 @@ const clamp = THREE.MathUtils.clamp;
 const mix = THREE.MathUtils.lerp;
 const angle = 0.49;
 const pitch = 0.49;
+const deskYaw = 1.35;
+const deskPitch = 0.34;
 
 // Keep the full island between the top bar and the travel controls.
 function framing(width, height, focus, zoom, index, walk = 0, actors) {
@@ -41,6 +44,21 @@ function framing(width, height, focus, zoom, index, walk = 0, actors) {
   const followZ = actors ? (actors.arda.z - 1.65) * 0.74 + Math.max(0, zoom - 1) * 0.7 : 0;
   if (isolated) return { x: 0, y: 1.36, z: 0, h: tileHeight, offset: 0, lift: 0.014 };
   if (panorama) return { x: 0, y: 1.36, z: 0, h: (atlasWidth * height) / width, offset: 0, lift: 0 };
+  // Frame the chair beside the laptop screen, or above it on a phone.
+  if (focus?.id === "tools") {
+    const panelWidth = Math.min(840, width * 0.54) + width * 0.03;
+    const panelHeight = Math.min(480, height * 0.56) + height * 0.03;
+    return {
+      x: 1.68,
+      y: 1.04,
+      z: 0.1,
+      h: compact
+        ? Math.max((3.35 * height) / (height - panelHeight), (4.2 * height) / width)
+        : Math.max(4.35, (3.9 * height) / (width - panelWidth)),
+      offset: compact ? 0 : -panelWidth / (2 * width),
+      lift: compact ? panelHeight / (2 * height) : 0,
+    };
+  }
   return {
     x: focus?.point[0] ?? followX,
     y: focus?.point[1] ?? 1.36 - walk * 0.7,
@@ -77,24 +95,25 @@ export function createStillScene(canvas, onPlace, walkedTo) {
   function draw() {
     if (index === undefined) return;
     // The close-ups include finer stitching and the reverse view of the pack.
-    const tile = focus?.id === "gear" || focus?.id === "pack" ? focus.id : stops[index].id;
+    const seated = focus?.id === "tools";
+    const closeup = seated || focus?.id === "gear" || focus?.id === "pack";
+    const tile = closeup ? focus.id : stops[index].id;
     const src = "/world/" + tile + ".webp";
     if (image.getAttribute("src") !== src) image.src = src;
     const width = innerWidth,
       height = innerHeight;
     const actors = walker.actors;
-    const closeup = tile === "gear" || tile === "pack";
     const view = framing(width, height, focus, zoom, index, 0, actors);
     const unit = height / view.h;
+    const yaw = seated ? deskYaw : angle;
+    const tilt = seated ? deskPitch : pitch;
     const project = (x, y, z) => {
       const dx = x - view.x,
         dz = z - view.z;
       return [
-        (0.5 + view.offset) * width + unit * (Math.cos(angle) * dx - Math.sin(angle) * dz),
+        (0.5 + view.offset) * width + unit * (Math.cos(yaw) * dx - Math.sin(yaw) * dz),
         (0.5 - view.lift) * height +
-          unit *
-            (Math.sin(pitch) * (Math.sin(angle) * dx + Math.cos(angle) * dz) -
-              Math.cos(pitch) * (y - view.y)),
+          unit * (Math.sin(tilt) * (Math.sin(yaw) * dx + Math.cos(yaw) * dz) - Math.cos(tilt) * (y - view.y)),
       ];
     };
     const [cx, cy] = project(0, 1.36, 0);
@@ -104,6 +123,7 @@ export function createStillScene(canvas, onPlace, walkedTo) {
       if (step && Math.abs(y - ty) < unit * 3.6 && stops[index + step]) return index + step;
     };
     const [ax, ay] = project((midpoint - index) * gap, 1.36, 0);
+    atlas.hidden = seated;
     atlas.style.width = unit * atlasWidth + "px";
     atlas.style.left = ax + "px";
     atlas.style.top = ay + "px";
@@ -331,7 +351,7 @@ export function createScene(canvas, onPlace, walkedTo) {
     idleFrame = false,
     previousX = 0;
   let zoomedOut = false;
-  const view = { x: 0, y: 1.28, z: 0, h: 12, yaw: angle, pitch, offset: 0, lift: 0, turn: 0 };
+  const view = { x: 0, y: 1.28, z: 0, h: 12, yaw: angle, pitch, offset: 0, lift: 0, turn: 0, seated: 0 };
   let snap = true,
     placeMarkers = true;
 
@@ -467,11 +487,13 @@ export function createScene(canvas, onPlace, walkedTo) {
     previousX = x;
     if (!actors) stride += travelX * 3.65;
     const zoomFactor = zoomedOut ? 0.75 : zoom;
+    const atLaptop = focus?.id === "tools";
     const next = {
       ...framing(width, height, focus, zoomFactor, goal, walk, actors),
-      yaw: focus ? angle : azimuth,
-      pitch: focus ? pitch : elevation,
+      yaw: atLaptop ? deskYaw : focus ? angle : azimuth,
+      pitch: atLaptop ? deskPitch : focus ? pitch : elevation,
       turn: focus?.actor === "pack" ? Math.PI : 0,
+      seated: atLaptop ? 1 : 0,
     };
     const smoothing = snap || motion.matches ? 1 : 1 - Math.exp(-dt / 136);
     let moving = false;
@@ -479,6 +501,7 @@ export function createScene(canvas, onPlace, walkedTo) {
       view[key] = mix(view[key], next[key], smoothing);
       moving ||= Math.abs(view[key] - next[key]) > 0.001;
     }
+    const seated = THREE.MathUtils.smoothstep(view.seated, 0.04, 0.96);
     // Idle animation changes the models, but the marker coordinates are
     // fixed until the camera or destination changes.
     const updateMarkers = snap || moving || placeMarkers || motion.matches;
@@ -504,11 +527,15 @@ export function createScene(canvas, onPlace, walkedTo) {
     frustum.setFromProjectionMatrix(
       projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
+    // The side view looks through the studio and its bridge lamps.
+    // Keep them out of the foreground while the camera is at the desk.
+    const closeup = seated > 0.5;
+    for (const path of crossings.keys()) path.visible = !closeup;
     for (const [i, plot] of bounds.entries()) {
-      if (isolated ? i === goal : frustum.intersectsBox(plot)) {
+      if (isolated || closeup ? i === goal : frustum.intersectsBox(plot)) {
         const { root, model } = island(i);
         root.visible = true;
-        model.update(time);
+        model.update(time, seated);
       } else if (islands.has(i)) {
         islands.get(i).root.visible = false;
       }
@@ -519,23 +546,39 @@ export function createScene(canvas, onPlace, walkedTo) {
     const person = actors?.arda;
     const cat = actors?.luna;
     const pose = focus?.actor ? null : (actors ?? departure);
-    arda.root.position.set(x + (person?.x ?? -0.3), 0.026, person?.z ?? departure?.arda.z ?? 1.65);
-    arda.root.rotation.y = pose?.arda.yaw ?? mix(view.yaw - 0.27 + view.turn, direction * 1.51, walk);
+    // Keep the walker's actual position intact so standing up reverses the move.
+    const approach = THREE.MathUtils.smoothstep(view.seated, 0, 0.78);
+    arda.root.position.set(
+      x + mix(person?.x ?? -0.3, seat.x, approach),
+      0.026,
+      mix(person?.z ?? departure?.arda.z ?? 1.65, seat.z, approach),
+    );
+    const facing = pose?.arda.yaw ?? mix(view.yaw - 0.27 + view.turn, direction * 1.51, walk);
+    const turn = seat.yaw - facing;
+    arda.root.rotation.y = facing + approach * Math.atan2(Math.sin(turn), Math.cos(turn));
     const catX = departure ? departure.luna.x - departure.arda.x - 0.3 : 0.92;
     const follow = cat && !walker.active ? smoothing : 1;
     luna.root.position.lerp(
-      v.set(x + (cat?.x ?? catX), 0.027, cat?.z ?? departure?.luna.z ?? 1.65 + 0.08 * walk),
+      v.set(
+        x + mix(cat?.x ?? catX, 2.84, approach),
+        0.027,
+        mix(cat?.z ?? departure?.luna.z ?? 1.65 + 0.08 * walk, 1.53, approach),
+      ),
       follow,
     );
-    luna.root.rotation.y = pose?.luna.yaw ?? mix(view.yaw - 0.23, direction * 1.51, walk);
+    luna.root.rotation.y = mix(
+      pose?.luna.yaw ?? mix(view.yaw - 0.23, direction * 1.51, walk),
+      deskYaw - 0.18,
+      approach,
+    );
     if (walking && !motion.matches) walk = 1;
-    arda.update(time, stride, walk, react === "arda" ? 1 : 0);
+    arda.update(time, stride, walk, react === "arda" ? 1 : 0, seated);
     luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0);
     renderer.render(world, camera);
     if (updateMarkers)
       onPlace(project, !!journey, h, flying ? { progress, lift } : null, position, actors, walker.active);
     if (walker.active) draw();
-    else if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react)))) {
+    else if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react || atLaptop)))) {
       if (journey || moving) draw();
       else idleFrame = setTimeout(draw, 32);
     }
