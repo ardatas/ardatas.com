@@ -1,5 +1,8 @@
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from "three";
 import { box, group, batch, sign } from "./kit.js";
+import { deskChair } from "./desk.js";
+
+export const labSeat = { x: -3.08, z: -0.19, yaw: Math.PI };
 
 const ink = "#162842",
   rubber = "#222638",
@@ -129,7 +132,7 @@ function robot(parent) {
 }
 
 function consoleBench(g) {
-  const bench = group(g, -3.08, 0, -1.27);
+  const bench = group(g, labSeat.x, 0, -1.27);
   for (const x of [-1.12, 1.12]) {
     box(bench, cobalt, x, 0.46, 0, 0.79, 0.92, 1.23);
     for (let i = 0; i < 3; i++) {
@@ -161,7 +164,16 @@ function consoleBench(g) {
     const h = 0.46 + 0.25 * Math.sin(i * 1.4);
     box(bench, [sky, honey, coral][i % 3], 0.64 + 0.115 * i, 1.57 + h / 2, -0.27, 0.083, h, 0.04);
   }
-  keys(bench, -0.16, 1.055, 0.27);
+  // Status LEDs, time axis and a raised keyboard within reach of both hands.
+  box(bench, cobalt, 0, 2.4, -0.29, 2.77, 0.13, 0.021);
+  for (let i = 0; i < 3; i++)
+    box(bench, [coral, honey, mint][i], -1.28 + i * 0.095, 2.4, -0.27, 0.054, 0.054, 0.019);
+  for (let i = 0; i < 16; i++)
+    box(bench, steel, -1.26 + 0.11 * i, 1.52, -0.28, 0.018, i % 5 ? 0.035 : 0.075, 0.02);
+  const keyboard = group(bench, 0, 1.155, 0.16);
+  keyboard.rotation.x = 0.17;
+  box(bench, steel, 0.17, 1.103, 0.16, 1.69, 0.096, 0.44);
+  keys(keyboard, 0, 0, 0);
   box(bench, cobalt, -1.21, 1.17, 0.24, 0.4, 0.23, 0.42);
   box(bench, coral, -1.21, 1.36, 0.24, 0.25, 0.15, 0.25);
 }
@@ -237,7 +249,14 @@ export function lab(parent) {
   box(g, steel, -1.92, 0.07, -2.05, 0.25, 0.14, 0.78);
   for (let i = 0; i < 8; i++) box(g, ink, -1.95 + i * 0.115, 0.142, -2.44, 0.04, 0.016, 0.2);
   batch(g);
-  const update = robot(parent);
+  const scan = robot(parent);
+  const rollChair = deskChair(parent, labSeat);
+  const cursor = box(parent, porcelain, 0, 1.93, -1.49, 0.018, 0.84, 0.014);
+  function update(time, seated = 0) {
+    scan(time);
+    rollChair(seated);
+    cursor.position.x = labSeat.x - 0.44 + 0.82 * Math.sin(time * 1.55);
+  }
   update(0);
   return { update };
 }
@@ -357,15 +376,138 @@ function workstation(g) {
   for (const x of [-0.31, 0.31]) box(chair, blue, x, 1.36, 0.49, 0.05, 0.45, 0.05);
 }
 
+function television(parent) {
+  const stand = group(parent, -3.76, 0, -0.08);
+  stand.rotation.y = 2.42;
+  for (const x of [-0.77, 0.77]) {
+    for (const z of [-0.2, 0.2]) box(stand, oak, x, 0.12, z, 0.11, 0.24, 0.11);
+    box(stand, timber, x, 0.4, 0, 0.36, 0.4, 0.56);
+    box(stand, honey, x, 0.455, 0.29, 0.13, 0.044, 0.042);
+  }
+  box(stand, oak, 0, 0.225, 0, 1.91, 0.085, 0.58);
+  box(stand, "#643951", 0, 0.425, -0.23, 1.19, 0.36, 0.05);
+  box(stand, "#ffd08b", 0, 0.63, 0, 1.99, 0.115, 0.68);
+  for (let i = 0; i < 6; i++)
+    box(stand, [sky, ink, coral][i % 3], 0.07 + 0.09 * i, 0.425, 0.07, 0.078, 0.31, 0.35);
+  box(stand, ink, -0.29, 0.36, 0.06, 0.49, 0.17, 0.41);
+  box(stand, mint, -0.42, 0.36, 0.274, 0.105, 0.04, 0.025);
+  box(stand, rubber, -0.37, 0.715, 0, 1.14, 0.054, 0.35);
+  batch(stand);
+
+  const tv = group(stand, 0, 1.43, 0);
+  box(tv, ink, 0, -0.618, 0, 0.18, 0.18, 0.14);
+  box(tv, rubber, 0, 0, 0, 2.03, 1.2, 0.2);
+  box(tv, ink, 0, 0.024, 0.1, 1.93, 1.104, 0.048);
+  box(tv, mint, 0.87, -0.562, 0.11, 0.073, 0.023, 0.026);
+  box(tv, steel, 0, -0.562, 0.11, 0.21, 0.023, 0.026);
+  batch(tv);
+
+  // Two independent pixel layers let the gondola ride above the sunset.
+  const sunset = group(tv, 0, 0.024, 0.13);
+  mosaic(
+    sunset,
+    0,
+    0,
+    0,
+    0.058,
+    0.012,
+    [
+      "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+      "vvvvvvvvvvvvvvvvvvvsssvvvvvvvvvv",
+      "pppppwwwwpppppppppsssssppppppppp",
+      "pppwwwwwwwwppppppssssssspppppppp",
+      "ooooooooooooooooosssssssoooooooo",
+      "oooooooooooooooooosssssooooooooo",
+      "gggggggggggggggggggsssgggggwwggg",
+      "ggggggggggwgggggggggggggggwwwwgg",
+      "gggggggggwwwggggwggggggggwwwwmwg",
+      "wgggggggwwwmwggwwwggggggwmwmmmmw",
+      "mwgggggwmwmmmwwmmwwggggwmmmmmmmm",
+      "mmwgggwmmmmmmmmmmmmwggwmmmmmmmbb",
+      "mmmmgwmmmmmmmmmmmmmmbbmmmmmmbbbb",
+      "bmmmbbmmmmmmmbbmmmbbbbbbbmbbbbnn",
+      "bbbmbbbbbmmmbbbbbbbbbbbbbbbbnnnn",
+      "nbbbbbbbbbbbbbbbbbbbbbbbnnnnnnnn",
+      "nnnnbbbbbbbbbnnnnnnnnnnnnnnnnnnn",
+      "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    ],
+    {
+      v: "#9964cb",
+      p: "#f5899e",
+      o: "#ff9761",
+      g: "#ffd27a",
+      s: "#fff8b6",
+      w: ivory,
+      m: "#917bbe",
+      b: "#494f95",
+      n: ink,
+    },
+  );
+  box(sunset, ink, 0, 0.298, 0.012, 1.89, 0.02, 0.008).rotation.z = 0.17;
+  const cabin = group(tv, 0, 0, 0.161);
+  box(cabin, rubber, 0, -0.056, 0, 0.025, 0.112, 0.012);
+  mosaic(
+    cabin,
+    0,
+    -0.208,
+    0,
+    0.038,
+    0.016,
+    ["..kkk..", "rrrrrrr", "rwwkwwr", "rbbkbbr", "rrrrrrr", ".rrrrr.", "..kkk.."],
+    { k: ink, r: "#ec3837", w: ivory, b: sky },
+  );
+  const light = new MeshBasicMaterial();
+  for (const layer of [sunset, cabin]) {
+    batch(layer);
+    const panel = layer.children[0];
+    panel.material = light;
+    panel.castShadow = false;
+  }
+  return (time, seated) => {
+    // Slide and swivel the display from the aisle towards the couch.
+    tv.position.x = -0.74 * seated;
+    tv.rotation.y = -0.98 * (1 - seated);
+    const x = 0.778 * Math.sin(time * 0.45);
+    cabin.position.set(x, 0.322 + x * Math.tan(0.17), 0.161);
+    cabin.rotation.z = 0.037 * Math.sin(time * 2.3);
+  };
+}
+
 export function office(parent) {
-  const g = group(parent);
+  // Cut away the reverse side of the room as the camera passes the desk.
+  const reverse = group(parent);
+  const g = group(reverse);
+  const lounge = group(parent);
   box(g, cobalt, 0, 2.08, -3.66, 10, 4.16, 0.26);
-  box(g, ivory, -4.87, 2, -1.5, 0.26, 4, 4.12);
-  box(g, timber, -4.84, 4.06, -1.5, 0.32, 0.16, 4.14);
+  box(lounge, ivory, -4.87, 2, -1.5, 0.26, 4, 4.12);
+  box(lounge, timber, -4.84, 4.06, -1.5, 0.32, 0.16, 4.14);
   box(g, timber, 0, 4.2, -3.63, 10, 0.12, 0.34);
 
+  // The return wall comes into view behind the screen in the reverse shot.
+  const alcove = group(parent);
+  box(alcove, ivory, -4.87, 2, 2.06, 0.26, 4, 3);
+  box(alcove, timber, -4.84, 4.06, 2.07, 0.32, 0.16, 3);
+  box(alcove, oak, -4.51, 2.01, 1.12, 0.49, 0.1, 2.35);
+  for (const z of [0.23, 2]) box(alcove, timber, -4.62, 1.855, z, 0.25, 0.21, 0.12);
+  for (let i = 0; i < 6; i++) {
+    const h = 0.39 + 0.06 * ((i * 3) % 4);
+    box(
+      alcove,
+      [blue, honey, coral, cobalt, mint, ink][i],
+      -4.5,
+      2.06 + h / 2,
+      0.13 + i * 0.136,
+      0.28,
+      h,
+      0.13,
+    );
+    box(alcove, ivory, -4.35, 2.15, 0.13 + i * 0.136, 0.02, 0.035, 0.094);
+  }
+  pot(alcove, -4.51, 2.06, 1.69, 0.67);
+  batch(alcove);
+
   // A framed print of a mountain trail over the reading corner.
-  const print = group(g, -4.68, 2.66, -0.83);
+  const print = group(lounge, -4.68, 2.77, -1.65);
   print.rotation.y = Math.PI / 2;
   box(print, oak, 0, 0, 0, 2.04, 1.57, 0.13);
   box(print, porcelain, 0, 0, 0.08, 1.92, 1.46, 0.06);
@@ -407,7 +549,7 @@ export function office(parent) {
 
   // The workshop's nameplate hangs above a narrow bookcase.
   box(g, ink, -0.46, 3.13, -2.89, 3.01, 0.87, 0.21);
-  sign(parent, "Uhrwerk.AI", -0.46, 3.13, -2.77, 2.95, 0.73, ink, ivory);
+  sign(reverse, "Uhrwerk.AI", -0.46, 3.13, -2.77, 2.95, 0.73, ink, ivory);
   for (const x of [-1.86, 0.39]) box(g, honey, x, 3.81, -2.96, 0.04, 0.69, 0.04);
   box(g, oak, -1.05, 0.93, -2.94, 1.72, 1.86, 0.59);
   for (let j = 0; j < 3; j++) {
@@ -430,7 +572,7 @@ export function office(parent) {
   box(g, timber, -1.05, 1.89, -2.65, 1.72, 0.1, 0.8);
   pot(g, -1.37, 1.94, -2.66, 0.39);
 
-  const couch = group(g, -3.24, 0, -1.93);
+  const couch = group(lounge, -3.24, 0, -1.93);
   box(couch, "#b94c32", 0, 0.44, 0, 2.98, 0.62, 1.41);
   for (const x of [-1.36, 1.36]) {
     box(couch, "#f88448", x, 0.6, 0, 0.32, 0.8, 1.41);
@@ -439,22 +581,27 @@ export function office(parent) {
   for (const x of [-0.6, 0.6]) {
     box(couch, "#ff995a", x, 0.78, 0, 1.17, 0.21, 1.28);
     box(couch, "#e65f35", x, 1.08, -0.5, 1.17, 0.85, 0.29);
-    box(couch, x < 0 ? honey : ivory, x * 1.41, 1.14, -0.19, 0.49, 0.49, 0.21).rotation.z = x * 0.44;
+    box(couch, x < 0 ? honey : ivory, x * 1.58, 1.14, -0.2, 0.49, 0.49, 0.21).rotation.z = x * 0.44;
   }
 
-  box(g, "#568b96", -2.75, 0.02, -0.4, 3.37, 0.04, 1.93);
-  for (const x of [-3.58, -2.16]) for (const z of [-0.69, -0.04]) box(g, oak, x, 0.3, z, 0.1, 0.6, 0.1);
-  box(g, "#ffd08b", -2.87, 0.64, -0.36, 1.73, 0.13, 0.96);
-  box(g, blue, -3.16, 0.76, -0.39, 0.58, 0.115, 0.45).rotation.y = 0.32;
-  box(g, ivory, -3.08, 0.856, -0.33, 0.52, 0.077, 0.38).rotation.y = -0.16;
+  box(lounge, "#568b96", -2.96, 0.019, -0.4, 3.37, 0.038, 2.24);
+  for (const z of [0.48, 0.57]) box(lounge, ivory, -2.96, 0.04, z, 3.36, 0.008, 0.038);
+  batch(lounge);
+  const watch = television(parent);
   pot(g, -0.49, 0, -0.62, 1.04);
   workstation(g);
   // Small planter by the walkway.
   box(g, oak, 3.7, 0.23, 3.17, 1.95, 0.46, 0.75);
   for (let i = 0; i < 3; i++) pot(g, 3.07 + 0.62 * i, 0.15, 3.17, [0.38, 0.33, 0.42][i]);
   batch(g);
-  const update = munichClock(parent);
-  update();
+  const tick = munichClock(reverse);
+  function update(time, seated = 0) {
+    reverse.visible = seated < 0.51;
+    alcove.visible = !reverse.visible;
+    if (reverse.visible) tick();
+    watch(time, seated);
+  }
+  update(0);
   return { update };
 }
 

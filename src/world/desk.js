@@ -120,9 +120,9 @@ function laptop(parent) {
   return { pc, projects, tools };
 }
 
-function deskChair(parent) {
-  const base = group(parent, seat.x, 0.024, seat.z);
-  base.rotation.y = seat.yaw;
+export function deskChair(parent, place = seat) {
+  const base = group(parent, place.x, 0.024, place.z);
+  base.rotation.y = place.yaw;
   const chair = group(base);
   box(chair, dark, 0, 0.24, -0.09, 0.13, 0.34, 0.13);
   box(chair, shell, 0, 0.31, -0.09, 0.1, 0.18, 0.1);
@@ -139,7 +139,13 @@ function deskChair(parent) {
   box(chair, lemon, 0, 1.14, -0.553, 0.32, 0.055, 0.06);
   batch(chair);
   chair.visible = false;
-  return chair;
+  return (seated) => {
+    // Wait until Arda has turned to face the desk before rolling in.
+    const slide = Math.max(0, (seated - 0.55) / 0.45);
+    chair.visible = slide > 0;
+    chair.position.z = -1.24 * (1 - slide);
+    chair.scale.setScalar(Math.min(1, slide * 2.6));
+  };
 }
 
 function windowView(parent) {
@@ -233,7 +239,7 @@ export function desk(parent) {
     }
   }
   batch(room);
-  const chair = deskChair(parent);
+  const rollChair = deskChair(parent);
   const steam = group(parent, 0.35, 1.17, -0.41);
   box(steam, pale, 0, 0.185, 0, 0.334, 0.37, 0.334);
   box(steam, "#522b26", 0, 0.37, 0, 0.268, 0.012, 0.268);
@@ -242,11 +248,7 @@ export function desk(parent) {
   const wisps = [0, 1, 2].map(() => box(steam, paper, 0, 0, 0, 0.05, 0.077, 0.052));
   return {
     update(time, seated = 0) {
-      // Wait until Arda has turned to face the desk before rolling in.
-      const slide = Math.max(0, (seated - 0.55) / 0.45);
-      chair.visible = slide > 0;
-      chair.position.z = -1.24 * (1 - slide);
-      chair.scale.setScalar(Math.min(1, slide * 2.6));
+      rollChair(seated);
       tools.visible = seated > 0.5;
       projects.visible = !tools.visible;
       // Bring the display model within typing distance while Arda sits.

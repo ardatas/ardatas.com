@@ -1,6 +1,6 @@
 import { istanbul, munich } from "./cities.js";
-import { lab, office, club } from "./rooms.js";
-import { desk } from "./desk.js";
+import { lab, labSeat, office, club } from "./rooms.js";
+import { desk, seat } from "./desk.js";
 import { studio } from "./studio.js";
 import { trail } from "./trail.js";
 
@@ -41,8 +41,16 @@ export const stops = [
     build: lab,
     label: "Visit the lab",
     target: "research",
+    station: {
+      id: "datasets",
+      seat: labSeat,
+      luna: { x: -2, z: 0.63, yaw: 0.85 },
+      camera: { x: -3.08, y: 1.2, z: -0.68, yaw: 1.05, pitch: 0.34 },
+      reach: 2.12,
+    },
+    objects: [["datasets", -3.08, 1.72, -1.32, 1.35, 0.68]],
     spots: [
-      ["datasets", "Experiment records", -3.1, 1.75, -1.25],
+      ["datasets", "AIS desktop", -3.1, 2.32, -1.25],
       ["research", "Construction robotics", 2.8, 2.45, -1.05],
     ],
   },
@@ -53,7 +61,21 @@ export const stops = [
     build: office,
     label: "My work",
     target: "work",
+    station: {
+      id: "lounge",
+      seat: { x: -2.68, y: 0.395, z: -1.64, yaw: -0.37 },
+      luna: { x: -1.88, y: 0.98, z: -2.13, yaw: -0.36 },
+      camera: { x: -3.14, y: 1.36, z: -0.7, yaw: 1.94, pitch: 0.33 },
+      // Approach the sofa through the gap beside the television.
+      approach: { x: -2.48, z: 0.25 },
+      reach: 1.78,
+    },
+    objects: [
+      ["lounge", -2.95, 1, -1.8, 1.3, 0.61],
+      ["lounge", -3.76, 1.43, -0.08, 0.94, 0.64],
+    ],
     spots: [
+      ["lounge", "Watch TV", -2.75, 1.35, -1.65],
       ["zarm", "Earlier work", -3.3, 2.65, -3.1],
       ["work", "AI workflows", 2.6, 1.85, -1.2],
     ],
@@ -65,9 +87,10 @@ export const stops = [
     build: club,
     label: "Meet the club",
     target: "club",
+    objects: [["award", 3.25, 2.07, -0.5, 0.77, 0.72]],
     spots: [
       ["events", "Conference & hackathon", -3.1, 2.2, -0.3],
-      ["award", "MercaTUM", 3.25, 2.05, -0.5],
+      ["award", "MercaTUM demo", 3.25, 3.02, -0.5],
     ],
   },
   {
@@ -77,6 +100,13 @@ export const stops = [
     build: desk,
     label: "Open projects",
     target: "files",
+    station: {
+      id: "tools",
+      seat,
+      luna: { x: 2.84, z: 1.53, yaw: 1.17 },
+      camera: { x: 1.68, y: 1.04, z: 0.1, yaw: 1.35, pitch: 0.34 },
+      reach: 1.53,
+    },
     spots: [
       ["gear", "Trail gear", -3.1, 1.78, -1.72],
       ["files", "My laptop", 1.58, 1.92, -1.58],
@@ -193,17 +223,12 @@ export const pages = {
       ["TUM AIS", "https://www.mec.ed.tum.de/en/ais/homepage/"],
     ],
   ],
-  datasets: [
-    "225 datasets",
-    "I checked data types, values and attributes across 225 reconstructed HDF5 datasets. The export pipeline preserves the link between a research record and its source file.",
-    "I used Python, FastAPI, SPARQL and a model served by Ollama to query the records.",
-    [["Read the write-up", "/projects/tum-ais.html"]],
-  ],
   work: [
     "Uhrwerk.AI",
     "I’m a working student software engineer in Munich. I build AI workflows that automate ERP and CRM tasks for mid-sized German companies.",
     "I connect third-party APIs with OAuth, build tools for agents and test how the system handles invalid input and retries.",
     [
+      ["Watch TV on the couch", "#lounge"],
       ["My earlier internship", "#zarm"],
       ["Experience timeline", "/portfolio/#experience"],
     ],
@@ -232,11 +257,12 @@ export const pages = {
       ["Trading Challenge", "https://trading.tum-blockchain.com/"],
     ],
   ],
-  award: [
+  mercatum: [
     "MercaTUM",
     "Our on-demand language model marketplace prototype earned third place in the BSV Association’s DeFi Rails for Agentic Payments track at the 2026 TUM Blockchain & AI Hackathon.",
     "Each task starts with a quote and a spending cap. The server checks the payment receipt before running the model.",
     [
+      ["View demo", "#award"],
       ["Project notes", "/projects/mercatum.html"],
       ["Devfolio", "https://devfolio.co/projects/mercatum-2a92"],
     ],

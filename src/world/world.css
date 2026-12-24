@@ -208,7 +208,7 @@ h2 {
 #world {
   cursor: grab;
 }
-#stage.pointed :is(#world, #landscape) {
+#stage:is(.pointed, .interactive) :is(#world, #landscape) {
   cursor: pointer;
 }
 #world:active {

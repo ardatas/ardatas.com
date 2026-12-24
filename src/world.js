@@ -2,7 +2,7 @@ import "./world/world.css";
 import "./world/computer.css";
 import { createIntro } from "./world/intro.js";
 import { ardaHeight } from "./world/characters.js";
-import { seat } from "./world/desk.js";
+import { labScreen } from "./world/lab-screen.js";
 import { gap } from "./world/navigation.js";
 import { isWalkKey } from "./world/walker.js";
 import { isFlight, stops, pages } from "./world/stops.js";
@@ -32,6 +32,7 @@ const shortcuts = [
 ];
 let current = 0;
 let pins = [];
+let objects = [];
 let scene;
 let opened;
 let opener;
@@ -93,6 +94,7 @@ function read(slug) {
   const back = node(body, "button", previous === "files" ? "← All projects" : "← Back", "return");
   body.prepend(back);
   document.body.dataset.panel = "reader";
+  el("close").setAttribute("aria-label", "Close");
   el("subtitle").textContent = previous === "files" ? "~/Projects/" + slug + ".md" : "Field notes";
   const returnToList = () => {
     show(previous);
@@ -113,12 +115,15 @@ function show(id, point) {
   scene.stopWalking();
   if (!panel.open) opener = document.activeElement;
   const stop = stops[current];
-  const mode = ["map", "help", "tools"].includes(id) ? id : id === "files" ? "computer" : "story";
+  const station = stop.station?.id === id ? stop.station : null;
+  const mode =
+    { map: "map", help: "help", files: "computer", lounge: "lounge", award: "demo" }[id] ??
+    (station ? "tools" : "story");
   document.body.dataset.panel = mode;
-  el("close").setAttribute("aria-label", id === "tools" ? "Stand up" : "Close");
+  el("close").setAttribute("aria-label", station ? "Stand up" : "Close");
   body.replaceChildren();
   opened = id;
-  const location = stop.spots.find(([target]) => target === id);
+  const location = stop.spots.find(([target]) => target === (id === "mercatum" ? "award" : id));
   const actor = id === "luna" ? "luna" : id === "about" ? "arda" : id === "pack" ? "pack" : null;
   const companion = pins.at(actor === "luna" ? -1 : -2);
   point = stop.focus?.[id] ??
@@ -138,12 +143,34 @@ function show(id, point) {
   };
   const span = spans[id] ?? (id === "contact" && location ? 3.65 : 6.25);
   scene.focus(
-    mode === "help" || mode === "map" ? null : { id, point, span, actor, center: mode === "computer" },
+    mode === "help" || mode === "map"
+      ? null
+      : { id, point, span, actor, station, center: mode === "computer" },
   );
   el("subtitle").textContent = stop.title + "  /  " + stop.category;
   const heading = node(body, "h2");
   heading.id = "heading";
-  if (id === "tools") {
+  if (id === "lounge") {
+    heading.textContent = "Watching TV at Uhrwerk.AI";
+  } else if (id === "datasets") {
+    heading.textContent = "AIS lab";
+    labScreen(body, node, read);
+  } else if (id === "award") {
+    el("subtitle").textContent = "TBC  /  3rd place";
+    heading.textContent = "MercaTUM";
+    // The demo host disallows framing. Keep the preview local and let
+    // visitors launch the real marketplace in its own browsing context.
+    const demo = node(body, "a", "", "demo-screen");
+    demo.href = "https://mercatum-ai.vercel.app/";
+    demo.target = "_blank";
+    demo.rel = "noopener noreferrer";
+    demo.setAttribute("aria-label", "Open MercaTUM demo in a new tab");
+    const preview = node(demo, "img");
+    preview.src = "/world/mercatum.webp";
+    preview.alt = "MercaTUM marketplace preview showing available AI subscriptions";
+    node(demo, "span", "Open live demo ↗");
+    node(body, "button", "About the project", "demo-info").onclick = () => show("mercatum");
+  } else if (id === "tools") {
     heading.textContent = "My AI tools";
     const desktop = node(body, "nav", "", "shortcuts");
     desktop.style.backgroundImage = 'url("/world/alpine-night.svg")';
@@ -194,8 +221,8 @@ function show(id, point) {
       ],
       ["Inspect", "Select the speech bubble, Luna or any blue marker. Press Esc to return."],
       [
-        "Use the laptop",
-        "At My desk, walk up to the laptop and choose Sit down or press E to see my AI tools.",
+        "Sit down",
+        "Walk up to the AIS computer, the couch at Uhrwerk.AI or my laptop. Choose Sit down or press E. Press Esc to stand up.",
       ],
       [
         "Choose a stop",
@@ -317,7 +344,8 @@ function pin(id, label, x, y, z, style = "spot") {
     };
     button.onpointerenter = button.onfocus = fit;
   }
-  button.onclick = () => show(button.id === "sit" ? "tools" : id, style === "spot" ? [x, y, z] : undefined);
+  button.onclick = () =>
+    show(button.id === "sit" ? stops[current].station.id : id, style === "spot" ? [x, y, z] : undefined);
   return { button, x, y, z };
 }
 
@@ -421,6 +449,12 @@ function place(project, traveling, h, flight, position, walker, settling) {
     markers.classList.remove("returning");
   }
   const unit = innerHeight / h;
+  // The models themselves are tappable even when a nearby control has
+  // pushed their blue marker aside. Store screen coordinates after orbit.
+  objects = (stops[current].objects ?? []).map(([id, x, y, z, rx, ry]) => {
+    const [cx, cy] = project(x, y, z);
+    return { id, cx, cy, w: Math.max(19, rx * unit), h: Math.max(19, ry * unit) };
+  });
   for (const pin of [pins[0], pins.at(-2), pins.at(-1)]) {
     const cat = pin.button.id === "luna";
     const actor = cat ? actors?.luna : actors?.arda;
@@ -428,32 +462,33 @@ function place(project, traveling, h, flight, position, walker, settling) {
     pin.z = actor?.z ?? 1.65;
   }
   const speechButton = pins[0].button;
-  // Keep the laptop's blue project marker available. The character's speech
-  // bubble becomes an action only within reach of the front of the desk.
+  // The speech bubble doubles as a seat prompt, independently of the markers.
   const stop = stops[current];
-  const nearDesk =
-    stop.id === "projects" &&
+  const station = stop.station;
+  const approach = station?.approach ?? station?.seat;
+  const nearSeat =
+    !!station &&
     walker.crossing === undefined &&
     !walker.jumpPhase &&
-    Math.hypot(pins[0].x - seat.x, pins[0].z - seat.z) < 1.53;
-  if (nearDesk !== (speechButton.id === "sit")) {
-    speechButton.id = nearDesk ? "sit" : "";
-    speechButton.textContent = nearDesk ? "Sit down" : stop.label;
+    Math.hypot(pins[0].x - approach.x, pins[0].z - approach.z) < station.reach;
+  if (nearSeat !== (speechButton.id === "sit")) {
+    speechButton.id = nearSeat ? "sit" : "";
+    speechButton.textContent = nearSeat ? "Sit down" : stop.label;
     speechButton.setAttribute("aria-label", speechButton.textContent);
-    if (nearDesk) {
+    if (nearSeat) {
       speechButton.setAttribute("aria-keyshortcuts", "E");
       node(speechButton, "kbd", "E");
     } else speechButton.removeAttribute("aria-keyshortcuts");
   }
   // Retain the space above Arda while walking so pins don't jump into
   // the bubble and then out again the moment the user releases the key.
-  speechButton.classList.toggle("walking", !!walking && !nearDesk);
+  speechButton.classList.toggle("walking", !!walking && !nearSeat);
   speechButton.hidden = false;
   const speechWidth = speechButton.offsetWidth;
   const speechHeight = speechButton.offsetHeight;
   const [bx, tipY] = project(pins[0].x, pins[0].y, pins[0].z);
   // Keep the action below the minimap even at a steep zoom on short screens.
-  const by = nearDesk ? Math.max(116, tipY) : tipY;
+  const by = nearSeat ? Math.max(116, tipY) : tipY;
   const occupied = [];
   function reserve(cx, cy, width, height) {
     const w = width / 2 + 22;
@@ -659,7 +694,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (isWalkKey(key)) {
     if (!e.repeat) scene.key(key, true);
-  } else if (key === "e" && !e.repeat && el("sit") && !scene.traveling) show("tools");
+  } else if (key === "e" && !e.repeat && el("sit") && !scene.traveling) el("sit").click();
   else if (key === "escape" && !padControls.hidden) togglePad(false);
   else if (key === "pageup") go(current - 1);
   else if (key === "pagedown") go(current + 1);
@@ -685,6 +720,10 @@ document.addEventListener("visibilitychange", () => {
 
 const pointers = new Map();
 let drag;
+function objectAt(x, y) {
+  if (markers.hidden || markers.classList.contains("returning")) return;
+  return objects.find(({ cx, cy, w, h }) => Math.abs(x - cx) <= w && Math.abs(y - cy) <= h);
+}
 function distance() {
   const [a, b] = pointers.values();
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -705,7 +744,10 @@ stage.onpointerdown = (e) => {
 stage.onpointerleave = () => preview();
 stage.onpointermove = (e) => {
   if (!drag && e.pointerType === "mouse") {
-    preview(e.target.closest("#landscape") ? scene.destinationAt(e.x, e.y) : undefined);
+    const terrain = e.target.closest("#landscape");
+    const target = terrain && objectAt(e.x, e.y);
+    stage.classList.toggle("interactive", !!target);
+    preview(terrain && !target ? scene.destinationAt(e.x, e.y) : undefined);
     return;
   }
   const before = pointers.get(e.pointerId);
@@ -727,8 +769,12 @@ stage.onpointermove = (e) => {
 stage.onpointerup = (e) => {
   pointers.delete(e.pointerId);
   if (drag?.terrain && !drag.mode && !drag.pinch && Math.hypot(drag.x - e.x, drag.y - e.y) < 6) {
-    const destination = scene.destinationAt(e.x, e.y);
-    if (destination !== undefined) visit(destination);
+    const target = objectAt(e.x, e.y);
+    if (target) show(target.id);
+    else {
+      const destination = scene.destinationAt(e.x, e.y);
+      if (destination !== undefined) visit(destination);
+    }
   }
   if (drag?.mode === "travel" && Math.abs(drag.y - e.y) > 36) go(current + Math.sign(drag.y - e.y));
   if (!pointers.size) drag = null;

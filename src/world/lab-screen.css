@@ -1,0 +1,119 @@
+.lab-screen {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: calc(100% - var(--menu));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #103456;
+  color: #eefaff;
+  --mint: #78f3d9;
+}
+.lab-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  background: #091f3d;
+  padding-bottom: 2px;
+}
+.lab-choices button {
+  background: #1d4e78;
+  min-height: max(42px, 7cqi);
+  font: 400 clamp(18px, 4cqi, 29px) / 1 var(--pixel);
+}
+.lab-choices button:hover {
+  background: #2a6392;
+}
+.lab-choices button[aria-pressed="true"] {
+  background: var(--mint);
+  color: #0c2d4d;
+  box-shadow: inset 0 -4px #47bfa8;
+}
+.lab-choices button:focus-visible {
+  outline-offset: -4px;
+}
+.lab-note {
+  display: grid;
+  grid-template-columns: 1fr 30%;
+  align-content: center;
+  gap: 3cqi 6cqi;
+  padding: 4cqi 6cqi;
+}
+.lab-note h3 {
+  margin: 0;
+  font: 400 clamp(28px, 6.7cqi, 54px) / 1 var(--pixel);
+  color: var(--mint);
+}
+.lab-note p {
+  margin-top: 1.8cqi;
+  font-size: clamp(14px, 2.5cqi, 19px);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.lab-note button {
+  justify-self: start;
+  min-height: 40px;
+  font: 400 clamp(20px, 3.5cqi, 27px) / 1 var(--pixel);
+  color: var(--highlight);
+}
+.lab-note button::after {
+  content: "→";
+}
+.lab-note button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* The console's 15 × 15 display has one square for each dataset. */
+.lab-note::before {
+  content: "";
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+  width: 100%;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(to right, transparent 74%, #103456 74%) 0 0 / calc(100% / 15) 100%,
+    linear-gradient(transparent 74%, #103456 74%) 0 0 / 100% calc(100% / 15),
+    linear-gradient(135deg, var(--mint), #56a4ff);
+}
+.lab-note[data-view="Sources"]::before {
+  background: linear-gradient(
+    #eea54b 33.33%,
+    var(--light) 33.33% 46.67%,
+    var(--highlight) 46.67% 80%,
+    #eea54b 80%
+  );
+  clip-path: polygon(
+    0 13.33%,
+    40% 13.33%,
+    40% 20%,
+    46.67% 20%,
+    46.67% 26.67%,
+    100% 26.67%,
+    100% 86.67%,
+    0 86.67%
+  );
+}
+.lab-note[data-view="Search"]::before {
+  background: linear-gradient(135deg, var(--mint) 65%, var(--highlight) 65%);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath fill-rule='evenodd' d='M3 0h5v1h2v2h1v5h-1v1h1v1h1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v-1H9v-1H8v1H3v-1H1V8H0V3h1V1h2zM3 2v1H2v5h1v1h5V8h1V3H8V2z'/%3E%3C/svg%3E")
+    center / contain;
+}
+@container (max-width: 440px) {
+  .lab-note {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2cqi;
+  }
+  .lab-note::before {
+    width: min(22cqi, 10dvh);
+  }
+}
+@media (max-height: 660px) {
+  @container (max-width: 440px) {
+    .lab-note::before {
+      display: none;
+    }
+  }
+}

@@ -340,6 +340,77 @@ async function checkComputer(page, touch = false) {
   assert.deepEqual(await position(), spawn);
 }
 
+const seats = [
+  [2, "AIS desktop", "datasets"],
+  [3, "Watch TV", "lounge"],
+];
+
+async function checkStations(page, touch = false) {
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const activate = (item) => (touch ? item.tap() : item.click());
+  const marker = page.locator(actor);
+  for (const [i, label, name] of seats) {
+    await page.keyboard.press(String(i + 1));
+    await stop(page, i);
+    assert(await page.locator("#sit").isHidden());
+    await activate(button(label));
+    await button("Stand up").waitFor();
+    if (await page.locator("#still").count()) {
+      await page.waitForFunction((name) => {
+        const image = document.querySelector("#still");
+        return image.naturalWidth === 1980 && image.currentSrc.endsWith("/world/" + name + ".webp");
+      }, name);
+    }
+    if (name === "datasets") {
+      for (const [tab, title] of [
+        ["Datasets", "225 datasets"],
+        ["Sources", "Original files"],
+        ["Search", "Project search"],
+      ]) {
+        await activate(button(tab));
+        assert.equal(await button(tab).getAttribute("aria-pressed"), "true");
+        assert.equal(await page.locator(".lab-note h3").innerText(), title);
+      }
+      await activate(button("Read the write-up"));
+      await page.locator("article").waitFor();
+      await activate(page.locator(".return"));
+      await button("Datasets").waitFor();
+    } else assert.equal(await page.locator("body").getAttribute("data-panel"), "lounge");
+    await activate(button("Stand up"));
+    await page.locator(".speech").waitFor();
+    assert.equal(await marker.getAttribute("data-x"), "-0.300");
+    await walk(page, "a", "x", -2.35);
+    await page.keyboard.up("a");
+    await page.locator("#sit").waitFor();
+    const position = await marker.getAttribute("data-x");
+    if (touch) await page.locator("#sit").tap();
+    else await page.keyboard.press("e");
+    await button("Stand up").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator("#sit").waitFor();
+    assert.equal(await marker.getAttribute("data-x"), position);
+  }
+  await page.keyboard.press("5");
+  await stop(page, 4);
+  const cup = button("MercaTUM demo");
+  if (touch) await cup.tap();
+  else {
+    // Click the cup itself, below its marker, at the default desktop zoom.
+    const box = await cup.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 46);
+  }
+  const link = page.locator(".demo-screen");
+  await link.waitFor();
+  assert.equal(await link.getAttribute("href"), "https://mercatum-ai.vercel.app/");
+  assert.equal(await link.getAttribute("target"), "_blank");
+  await link.locator("img").evaluate((image) => image.decode());
+  await activate(button("About the project"));
+  await activate(button("View demo"));
+  await link.waitFor();
+  await activate(button("Close"));
+  await page.locator(".speech").waitFor();
+}
+
 async function render(page, name) {
   const input = await page.screenshot({
     omitBackground: true,
@@ -367,6 +438,9 @@ async function exerciseWorld() {
   assert.equal(await page.locator("#title").innerText(), "Istanbul");
   assert.equal(await page.locator("#next span").innerText(), "Fly to Munich");
   await checkSteadyControls(page);
+  await checkStations(page);
+  await page.keyboard.press("1");
+  await stop(page, 0);
   const close = async () => {
     await page.keyboard.press("Escape");
     await page.locator("dialog").waitFor({ state: "hidden" });
@@ -559,9 +633,15 @@ async function exerciseWorld() {
       await stop(page, i, { thumbnail: true });
       await render(page, name);
     }
-    // Keep the same projection as the thumbnails, but capture both sides of
-    // the outfit at higher resolution for the two zoomed-in fallback views.
+    // Keep the same projection as the thumbnails at higher resolution.
     await page.setViewportSize({ width: 1980, height: 1500 });
+    for (const [i, label, name] of [...seats, [4, "MercaTUM demo", "award"]]) {
+      await page.keyboard.press(String(i + 1));
+      await stop(page, i, { thumbnail: true });
+      await button(label).click();
+      await render(page, name);
+      await close();
+    }
     await page.keyboard.press("6");
     await stop(page, 5, { thumbnail: true });
     await button("Trail gear").click();
@@ -688,6 +768,7 @@ async function exerciseWorld() {
   await destinations(still).nth(3).tap();
   await stop(still, 3);
   await checkTile(3);
+  await checkStations(still, true);
   await destinations(still).nth(5).tap();
   await stop(still, 5);
   await checkComputer(still, true);

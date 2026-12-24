@@ -208,3 +208,144 @@ body[data-panel="tools"] #heading:before {
     padding-inline: 1px;
   }
 }
+
+/* The TV is in the room. Keep the shot clear except for the exit control. */
+body[data-panel="lounge"] dialog {
+  margin: max(4dvh, env(safe-area-inset-top)) 4vw auto auto;
+  width: fit-content;
+}
+body[data-panel="lounge"] dialog::backdrop {
+  backdrop-filter: none;
+  background: linear-gradient(transparent 65%, #30123433);
+}
+body[data-panel="lounge"] .panel {
+  padding: 0;
+}
+body[data-panel="lounge"] :is(#subtitle, #content) {
+  display: none;
+}
+body[data-panel="lounge"] .bar {
+  margin: 0;
+}
+body[data-panel="lounge"] #close {
+  border: none;
+  padding: 4px 16px;
+  width: auto;
+  height: 45px;
+  font: 400 24px/1 var(--pixel);
+}
+body[data-panel="lounge"] #close:before {
+  content: "Stand up";
+}
+
+/* Demo monitor beside the trophy on stage. */
+body[data-panel="demo"] dialog {
+  width: min(840px, 57vw, 115dvh - 158px);
+  margin: auto 4vw auto auto;
+  max-height: 92dvh;
+  animation: power-on 280ms 140ms both;
+}
+body[data-panel="demo"] dialog::backdrop {
+  backdrop-filter: none;
+  background: linear-gradient(90deg, transparent 20%, #120b39aa 86%);
+}
+body[data-panel="demo"] .panel {
+  --frame: clamp(8px, 1.15vw, 16px);
+  padding: var(--frame);
+  color: #fff9eb;
+  background: #1b1941;
+  border-color: #100e26;
+  box-shadow:
+    0 0 0 3px #938bc3,
+    0 6px 0 4px #13132c,
+    0 22px 40px #16093470;
+}
+body[data-panel="demo"] .bar {
+  margin: 0 0 var(--frame);
+  justify-content: flex-end;
+}
+body[data-panel="demo"] #subtitle {
+  font-size: clamp(11px, 1.15vw, 16px);
+  color: #f9d376;
+}
+body[data-panel="demo"] #close {
+  color: var(--ink);
+  background: var(--light);
+  border: none;
+}
+body[data-panel="demo"] #content {
+  display: grid;
+}
+body[data-panel="demo"] #heading {
+  position: absolute;
+  left: calc(var(--frame) + 10px);
+  top: calc(var(--frame) + 5px);
+  font-size: clamp(26px, 3.2vw, 36px);
+  line-height: 40px;
+}
+.demo-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--frame);
+  grid-area: 1 / 1;
+}
+.demo-screen img {
+  width: 100%;
+  aspect-ratio: 904 / 694;
+  border-radius: 4px;
+  border: 2px solid #060817;
+}
+.demo-screen span,
+.demo-info {
+  font: 400 clamp(18px, 2.15vw, 27px) / 1 var(--pixel);
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  text-align: center;
+  display: grid;
+  place-items: center;
+}
+.demo-screen span {
+  background: #94f5d5;
+  color: #131835;
+}
+.demo-info {
+  grid-area: 1 / 1;
+  place-self: end start;
+}
+.demo-info:is(:hover, :focus-visible) {
+  background: #423c82;
+}
+.demo-screen:is(:focus-visible, :hover) span {
+  background: var(--highlight);
+  outline: 2px solid var(--light);
+  outline-offset: 3px;
+}
+@media (max-aspect-ratio: 1.04) {
+  body[data-panel="demo"] dialog {
+    width: min(92vw, 76dvh - 130px);
+    margin: auto auto max(3dvh, env(safe-area-inset-bottom));
+  }
+  body[data-panel="demo"] dialog::backdrop {
+    background: linear-gradient(transparent 20%, #160e49b3);
+  }
+  .demo-screen span,
+  .demo-info {
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 500px) {
+  body[data-panel="demo"] dialog {
+    width: min(57vw, 115dvh - 105px);
+  }
+  body[data-panel="demo"] #subtitle {
+    display: none;
+  }
+  .demo-screen span,
+  .demo-info {
+    min-height: 36px;
+    padding: 6px;
+    font-size: 17px;
+  }
+}

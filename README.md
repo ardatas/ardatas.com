@@ -122,10 +122,14 @@ stops. Drag sideways to rotate and pinch or use + and − to zoom. Select a blue
 marker or a character for details. M opens the map, R resets the camera and
 your position on the current island, and Esc closes a panel or the arrows.
 
-Press **6** to visit **My desk**. Walk right toward the laptop until
-**Sit down** appears. Select it or press **E** to see my AI tools. Each
-shortcut opens in a new tab. **Stand up** or **Esc** returns you to the
-same spot. The blue marker on the laptop still opens the project folders.
+Walk left to the AIS computer (**3**) or the Uhrwerk.AI couch (**4**), or
+right to my laptop at **My desk** (**6**). Select **Sit down** or press
+**E** to explore the lab records, watch TV or see my AI tools. **Stand up**
+or **Esc** returns you to the same spot. You can also select the lab monitor,
+couch or TV directly. The blue marker on my laptop opens the project folders.
+
+Select the trophy at TUM Blockchain Club (**5**) for a preview of MercaTUM.
+The demo opens in a new tab because the app blocks embedding.
 
 Edit `src/world/stops.js` for the route, marker positions, stories and links.
 The Three.js models live beside it. `src/world/scene.js` handles the camera
@@ -145,7 +149,7 @@ with `cwebp` installed, then rebuild. Use `node tests/world.mjs --panorama`
 to refresh just the background after reordering stops. The WebP images in `public/world/`
 serve both the map and the interactive fallback for browsers without WebGL 2.
 The `--thumbnails` command renders `route.webp` for the background and the higher-resolution
-`gear.webp`, `pack.webp` and `tools.webp` for the jacket, backpack and seated views. Regenerate
+`gear.webp`, `pack.webp`, `datasets.webp`, `lounge.webp`, `award.webp` and `tools.webp` for close-ups. Regenerate
 `walkers.webp` with `node scripts/render-walkers.mjs` after changing the
 characters or the default camera angle.
 
