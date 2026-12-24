@@ -3,7 +3,8 @@
 *.jpeg filter=lfs diff=lfs merge=lfs -text
 *.JPG filter=lfs diff=lfs merge=lfs -text
 *.pdf binary
-# The cPanel checkout needs the actual sharing assets without an LFS client.
+# The cPanel checkout needs the actual site icons and sharing assets without an LFS client.
+dist/*.png binary -filter
 public/me/*.png binary -filter
 dist/me/*.png binary -filter
 public/me/*.jpg binary -filter
