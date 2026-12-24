@@ -1,5 +1,6 @@
 import {
   bridgeEntrance,
+  clearEdge,
   gap,
   isLeap,
   jumpHeight,
@@ -150,6 +151,16 @@ export class Walker {
     const base = index * gap;
     const x = base + (this.actors?.arda.x ?? -0.3);
     const z = this.actors?.arda.z ?? lane;
+    // Let the player turn back on a boardwalk or steer as soon as the
+    // rails are clear. A jump has to finish for both companions first.
+    if (this.crossing !== undefined) {
+      const reverse = dx * (this.crossing * gap - 0.3 - x) < 0;
+      const landed = this.crossing === index && Math.abs(x - base) <= clearEdge && this.lunaHeight === 0;
+      if ((reverse && !this.leapDirection) || (landed && (reverse || dz))) {
+        this.crossing = undefined;
+        this.leapDirection = 0;
+      }
+    }
     // Keep crossing in world coordinates after the active stop changes
     // halfway across. Steer between the rails, then stop at the new center.
     const crossing = this.crossing;
@@ -166,7 +177,7 @@ export class Walker {
     const speed = Math.min(1, (elapsed * 0.0043) / length);
     const next = move(x, z, dx * speed, dz * speed);
     if (crossing === undefined) {
-      this.crossing = bridgeEntrance(index, next.x, next.z, dx);
+      this.crossing = bridgeEntrance(index, next.x, next.z, next.x - x);
       if (isLeap(index, this.crossing)) this.leapDirection = this.crossing - index;
     } else if (speed === 1) {
       this.crossing = undefined;

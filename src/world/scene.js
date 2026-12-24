@@ -4,7 +4,7 @@ import { makeArda, makeLuna } from "./characters.js";
 import { makePlane, makeTrails } from "./plane.js";
 import { crossing, jumpPad } from "./crossings.js";
 import { isFlight, stops } from "./stops.js";
-import { gap, isLeap, jumpHeight, leapPhase, leapPeak, lunaPeak } from "./navigation.js";
+import { gap, isLeap, jumpHeight, lane, leapPhase, leapPeak, lunaPeak, padCenter } from "./navigation.js";
 import { Walker } from "./walker.js";
 import { createSprites } from "./sprites.js";
 import { followDrop } from "./intro.js";
@@ -160,7 +160,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     hitTest = (x, y) => {
       for (const side of [-1, 1]) {
         if (!isLeap(index, index + side)) continue;
-        const [px, py] = project(side * 4.72, 0, 1.65);
+        const [px, py] = project(side * padCenter, 0, lane);
         if (Math.hypot(x - px, y - py) < Math.max(18, unit * 0.7)) return index + side;
       }
       const step = Math.round((x - cx) / (unit * gap * Math.cos(angle)));

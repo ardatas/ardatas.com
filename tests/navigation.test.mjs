@@ -57,24 +57,88 @@ test("a held arrow traverses the whole route with one flight each way", () => {
   }
 });
 
+test("walking along the rim, past a bridge or jump pad, never takes over the controls", () => {
+  for (const [index, side] of [
+    [5, 1],
+    [5, -1],
+    [6, 1],
+    [7, -1],
+  ]) {
+    const walker = new Walker();
+    const walk = (key, frames) => {
+      walker.key(key, true);
+      for (let frame = 0; frame < frames; frame++) {
+        assert.equal(walker.step(16, index).index, index);
+        assert.equal(walker.crossing, undefined, `stop ${index}, ${key}, frame ${frame}`);
+      }
+      walker.key(key, false);
+      assert.equal(walker.active, false);
+    };
+    // Approach outside the opening, walk parallel to the edge, then turn back.
+    walk("s", 9);
+    walk(side === 1 ? "arrowright" : "arrowleft", 80);
+    close(walker.actors.arda.x, side * 4.6);
+    walk("w", 9);
+    close(walker.actors.arda.z, lane);
+    walk(side === 1 ? "a" : "arrowright", 8);
+    assert.ok(Math.abs(walker.actors.arda.x) < 4.1);
+    close(walker.height, 0);
+  }
+});
+
 test("releasing at either end of each bridge walks to the next stop and no farther", () => {
   for (let i = 1; i < 7; i++) {
     for (const direction of [1, -1]) {
       const from = direction > 0 ? i : i + 1;
       const key = direction > 0 ? "arrowright" : "arrowleft";
       const walker = new Walker();
+      const entrance = i === 6 ? 4.72 : 5;
       walker.key(key, true);
       for (let frame = 0; frame < 100; frame++) {
         assert.equal(walker.step(16, from).index, from);
-        if (direction * walker.actors.arda.x > 4.5) break;
+        if (direction * walker.actors.arda.x >= entrance) break;
+        assert.equal(walker.crossing, undefined, "Crossing started before reaching the entrance");
       }
       walker.key(key, false);
-      assert.ok(direction * walker.actors.arda.x > 4.5);
+      assert.ok(direction * walker.actors.arda.x >= entrance);
       assert.equal(walker.active, true);
       assert.equal(finishWalk(walker, from), from + direction);
       close(walker.actors.arda.x, -0.3);
       close(walker.actors.arda.z, lane);
     }
+  }
+});
+
+test("turning back on the first plank returns control immediately", () => {
+  const walker = new Walker();
+  walker.key("arrowright", true);
+  for (let frame = 0; frame < 80; frame++) walker.step(16, 5);
+  walker.key("arrowright", false);
+  assert.equal(walker.crossing, 6);
+  walker.key("a", true);
+  for (let frame = 0; frame < 12; frame++) walker.step(16, 5);
+  walker.key("a", false);
+  assert.equal(walker.active, false);
+  assert.ok(walker.actors.arda.x < 4.6);
+});
+
+test("players can steer on arrival without waiting to reach the center", () => {
+  for (const from of [5, 6]) {
+    const walker = new Walker();
+    walker.key("arrowright", true);
+    for (let frame = 0; frame < 80; frame++) walker.step(16, from);
+    walker.key("arrowright", false);
+    walker.key("s", true);
+    let index = from;
+    for (let frame = 0; frame < 100 && walker.crossing !== undefined; frame++) {
+      index = walker.step(16, index).index;
+    }
+    walker.key("s", false);
+    assert.equal(index, from + 1);
+    assert.equal(walker.active, false);
+    assert.ok(walker.actors.arda.x < -3 && walker.actors.arda.z > lane);
+    close(walker.height, 0);
+    close(walker.lunaHeight, 0);
   }
 });
 
@@ -132,7 +196,7 @@ test("Arda and Luna jump automatically only between the studio and the trail", (
 test("jumping just before the studio pad keeps Arda airborne through takeoff", () => {
   const walker = new Walker();
   walker.key("arrowright", true);
-  for (let frame = 0; frame < 50; frame++) walker.step(16, 6);
+  for (let frame = 0; frame < 53; frame++) walker.step(16, 6);
   walker.key("jump", true);
   for (let frame = 0; frame < 20; frame++) walker.step(16, 6);
   walker.key("arrowright", false);

@@ -115,8 +115,10 @@ Hold **WASD** or the arrow keys to walk. Combine two directions to move
 diagonally. Tap **D** to jump and hold **D** to walk right. Select **Walk**
 for on-screen arrows and a **Jump** button.
 
-At a bridge entrance, release the controls and Arda and Luna will walk to
-the center of the next island. Walk onto a striped runway to board the plane.
+Walk along an island's edge freely. Step out onto the first plank of a bridge
+and Arda and Luna will finish crossing even if you release the controls.
+Reverse direction to turn back, or steer as soon as you clear the rails.
+Walk onto a striped runway to board the plane.
 In **The studio** (**7**), select the play badge or the camera for a close-up.
 Walk onto the double arrows or choose **Jump to trail** to leap across the
 last gap with Luna. The opposite pad takes you back to the studio.

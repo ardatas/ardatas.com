@@ -1,4 +1,5 @@
 import { batch, box, group } from "./kit.js";
+import { lane, padCenter } from "./navigation.js";
 import { makePlane } from "./plane.js";
 
 const navy = "#203d62";
@@ -80,7 +81,7 @@ function airRoute(root, length) {
 }
 
 export function jumpPad(root, direction) {
-  const pad = group(root, direction * 4.72, 0, 1.65);
+  const pad = group(root, direction * padCenter, 0, lane);
   pad.rotation.y = direction === 1 ? 0 : Math.PI;
   box(pad, navy, 0, -0.024, 0, 1.02, 0.13, 1.64);
   for (const z of [-0.74, 0.74]) {

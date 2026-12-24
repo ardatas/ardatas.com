@@ -1,4 +1,5 @@
 export const gap = 13.6;
+export const padCenter = 4.72;
 const trail = 7;
 export const leapPeak = 1.94;
 export const lunaPeak = 1.42;
@@ -10,7 +11,7 @@ export function isLeap(from, to) {
 // Anchor takeoff and landing to the two pads. The arc stays continuous
 // across the halfway stop change, regardless of frame rate or travel speed.
 export function leapPhase(x, direction) {
-  const across = 0.5 + (direction * (x - (trail - 0.5) * gap)) / (gap - 9.2);
+  const across = 0.5 + (direction * (x - (trail - 0.5) * gap)) / (gap - 2 * padCenter);
   return Math.max(0, Math.min(1, 0.1 + 0.76 * across));
 }
 
@@ -126,20 +127,27 @@ const solids = plots.flatMap((plot, i) =>
 );
 export const lane = 1.65;
 const epsilon = 1e-8;
+const rim = 5;
+const rail = 0.7;
+const playerRadius = 0.4;
+export const clearEdge = rim - playerRadius;
 for (let i = 0; i < plots.length - 1; i++) {
-  const left = i * gap + 5;
-  const right = (i + 1) * gap - 5;
+  const left = i * gap + rim;
+  const right = (i + 1) * gap - rim;
   if (isFlight(i, i + 1)) solids.push([left, -3.8, right, 3.8]);
-  else solids.push([left, -3.8, right, lane - 0.7], [left, lane + 0.7, right, 3.8]);
+  else solids.push([left, -3.8, right, lane - rail], [left, lane + rail, right, 3.8]);
 }
 
-// Start just inside the rim, where an off-center approach meets the rails.
+// Only an outward step onto the first plank or the center of the launch
+// pad commits to travel. Walking along the rim leaves the player in control.
 export function bridgeEntrance(index, x, z, dx) {
   const local = x - index * gap;
   const side = Math.sign(local);
   const to = index + side;
-  if (side * dx < 0 || Math.abs(local) < 4.5 || Math.abs(z - lane) > 0.6) return;
-  if (plots[to] && !isFlight(index, to)) return to;
+  if (side * dx <= 0 || Math.abs(z - lane) > rail - playerRadius + epsilon) return;
+  if (!plots[to] || isFlight(index, to)) return;
+  const entrance = isLeap(index, to) ? padCenter : rim;
+  if (Math.abs(local) >= entrance - epsilon) return to;
 }
 
 // Sweep one axis at a time against the expanded footprints. Stopping only
@@ -158,11 +166,11 @@ function slide(axis, from, across, delta, radius) {
   return end;
 }
 
-export function move(x, z, dx, dz, radius = 0.4) {
+export function move(x, z, dx, dz, radius = playerRadius) {
   // Subdivide long diagonals so they follow the same corners as short frames.
   const steps = Math.max(1, Math.ceil(Math.min(Math.abs(dx), Math.abs(dz)) / 0.12));
   const direction = Math.sign(dx);
-  const edge = 5 - radius;
+  const edge = rim - radius;
   for (let i = 0; i < steps; i++) {
     x = Math.max(-edge, Math.min((plots.length - 1) * gap + edge, slide(0, x, z, dx / steps, radius)));
     z = Math.max(-3.8 + radius, Math.min(3.8 - radius, slide(1, z, x, dz / steps, radius)));

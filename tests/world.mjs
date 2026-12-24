@@ -240,11 +240,27 @@ async function checkWalking(page) {
   }
   await stopped();
 
-  // From x = -0.3 in the lab, release just past the bridge entrance at x = 4.5.
+  // Reach the outer wall beside the bridge and walk along it across the entrance.
+  await page.keyboard.press("6");
+  await stop(page, 5);
+  await walk(page, "s", "z", 0.7);
+  await page.keyboard.up("s");
+  await walk(page, "ArrowRight", "x", 4.89);
+  await page.keyboard.up("ArrowRight");
+  await walk(page, "w", "z", -0.7);
+  await page.keyboard.up("w");
+  await stopped();
+  await stop(page, 5);
+  assert.equal(await page.locator(actor).getAttribute("data-x"), "4.600");
+  await walk(page, "a", "x", -0.4);
+  await page.keyboard.up("a");
+  await stopped();
+
+  // From x = -0.3 in the lab, release just past the first plank at x = 5.
   await page.keyboard.press("3");
   await stop(page, 2);
   await checkJump(page, () => page.keyboard.press("d"));
-  await walk(page, "ArrowRight", "x", 4.81);
+  await walk(page, "ArrowRight", "x", 5.31);
   await page.keyboard.up("ArrowRight");
   assert.equal(new URL(page.url()).hash, "#research");
   await page.waitForURL((url) => url.hash === "#experience", { timeout: 30000 });
@@ -263,7 +279,7 @@ async function checkTrailJump(page) {
   await page.keyboard.press("7");
   await stop(page, 6);
   assert.equal(await page.locator("#next span").textContent(), "Jump to trail");
-  await walk(page, "ArrowRight", "x", 4.81);
+  await walk(page, "ArrowRight", "x", 5.03);
   await page.keyboard.up("ArrowRight");
   await page.waitForFunction(
     (actor) =>
@@ -792,7 +808,7 @@ async function exerciseWorld() {
   await still.locator("#close").tap();
   // Dismissing the touch controls at the gate must not strand Arda.
   await still.locator("#walk").tap();
-  await walk(still, "d", "x", 4.81);
+  await walk(still, "d", "x", 5.31);
   await still.keyboard.up("d");
   await still.locator("#done").tap();
   await stop(still, 2);
