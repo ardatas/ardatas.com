@@ -165,8 +165,24 @@ try {
   titles.forEach((title, i) => assert(labels[i]?.includes(title), "Missing destination label: " + title));
   await page.locator(".places button").nth(5).click();
   await stop(page, 5);
-  await button("MacBook Pro").click();
+  const gearNames = /north\s*face|nuptse|1996|arc[’']?teryx|\batom\b|jester|apple|macbook|ipad|iphone/i;
+  const checkGear = async (label, description) => {
+    await button(label).click();
+    const text = await page.locator("dialog").innerText();
+    assert.match(text, description);
+    assert.doesNotMatch(text, gearNames);
+  };
+  await checkGear("Trail gear", /jacket|puffer/i);
+  const jackets = await heading();
+  await checkGear("My backpack", /backpack/i);
+  await button("Back to the jackets").click();
+  assert.equal(await heading(), jackets);
+  await close();
+  await checkGear("Everyday kit", /laptop|tablet|phone/i);
+  await close();
+  await button("My laptop").click();
   assert.equal(await heading(), "~/Projects");
+  assert.doesNotMatch(await page.locator("#subtitle").innerText(), gearNames);
   const files = page.locator(".folders details");
   const slugs = await files.evaluateAll((nodes) => nodes.map((el) => el.dataset.slug));
   assert(slugs.includes("julia") && !slugs.includes("larpyourresume"));
@@ -266,7 +282,7 @@ try {
       const input = await page.screenshot({
         omitBackground: true,
         style:
-          "body{background:transparent!important} #world{filter:none!important} #paper,header,.hud,#markers,#minimap{display:none!important}",
+          "body{background:transparent!important} #world{filter:none!important} #paper,header,.hud,#markers,#minimap,dialog,dialog::backdrop{display:none!important}",
       });
       execFileSync("cwebp", ["-quiet", "-q", "88", "-o", "public/world/" + name + ".webp", "--", "-"], {
         input,
@@ -279,6 +295,15 @@ try {
       await stop(page, i, { thumbnail: true });
       await render(name);
     }
+    // Keep the same projection as the thumbnails, but capture both sides of
+    // the outfit at higher resolution for the two zoomed-in fallback views.
+    await page.setViewportSize({ width: 1980, height: 1500 });
+    await page.keyboard.press("6");
+    await stop(page, 5, { thumbnail: true });
+    await button("Trail gear").click();
+    await render("gear");
+    await button("My backpack").click();
+    await render("pack");
     await page.setViewportSize({ width: 4000, height: 1320 });
     await page.goto(new URL("?panorama", url).href);
     await page.locator("#boot").waitFor({ state: "hidden" });
@@ -347,6 +372,20 @@ try {
       new URL(image.currentSrc).pathname === "/world/experience.webp"
     );
   });
+  await destinations(still).nth(5).tap();
+  await stop(still, 5);
+  for (const [label, view] of [
+    ["Trail gear", "gear"],
+    ["My backpack", "pack"],
+    ["Back to the jackets", "gear"],
+    ["Close", "projects"],
+  ]) {
+    await still.getByRole("button", { name: label, exact: true }).tap();
+    await still.waitForFunction((view) => {
+      const image = document.querySelector("#still");
+      return image.complete && image.naturalWidth && image.currentSrc.endsWith("/world/" + view + ".webp");
+    }, view);
+  }
   assert.deepEqual(errors, []);
   console.log("Touch, animated wheel travel and WebGL-disabled fallback passed");
 } finally {

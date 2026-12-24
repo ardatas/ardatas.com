@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { batch, box, group } from "./kit.js";
+import { dome, fossil } from "./embroidery.js";
 
 // Dimensions are in local pixels. Merge rigid parts separately so the joints
 // can move while the tiny details on each one cost a single draw.
@@ -134,6 +135,8 @@ function jacket(torso) {
       box(body, "#69758a", 0, y, -8.95, 8.8, 0.34, 0.27).rotation.z = s * 0.43;
     }
   }
+  fossil(body, 2.15, 8.3, 3.74, 3.2);
+  dome(body, 0, 11.84, -8.22, 2.28, true);
   batch(body);
 }
 

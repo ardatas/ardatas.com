@@ -109,7 +109,8 @@ path and `CHROMIUM_PATH` to a browser executable if needed. After changing
 the models or the default camera, run `node tests/world.mjs --thumbnails`
 with `cwebp` installed, then rebuild. The WebP images in `public/world/`
 serve both the map and the interactive fallback for browsers without WebGL 2.
-The same command renders `route.webp`, the full background for that fallback.
+The same command renders `route.webp` for the background and the higher-resolution
+`gear.webp` and `pack.webp` for the jacket and backpack views.
 
 ## Text portfolio portrait
 

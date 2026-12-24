@@ -63,6 +63,10 @@ export function createStillScene(canvas, onPlace) {
     zoom = 1;
   function draw() {
     if (index === undefined) return;
+    // The close-ups include finer stitching and the reverse view of the pack.
+    const tile = focus?.id === "gear" || focus?.id === "pack" ? focus.id : stops[index].id;
+    const src = "/world/" + tile + ".webp";
+    if (image.getAttribute("src") !== src) image.src = src;
     const width = innerWidth,
       height = innerHeight;
     const view = framing(width, height, focus, zoom, index);
@@ -102,7 +106,6 @@ export function createStillScene(canvas, onPlace) {
       index = i;
       zoom = 1;
       focus = null;
-      image.src = "/world/" + stops[i].id + ".webp";
       draw();
     },
     focus(next) {

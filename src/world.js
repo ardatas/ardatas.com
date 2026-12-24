@@ -116,7 +116,7 @@ function show(id, point) {
   };
   const span = spans[id] ?? (id === "contact" && location ? 3.65 : 6.25);
   scene.focus(
-    mode === "story" || mode === "computer" ? { point, span, actor, center: mode === "computer" } : null,
+    mode === "story" || mode === "computer" ? { id, point, span, actor, center: mode === "computer" } : null,
   );
   el("subtitle").textContent = stop.title + "  /  " + stop.category;
   const heading = node(body, "h2");
@@ -160,7 +160,7 @@ function show(id, point) {
     }
     node(body, "a", "Read the text portfolio ↗", "terminal").href = "/portfolio/";
   } else if (id === "files") {
-    el("subtitle").textContent = "Arda’s MacBook Pro";
+    el("subtitle").textContent = "Arda’s laptop";
     heading.textContent = "~/Projects";
     body.append(el("files").content.cloneNode(true));
     for (const button of body.querySelectorAll(".read")) {

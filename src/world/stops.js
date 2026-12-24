@@ -77,7 +77,7 @@ export const stops = [
     target: "files",
     spots: [
       ["gear", "Trail gear", -3.1, 1.78, -1.72],
-      ["files", "MacBook Pro", 1.58, 1.92, -1.58],
+      ["files", "My laptop", 1.58, 1.92, -1.58],
       ["devices", "Everyday kit", 3.38, 1.22, -0.86],
     ],
   },
@@ -89,7 +89,7 @@ export const stops = [
     label: "Read my posts",
     target: "posts",
     spots: [
-      ["vlogs", "YouTube", -3.15, 1.65, 0.05],
+      ["vlogs", "Vlogs", -3.15, 1.65, 0.05],
       ["posts", "Notebook", 1.65, 1.06, -0.15],
       ["contact", "My phone", 2.96, 1.29, -0.4],
     ],
@@ -244,16 +244,16 @@ export const pages = {
   ],
   gear: [
     "Packed for the trail",
-    "On the rail are my black North Face 1996 Nuptse puffer, navy and blue Arc’teryx Atom 2.0 and lighter black Atom 1.0 with a yellow lining.",
-    "I’m wearing my North Face Jester backpack and trail shoes. The amber sunglasses usually end up on my head.",
+    "I keep three jackets by my desk. There’s a black puffer, a blue jacket and a lighter black one with a yellow lining.",
+    "My sunglasses usually end up on top of my head.",
     [
       ["My backpack", "#pack"],
       ["Follow the trail", "@trail"],
     ],
   ],
   pack: [
-    "The North Face Jester",
-    "I brought my black backpack along for the whole walk, right down to the crisscrossed cord and the bottle in the side pocket.",
+    "My backpack",
+    "My black backpack has a crisscrossed cord down the back. I keep my water bottle in the side pocket.",
     "",
     [
       ["Back to the jackets", "#gear"],
@@ -262,7 +262,7 @@ export const pages = {
   ],
   devices: [
     "On my desk",
-    "I code on a silver MacBook Pro. Next to it are my large space gray iPad Pro and wired earbuds. My black iPhone 15 is on the other desk in the studio.",
+    "I code on the silver laptop. My tablet and wired earbuds are next to it, and my phone is over in the studio.",
     "",
     [
       ["Browse projects", "#files"],
@@ -282,7 +282,7 @@ export const pages = {
   ],
   vlogs: [
     "Behind the camera",
-    "My YouTube vlogs will appear here once I upload the first one.",
+    "I’ll share my first vlog here once it’s ready.",
     "",
     [["Find me online", "#contact"]],
   ],

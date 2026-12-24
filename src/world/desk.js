@@ -1,4 +1,5 @@
 import { batch, box, group, sign } from "./kit.js";
+import { dome, fossil } from "./embroidery.js";
 
 const navy = "#193761",
   ink = "#182031",
@@ -20,7 +21,7 @@ function jackets(parent) {
   }
   box(rail, navy, 0, 2.76, 0, 3.2, 0.085, 0.085);
   box(rail, oak, 0, 0.32, 0, 3.28, 0.12, 1);
-  // High baffles on the Nuptse, blue shell and yellow lining on the two Atoms.
+  // A quilted puffer and two lighter jackets.
   [
     [ink, dark, 5],
     [navy, blue, 2],
@@ -49,7 +50,8 @@ function jackets(parent) {
     }
     const z = i === 0 ? 0.298 : 0.218;
     box(coat, trim, 0, 0.045, z, 0.04, 1.36, 0.02);
-    box(coat, shell, 0.19, 0.45, z, 0.12, 0.07, 0.018);
+    if (i === 0) dome(coat, 0.2, 0.45, z + 0.006, 0.17);
+    else fossil(coat, 0.18, 0.45, z + 0.006, 0.28);
     for (const s of [-1, 1]) box(coat, dark, s * 0.24, -0.25, z, 0.04, 0.24, 0.017).rotation.z = s * 0.23;
   });
 }
