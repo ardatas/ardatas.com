@@ -444,6 +444,8 @@ footer {
   visibility: hidden;
 }
 .hint {
+  display: flex;
+  gap: 20px;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -458,6 +460,49 @@ footer {
   height: 25px;
   width: 19px;
   stroke-width: 1.75;
+}
+.arrows {
+  color: var(--blue);
+  font: 700 18px/1 var(--mono);
+  letter-spacing: 0.06em;
+}
+@media (max-width: 1240px) {
+  #hint {
+    display: none;
+  }
+}
+#pad {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 2vw, 14px);
+  width: 100%;
+}
+#pad:not([hidden]) ~ * {
+  display: none;
+}
+#pad .key {
+  min-width: clamp(43px, 13vw, 54px);
+  height: clamp(43px, 13vw, 52px);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#pad .primary {
+  padding: 0 14px;
+}
+#pad [data-key]:active {
+  background: var(--blue);
+  color: white;
+  box-shadow: none;
+  transform: translateY(4px);
+}
+[data-key="arrowleft"] svg {
+  transform: rotate(180deg);
+}
+[data-key="arrowup"] svg {
+  transform: rotate(-90deg);
+}
+[data-key="arrowdown"] svg {
+  transform: rotate(90deg);
 }
 .hint path {
   animation: wheel 2s infinite;
@@ -842,7 +887,7 @@ details[open] summary:after {
 }
 @media (hover: hover) {
   header button:hover,
-  .hint:hover,
+  .hint button:hover,
   summary:hover,
   .actions > *:hover,
   .folders a:hover,
@@ -1195,6 +1240,43 @@ details[open] summary:after {
   .tools button + button {
     border-left: none;
     border-top: 1px solid #1e395b40;
+  }
+}
+@media (any-pointer: coarse) {
+  .hint {
+    display: flex;
+    position: fixed;
+    left: var(--edge);
+    top: max(calc(env(safe-area-inset-top) + 108px), 17%);
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+  #walk {
+    background: var(--light);
+    color: var(--ink);
+    border: 2px solid;
+    border-radius: 6px;
+    padding: 0 12px;
+    min-height: 40px;
+    box-shadow: 0 4px var(--ink);
+    font: 400 22px/1 var(--pixel);
+  }
+  #hint {
+    display: none;
+  }
+}
+@media (any-pointer: coarse) and (max-width: 1080px), (any-pointer: coarse) and (max-aspect-ratio: 1.04) {
+  .hint {
+    top: max(calc(env(safe-area-inset-top) + 153px), calc(9.5vh + 94px), calc(46% - 41vw - 33px));
+  }
+}
+@media (any-pointer: coarse) and (max-height: 610px) and (orientation: landscape),
+  (any-pointer: coarse) and (max-height: 530px) {
+  .hint {
+    top: 48%;
+  }
+  #walk .arrows {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

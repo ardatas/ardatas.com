@@ -4,8 +4,10 @@ import { makeArda, makeLuna } from "./characters.js";
 import { makePlane } from "./plane.js";
 import { crossing } from "./crossings.js";
 import { isFlight, stops } from "./stops.js";
+import { gap } from "./navigation.js";
+import { Walker } from "./walker.js";
+import { createSprites } from "./sprites.js";
 
-const gap = 13.6;
 const params = new URLSearchParams(location.search);
 const isolated = params.has("island");
 const panorama = params.has("panorama");
@@ -19,7 +21,7 @@ const angle = 0.49;
 const pitch = 0.49;
 
 // Keep the full island between the top bar and the travel controls.
-function framing(width, height, focus, zoom, index, walk = 0) {
+function framing(width, height, focus, zoom, index, walk = 0, actors) {
   const compact = width / height <= 1.04;
   const stacked = width / height < 0.7;
   const short = width > height && height <= 610;
@@ -32,21 +34,30 @@ function framing(width, height, focus, zoom, index, walk = 0) {
   );
   const shift = index === 0 ? -1 : index === stops.length - 1 ? 1 : 0;
   const lead = clamp(0.47 - (6.2 * height * zoom) / (overviewH * width), 0, 0.105);
+  // Give short steps room on screen. Repeat the same gentle camera lag at
+  // each island so crossing the midpoint of a bridge is continuous.
+  const dx = actors ? actors.arda.x + 0.3 : 0;
+  const followX = dx - Math.sin((dx * 2 * Math.PI) / gap) / Math.max(1, zoom);
+  const followZ = actors ? (actors.arda.z - 1.65) * 0.74 + Math.max(0, zoom - 1) * 0.7 : 0;
   if (isolated) return { x: 0, y: 1.36, z: 0, h: tileHeight, offset: 0, lift: 0.014 };
   if (panorama) return { x: 0, y: 1.36, z: 0, h: (atlasWidth * height) / width, offset: 0, lift: 0 };
   return {
-    x: focus?.point[0] ?? 0,
+    x: focus?.point[0] ?? followX,
     y: focus?.point[1] ?? 1.36 - walk * 0.7,
-    z: focus?.point[2] ?? walk * 1.46,
+    z: focus?.point[2] ?? followZ + walk * 1.46,
     h: focus ? Math.max(focus.span, ((focus.span * height) / width) * 1.16) : overviewH / zoom,
-    offset: focus ? (!focus.center && !compact ? -0.192 : 0) : shift * lead,
+    offset: focus
+      ? !focus.center && !compact
+        ? -0.192
+        : 0
+      : shift * lead * clamp(1 + (shift * dx) / 5, 0, 1),
     lift: focus ? (!focus.center && compact ? 0.214 : 0) : (bottom - top) / (2 * height) - 0.015,
   };
 }
 
 // The still fallback keeps the same projection. An empty panorama joins
 // the islands, with Arda and Luna present only on the active tile.
-export function createStillScene(canvas, onPlace) {
+export function createStillScene(canvas, onPlace, walkedTo) {
   const atlas = new Image();
   atlas.id = "atlas";
   atlas.src = "/world/route.webp";
@@ -57,6 +68,8 @@ export function createStillScene(canvas, onPlace) {
   image.alt = "";
   image.draggable = false;
   canvas.replaceWith(atlas, image);
+  const drawSprites = createSprites(atlas.parentElement);
+  const walker = new Walker();
   let index,
     hitTest,
     focus,
@@ -69,7 +82,9 @@ export function createStillScene(canvas, onPlace) {
     if (image.getAttribute("src") !== src) image.src = src;
     const width = innerWidth,
       height = innerHeight;
-    const view = framing(width, height, focus, zoom, index);
+    const actors = walker.actors;
+    const closeup = tile === "gear" || tile === "pack";
+    const view = framing(width, height, focus, zoom, index, 0, actors);
     const unit = height / view.h;
     const project = (x, y, z) => {
       const dx = x - view.x,
@@ -96,20 +111,51 @@ export function createStillScene(canvas, onPlace) {
     image.style.width = (size * 660) / 500 + "px";
     image.style.left = cx + "px";
     image.style.top = cy + "px";
-    onPlace(project, false, view.h, null, index);
+    image.hidden = !!actors && !closeup;
+    drawSprites(project, unit, image.hidden ? actors : null);
+    onPlace(project, false, view.h, null, index, actors, walker.active);
+  }
+  let pending = false,
+    last = 0;
+  function tick(t) {
+    pending = false;
+    if (walker.active) {
+      const step = walker.step(t - last, index);
+      if (step.flight !== undefined) walker.reset(true);
+      const to = step.flight ?? step.index;
+      if (to !== index) walkedTo(to);
+      index = to;
+      if (walker.active) requestTick();
+    }
+    last = t;
+    draw();
+  }
+  function requestTick() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(tick);
   }
   window.addEventListener("resize", draw);
   return {
     still: true,
     destinationAt: (x, y) => hitTest?.(x, y),
+    key(key, down) {
+      walker.key(key, down);
+      requestTick();
+    },
+    stopWalking() {
+      walker.stop();
+      draw();
+    },
     travel(i) {
+      walker.reset();
       index = i;
       zoom = 1;
       focus = null;
       draw();
     },
     focus(next) {
-      focus = next;
+      focus = next?.id === "pack" ? { ...next, point: [-0.3, next.point[1], 1.65] } : next;
       draw();
     },
     zoom(multiplier) {
@@ -117,6 +163,7 @@ export function createStillScene(canvas, onPlace) {
       draw();
     },
     reset() {
+      walker.reset();
       zoom = 1;
       draw();
     },
@@ -192,7 +239,7 @@ function cloudBank(parent) {
   return bank;
 }
 
-export function createScene(canvas, onPlace) {
+export function createScene(canvas, onPlace, walkedTo) {
   if (isolated || panorama) canvas.parentElement.classList.add("isolated");
   const world = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 150);
@@ -218,6 +265,7 @@ export function createScene(canvas, onPlace) {
   world.add(sun, sun.target, new THREE.HemisphereLight("#fff7ec", "#ffe1d1", 1.94));
   const arda = makeArda();
   const luna = makeLuna();
+  const walker = new Walker();
   world.add(arda.root, luna.root);
   const islands = new Map();
   const crossings = new Map();
@@ -297,8 +345,10 @@ export function createScene(canvas, onPlace) {
     snap = true;
     draw();
   }
-  function travel(to, jump = false) {
+  function travel(to, jump = false, continuing = false) {
     island(to);
+    const departure = walker.actors;
+    walker.reset(continuing);
     focus = null;
     zoomedOut = false;
     zoom = 1;
@@ -318,10 +368,20 @@ export function createScene(canvas, onPlace) {
         plane ??= makePlane(world);
         clouds ??= cloudBank(world);
       }
+      // Start from the player's actual position, even partway across a bridge.
+      // A camera sweep lets a shortcut leave a side aisle without walking
+      // straight through the furniture on the way back to the main path.
+      if (departure) {
+        const offset = departure.arda.x + 0.3;
+        position += offset / gap;
+        view.x -= offset;
+      }
       const distance = Math.abs(to - position);
       journey = {
         from: position,
+        departure,
         flight,
+        sweep: !flight && (!!departure || distance > 1),
         distance,
         duration: flight ? 2650 : distance > 1 ? 850 + distance * 100 : 1750,
       };
@@ -339,6 +399,24 @@ export function createScene(canvas, onPlace) {
     const dt = Math.max(0, Math.min(70, t - last));
     last = t;
     const time = motion.matches ? 1 : t / 1000;
+    let walking = false;
+    if (!journey && walker.active) {
+      const step = walker.step(dt, goal, azimuth);
+      if (step.flight !== undefined) {
+        walkedTo(step.flight);
+        travel(step.flight, false, true);
+        return;
+      }
+      if (step.index !== goal) {
+        view.x += (goal - step.index) * gap;
+        position = goal = step.index;
+        walkedTo(goal);
+      }
+      walking = step.distance > 0;
+      stride += step.distance * 3.65;
+      placeMarkers = true;
+    }
+    const actors = walker.actors;
     let walk = 0,
       progress = 0,
       direction = 1;
@@ -349,7 +427,7 @@ export function createScene(canvas, onPlace) {
       const ease = (u) => (u < 0.18 ? (u * u) / 0.36 : u - 0.09);
       const u = fraction < 0.5 ? ease(fraction) / 0.82 : 1 - ease(1 - fraction) / 0.82;
       position = mix(journey.from, goal, u);
-      if (!journey.flight && journey.distance === 1) walk = Math.min(1, fraction * 8, (1 - fraction) * 8);
+      if (!journey.flight && !journey.sweep) walk = Math.min(1, fraction * 8, (1 - fraction) * 8);
       direction = Math.sign(goal - journey.from);
       if (fraction >= 1) {
         position = goal;
@@ -358,7 +436,8 @@ export function createScene(canvas, onPlace) {
     }
     const x = (panorama ? midpoint : position) * gap;
     const flying = !!journey?.flight;
-    const sweeping = journey?.distance > 1;
+    const sweeping = journey?.sweep;
+    const departure = progress < 0.5 ? journey?.departure : null;
     const arc = Math.sin(Math.PI * progress) ** 2;
     const lift = flying ? arc : 0;
     const altitude = Math.max(12, Math.min(18, (8 * height) / width)) * lift;
@@ -386,10 +465,10 @@ export function createScene(canvas, onPlace) {
     luna.root.scale.setScalar(1 - boarding);
     const travelX = Math.abs(x - previousX);
     previousX = x;
-    stride += travelX * 3.65;
+    if (!actors) stride += travelX * 3.65;
     const zoomFactor = zoomedOut ? 0.75 : zoom;
     const next = {
-      ...framing(width, height, focus, zoomFactor, goal, walk),
+      ...framing(width, height, focus, zoomFactor, goal, walk, actors),
       yaw: focus ? angle : azimuth,
       pitch: focus ? pitch : elevation,
       turn: focus?.actor === "pack" ? Math.PI : 0,
@@ -437,15 +516,26 @@ export function createScene(canvas, onPlace) {
     sun.position.set(x - (5 * radius) / 9, (10 * radius) / 9 + altitude, (6 * radius) / 9);
     sun.target.position.set(x, altitude, 0);
     const react = !motion.matches && focus?.actor;
-    arda.root.position.set(x - 0.3, 0.026, 1.65);
-    arda.root.rotation.y = mix(view.yaw - 0.27 + view.turn, direction * 1.51, walk);
-    luna.root.position.set(x + 0.92, 0.027, 1.65 + 0.08 * walk);
-    luna.root.rotation.y = mix(view.yaw - 0.23, direction * 1.51, walk);
+    const person = actors?.arda;
+    const cat = actors?.luna;
+    const pose = focus?.actor ? null : (actors ?? departure);
+    arda.root.position.set(x + (person?.x ?? -0.3), 0.026, person?.z ?? departure?.arda.z ?? 1.65);
+    arda.root.rotation.y = pose?.arda.yaw ?? mix(view.yaw - 0.27 + view.turn, direction * 1.51, walk);
+    const catX = departure ? departure.luna.x - departure.arda.x - 0.3 : 0.92;
+    const follow = cat && !walker.active ? smoothing : 1;
+    luna.root.position.lerp(
+      v.set(x + (cat?.x ?? catX), 0.027, cat?.z ?? departure?.luna.z ?? 1.65 + 0.08 * walk),
+      follow,
+    );
+    luna.root.rotation.y = pose?.luna.yaw ?? mix(view.yaw - 0.23, direction * 1.51, walk);
+    if (walking && !motion.matches) walk = 1;
     arda.update(time, stride, walk, react === "arda" ? 1 : 0);
     luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0);
     renderer.render(world, camera);
-    if (updateMarkers) onPlace(project, !!journey, h, flying ? { progress, lift } : null, position);
-    if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react)))) {
+    if (updateMarkers)
+      onPlace(project, !!journey, h, flying ? { progress, lift } : null, position, actors, walker.active);
+    if (walker.active) draw();
+    else if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react)))) {
       if (journey || moving) draw();
       else idleFrame = setTimeout(draw, 32);
     }
@@ -465,6 +555,17 @@ export function createScene(canvas, onPlace) {
   return {
     travel,
     destinationAt,
+    key(key, down) {
+      if (down && journey) return;
+      walker.key(key, down);
+      placeMarkers = true;
+      draw();
+    },
+    stopWalking() {
+      walker.stop();
+      placeMarkers = true;
+      draw();
+    },
     dispose() {
       events.abort();
       clearTimeout(idleFrame);
@@ -485,6 +586,8 @@ export function createScene(canvas, onPlace) {
       draw();
     },
     reset() {
+      walker.reset();
+      placeMarkers = true;
       zoom = 1;
       azimuth = angle;
       elevation = pitch;

@@ -95,6 +95,61 @@ async function swipe(page, from, to) {
   await session.detach();
 }
 
+const actor = '#markers .actor[aria-label="About Arda"]';
+
+// Keep the key down until the caller releases it. Measure displacement rather
+// than assuming a frame rate on software WebGL.
+async function walk(page, key, axis, distance) {
+  const start = await page.locator(actor).evaluate((el, axis) => Number(el.dataset[axis]), axis);
+  assert(Number.isFinite(start), "Missing actor coordinate " + axis);
+  await page.keyboard.down(key);
+  await page.waitForFunction(
+    ({ actor, axis, start, distance }) => {
+      const value = Number(document.querySelector(actor)?.dataset[axis]);
+      return (value - start) / distance >= 1;
+    },
+    { actor, axis, start, distance },
+    { timeout: 15000 },
+  );
+}
+
+async function checkWalking(page) {
+  const stopped = async () => {
+    const positions = await page.locator(actor).evaluate(async (el) => {
+      const frame = () => new Promise(requestAnimationFrame);
+      const position = () => [el.dataset.x, el.dataset.z];
+      await frame();
+      const start = position();
+      for (let i = 0; i < 8; i++) await frame();
+      return [start, position()];
+    });
+    assert.deepEqual(positions[1], positions[0], "Arda kept walking after keyup");
+  };
+  await walk(page, "ArrowUp", "z", -0.5);
+  await page.keyboard.up("ArrowUp");
+  await stopped();
+  await walk(page, "ArrowDown", "z", 0.4);
+  await page.keyboard.press("m");
+  await page.locator("dialog").waitFor();
+  await page.keyboard.up("ArrowDown");
+  await page.keyboard.press("Escape");
+  await page.locator("dialog").waitFor({ state: "hidden" });
+  await stopped();
+  await stop(page, 3);
+
+  // Start at the lab's spawn point and hold Right all the way to the office.
+  await page.keyboard.press("3");
+  await stop(page, 2);
+  await walk(page, "ArrowRight", "x", 2);
+  assert.equal(new URL(page.url()).hash, "#research");
+  await page.waitForURL((url) => url.hash === "#experience", { timeout: 30000 });
+  await page.keyboard.up("ArrowRight");
+  await stop(page, 3);
+  assert(await page.locator("#route").isHidden());
+  await stopped();
+  console.log("Arrow walking, release, dialog interruption and boardwalk crossing passed");
+}
+
 try {
   const page = await open();
   assert(await page.locator("#back").isHidden());
@@ -313,6 +368,15 @@ try {
   await page.close();
 
   const phone = await open({ phone: true });
+  await phone.locator("#walk").tap();
+  for (const key of ["arrowright", "arrowdown"]) {
+    await phone.locator('[data-key="' + key + '"]').tap();
+    await phone.evaluate(() => new Promise(requestAnimationFrame));
+  }
+  await phone.locator("#done").tap();
+  const { x, z } = await phone.locator(actor).evaluate((el) => ({ ...el.dataset }));
+  assert(+x > -0.3 && +z > 1.65, "On-screen arrows should move the player");
+  assert(await phone.locator("#pad").isHidden());
   await phone.locator("#luna").tap();
   assert.equal(await phone.locator("#heading").innerText(), "Luna");
   await phone.locator("#close").tap();
@@ -325,9 +389,11 @@ try {
   assert.equal(await phone.locator("dialog").isVisible(), false);
   await phone.close();
   const moving = await open({ motion: "no-preference" });
-  for (const i of [1, 0, 1, 2, 3]) {
-    await moving.mouse.wheel(0, i === 0 ? -160 : 160);
-    await moving.locator("#markers").waitFor({ state: "hidden" });
+  for (const [i, key] of [[1, "ArrowRight"], [0, "ArrowLeft"], [1], [2], [3]]) {
+    if (key) await moving.keyboard.down(key);
+    else await moving.mouse.wheel(0, 160);
+    await moving.locator("#markers").waitFor({ state: "hidden", timeout: 30000 });
+    if (key) await moving.keyboard.up(key);
     if (i !== 3) {
       await moving.locator("#route").waitFor();
       assert.deepEqual(
@@ -339,14 +405,15 @@ try {
     await stop(moving, i);
     assert(await moving.locator("#route").isHidden());
   }
+  await checkWalking(moving);
   // Change course while walking, then again while the plane is in the air.
   await moving.setViewportSize({ width: 390, height: 844 });
-  await moving.keyboard.press("ArrowLeft");
+  await moving.keyboard.press("PageUp");
   await moving.locator("#markers").waitFor({ state: "hidden" });
   await checkMinimap(moving, 2);
   await destinations(moving).first().click();
   await stop(moving, 0);
-  await moving.keyboard.press("ArrowRight");
+  await moving.keyboard.press("PageDown");
   await moving.locator("#route").waitFor();
   await checkMinimap(moving, 1);
   await destinations(moving).nth(5).click();
@@ -355,6 +422,11 @@ try {
   await moving.close();
   const still = await open({ flat: true, phone: true });
   await still.waitForFunction(() => document.querySelector("#atlas").naturalWidth === 4000);
+  await walk(still, "ArrowLeft", "x", -0.2);
+  await still.keyboard.up("ArrowLeft");
+  await walk(still, "ArrowRight", "x", 0.2);
+  await still.keyboard.up("ArrowRight");
+  await stop(still, 0);
   await still.locator("#next").tap();
   await stop(still, 1);
   await still.waitForFunction(() => document.querySelector("#still").naturalWidth === 660);

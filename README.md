@@ -91,18 +91,26 @@ The homepage opens in Munich. Choose **Fly to Istanbul** to visit İstanbul
 Erkek Lisesi, then return to Munich or continue to the TUM lab. Select a
 neighboring island or a stop on the minimap to travel there. Selecting a
 stop during a journey lands there immediately. Reduced motion skips travel
-animations. Scroll or swipe
-vertically to travel, drag sideways to rotate, and pinch or use + and − to
-zoom. Select a blue marker or a character for details. The arrow keys move
-between stops, M opens the map, R resets the camera and Esc closes a panel.
+animations.
+
+Hold the arrow keys to walk, or select **Walk** for on-screen arrows. Combine
+two directions to move diagonally. Luna follows across the bridges. Walk onto
+the striped runway at either end of a flight route to board the plane.
+Scroll, swipe vertically or press Page Up or Page Down to travel between
+stops. Drag sideways to rotate and pinch or use + and − to zoom. Select a blue
+marker or a character for details. M opens the map, R resets the camera and
+your position on the current island, and Esc closes a panel or the arrows.
 
 Edit `src/world/stops.js` for the route, marker positions, stories and links.
 The Three.js models live beside it. `src/world/scene.js` handles the camera
 and travel. `src/world/crossings.js` builds the boardwalks and flight paths.
+Keep the walkable areas in `src/world/navigation.js` aligned with the models.
+`src/world/walker.js` handles keyboard and touch movement for both renderers.
 The project folders in `src/templates/world.html` use the
 published and listed Markdown files in `posts/projects/`. The text portfolio
 and interactive MacBook remain at `/portfolio/`.
 
+Run `node --test tests/navigation.test.mjs` to check movement and collisions.
 With the build running under `pnpm preview`, run `node tests/world.mjs`
 using Playwright and Chromium. Set `PLAYWRIGHT_MODULE` to an external module
 path and `CHROMIUM_PATH` to a browser executable if needed. After changing
@@ -110,7 +118,9 @@ the models or the default camera, run `node tests/world.mjs --thumbnails`
 with `cwebp` installed, then rebuild. The WebP images in `public/world/`
 serve both the map and the interactive fallback for browsers without WebGL 2.
 The same command renders `route.webp` for the background and the higher-resolution
-`gear.webp` and `pack.webp` for the jacket and backpack views.
+`gear.webp` and `pack.webp` for the jacket and backpack views. Regenerate
+`walkers.webp` with `node scripts/render-walkers.mjs` after changing the
+characters or the default camera angle.
 
 ## Text portfolio portrait
 

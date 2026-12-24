@@ -1,5 +1,6 @@
 import "./world/world.css";
 import { ardaHeight } from "./world/characters.js";
+import { gap } from "./world/navigation.js";
 import { isFlight, stops, pages } from "./world/stops.js";
 import { createScene, createStillScene } from "./world/scene.js";
 
@@ -89,6 +90,7 @@ function read(slug) {
 
 function show(id, point) {
   if (!scene) return;
+  scene.stopWalking();
   if (!panel.open) opener = document.activeElement;
   const stop = stops[current];
   const mode = id === "map" || id === "help" ? id : id === "files" ? "computer" : "story";
@@ -97,11 +99,10 @@ function show(id, point) {
   opened = id;
   const location = stop.spots.find(([target]) => target === id);
   const actor = id === "luna" ? "luna" : id === "about" ? "arda" : id === "pack" ? "pack" : null;
-  point =
-    stop.focus?.[id] ??
+  const companion = pins.at(actor === "luna" ? -1 : -2);
+  point = stop.focus?.[id] ??
     point ??
-    location?.slice(2) ??
-    (actor === "luna" ? [0.92, 0.57, 1.65] : [-0.3, ardaHeight * 0.58, 1.65]);
+    location?.slice(2) ?? [companion.x, actor === "luna" ? 0.57 : ardaHeight * 0.58, companion.z];
   scene.overview(id === "map");
   const spans = {
     luna: 2.9,
@@ -141,13 +142,17 @@ function show(id, point) {
     heading.textContent = "How to explore";
     for (const [a, b] of [
       [
+        "Walk",
+        "Hold the arrow keys or tap Walk for on-screen arrows. Combine two directions to walk diagonally. Cross bridges on foot or walk onto a striped runway to fly.",
+      ],
+      [
         "Travel",
-        "Tap a nearby island, scroll, swipe vertically or use the arrow keys. Fly from Munich to my high school in Istanbul, then return to Munich for the lab.",
+        "Tap a nearby island, scroll, swipe vertically or press Page Up or Page Down to travel between stops.",
       ],
       [
         "Look around",
         (scene.still ? "This device is showing still views. " : "Drag sideways to rotate. ") +
-          "Pinch or press + and − to zoom. R resets the view.",
+          "Pinch or press + and − to zoom. R returns you to the center of the island.",
       ],
       ["Inspect", "Select the speech bubble, Luna or any blue marker. Press Esc to return."],
       [
@@ -214,6 +219,32 @@ el("reset").onclick = () => scene.reset();
 el("next").onclick = () => go(current === last ? 0 : current + 1);
 el("back").onclick = () => go(current - 1);
 
+const padControls = el("pad");
+function togglePad(open) {
+  scene.stopWalking();
+  padControls.hidden = !open;
+  el("walk").setAttribute("aria-expanded", String(open));
+  (open ? padControls.firstElementChild : el("walk")).focus({ preventScroll: true });
+}
+el("walk").onclick = () => togglePad(true);
+el("done").onclick = () => togglePad(false);
+for (const button of padControls.querySelectorAll("[data-key]")) {
+  const key = button.dataset.key;
+  button.onpointerdown = (event) => {
+    if (event.button !== 0) return;
+    button.setPointerCapture(event.pointerId);
+    scene.key(key, true);
+  };
+  button.onlostpointercapture = () => scene.key(key, false);
+  button.onclick = (event) => {
+    // Keyboard and assistive activation have no preceding pointer events.
+    if (event.detail === 0) {
+      scene.key(key, true);
+      scene.key(key, false);
+    }
+  };
+}
+
 function pin(id, label, x, y, z, style = "spot") {
   const button = node(markers, "button", style === "speech" ? label : "", style);
   button.setAttribute("aria-label", label);
@@ -252,13 +283,16 @@ function fitMarker(x, y, occupied) {
   }
 }
 
-const controls = document.querySelectorAll(".tools, .brand, header nav, #minimap, .step, .place, .hint");
+const controls = document.querySelectorAll(
+  ".tools, .brand, header nav, #minimap, .step, .place, .hint, #pad",
+);
 
-function place(project, traveling, h, flight, position) {
+function place(project, traveling, h, flight, position, actors, walking) {
   el("boot").hidden = true;
   document.querySelector(".hud").hidden = false;
   minimap.hidden = false;
-  locator.style.left = (100 * (position + 0.5)) / stops.length + "%";
+  const progress = actors ? Math.min(last, Math.max(0, position + (actors.arda.x + 0.3) / gap)) : position;
+  locator.style.left = (100 * (progress + 0.5)) / stops.length + "%";
   if (flight) {
     route.hidden = false;
     route.style.setProperty("--flown", flight.progress * 100 + "%");
@@ -271,23 +305,31 @@ function place(project, traveling, h, flight, position) {
   preview();
   if (traveling || opened) return;
   const unit = innerHeight / h;
+  for (const pin of [pins[0], pins.at(-2), pins.at(-1)]) {
+    const cat = pin.button.id === "luna";
+    const actor = cat ? actors?.luna : actors?.arda;
+    pin.x = actor?.x ?? (cat ? 0.92 : -0.3);
+    pin.z = actor?.z ?? 1.65;
+  }
   const speechButton = pins[0].button;
-  speechButton.hidden = false;
+  speechButton.hidden = !!walking;
   const speechWidth = speechButton.offsetWidth;
   const speechHeight = speechButton.offsetHeight;
   const [bx, by] = project(pins[0].x, pins[0].y, pins[0].z);
   const occupied = Array.from(controls, (button) => button.getBoundingClientRect());
-  occupied.push({
-    left: bx - speechWidth / 2,
-    right: bx + speechWidth / 2,
-    top: by - 29 - speechHeight / 2,
-    bottom: by - 29 + speechHeight / 2,
-  });
+  if (!walking)
+    occupied.push({
+      left: bx - speechWidth / 2,
+      right: bx + speechWidth / 2,
+      top: by - 29 - speechHeight / 2,
+      bottom: by - 29 + speechHeight / 2,
+    });
   for (const { x, y, z } of pins.slice(-2)) {
     const [cx, cy] = project(x, y, z);
     occupied.push({ left: cx - 16, right: cx + 16, top: cy - 17, bottom: cy + 17 });
   }
   for (const { button, x, y, z } of pins) {
+    if (walking && button === speechButton) continue;
     let [sx, sy] = project(x, y, z);
     if (button.classList.contains("spot")) {
       const target =
@@ -310,6 +352,8 @@ function place(project, traveling, h, flight, position) {
     button.hidden = outside && document.activeElement !== button;
     if (speech) button.style.marginTop = "-29px";
     if (button.classList.contains("actor")) {
+      button.dataset.x = x.toFixed(3);
+      button.dataset.z = z.toFixed(3);
       button.style.width = Math.max(34, unit * 0.91) + "px";
       button.style.height = Math.max(35, unit * (button.id === "luna" ? 0.95 : ardaHeight * 0.94)) + "px";
     }
@@ -334,8 +378,22 @@ function indexOf(id) {
 
 function go(i, jump = false, record = true) {
   if (i < 0 || i > last || (!jump && scene.traveling)) return;
-  preview();
   if (opened) clearPanel();
+  const cut = jump || i === current;
+  if (record && i !== current) history.pushState(null, "", "#" + stops[i].id);
+  selectStop(i);
+  scene.travel(i, cut);
+}
+
+// A continuous walk updates the map in place without restarting the camera
+// or adding a browser history entry every time we step across a bridge.
+function walkedTo(i) {
+  history.replaceState(null, "", "#" + stops[i].id);
+  selectStop(i);
+}
+
+function selectStop(i) {
+  preview();
   const stop = stops[i];
   markers.replaceChildren();
   markers.hidden = true;
@@ -374,8 +432,6 @@ function go(i, jump = false, record = true) {
       : stops[i + 1].title;
   if (i === 3) el("next").querySelector("span").textContent = "The club";
   if (i === 6) el("next").querySelector("span").textContent = "The trail";
-  if (record && i !== current) history.pushState(null, "", "#" + stop.id);
-  scene.travel(i, jump || i === current);
   current = i;
 }
 
@@ -426,8 +482,11 @@ window.addEventListener(
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || !scene || panel.open) return;
   const key = e.key.toLowerCase();
-  if (key === "arrowleft" || key === "arrowup" || key === "pageup") go(current - 1);
-  else if (key === "arrowright" || key === "arrowdown" || key === "pagedown") go(current + 1);
+  if (key.startsWith("arrow")) {
+    if (!e.repeat) scene.key(key, true);
+  } else if (key === "escape" && !padControls.hidden) togglePad(false);
+  else if (key === "pageup") go(current - 1);
+  else if (key === "pagedown") go(current + 1);
   else if (key === "home") go(0, true);
   else if (key === "end") go(last, true);
   else if (key === "+" || key === "=") scene.zoom(1.2);
@@ -438,6 +497,13 @@ window.addEventListener("keydown", (e) => {
   else if (/^[1-8]$/.test(key)) go(Number(key) - 1, true);
   else return;
   e.preventDefault();
+});
+window.addEventListener("keyup", (e) => {
+  if (e.key.startsWith("Arrow")) scene?.key(e.key.toLowerCase(), false);
+});
+window.addEventListener("blur", () => scene?.stopWalking());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) scene?.stopWalking();
 });
 
 const pointers = new Map();
@@ -498,17 +564,17 @@ stage.onpointercancel = (e) => {
 function fallback() {
   if (opened) clearPanel();
   scene?.dispose();
-  scene = createStillScene(el("world"), place);
+  scene = createStillScene(el("world"), place, walkedTo);
   restore();
 }
 el("world").addEventListener("webglcontextlost", fallback, { once: true });
 try {
   const canvas = el("world");
   scene = canvas.getContext("webgl2", { alpha: true, antialias: true })
-    ? createScene(canvas, place)
-    : createStillScene(canvas, place);
+    ? createScene(canvas, place, walkedTo)
+    : createStillScene(canvas, place, walkedTo);
 } catch (error) {
   console.warn("3D map unavailable", error);
-  scene = createStillScene(el("world"), place);
+  scene = createStillScene(el("world"), place, walkedTo);
 }
 restore();
