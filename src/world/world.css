@@ -25,6 +25,8 @@
   --blue: #134db7;
   --light: #fff9e9;
   --cream: #f6edd8;
+  --highlight: #ffe199;
+  --accent: #bd4d14;
   --edge: clamp(24px, 4.2vw, 88px);
   --pixel: Jersey, monospace;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
@@ -84,8 +86,8 @@ button {
 a:focus-visible,
 button:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #e57319;
-  outline-offset: 5px;
+  outline: 3px solid #df6619;
+  outline-offset: 3px;
 }
 button:disabled {
   opacity: 0.42;
@@ -295,17 +297,19 @@ header nav button {
   min-width: 0;
   min-height: 44px;
   aspect-ratio: 1.36;
+  border-radius: 6px;
 }
 #minimap img {
   width: 84%;
+  aspect-ratio: 660 / 500;
   pointer-events: none;
   filter: saturate(0.72) drop-shadow(0 3px 1px #71532833);
   transition:
-    transform 170ms,
-    filter 170ms;
+    transform 140ms ease-out,
+    filter 140ms ease-out;
 }
 #minimap button:is([aria-current="true"], :focus-visible) img {
-  transform: translateY(-7%) scale(1.25);
+  transform: translateY(-7%) scale(1.2);
   filter: drop-shadow(0 3px 0 var(--blue));
 }
 #minimap i {
@@ -348,8 +352,8 @@ header nav button {
   border-radius: 3px;
 }
 @media (hover: hover) {
-  #minimap button:is(:hover, .pointed) img {
-    transform: translateY(-12%) scale(1.2);
+  #minimap button:not([aria-current="true"]):is(:hover, .pointed) img {
+    transform: translateY(-7%) scale(1.14);
     filter: drop-shadow(0 3px 0 #e46119);
   }
   #minimap button:is(:hover, .pointed) span {
@@ -445,12 +449,14 @@ footer {
 }
 .hint {
   display: flex;
-  gap: 20px;
+  gap: 24px;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   bottom: 4px;
-  font: 600 13px/1.5 var(--mono);
+  font:
+    650 14px/1.5 DM,
+    sans-serif;
   letter-spacing: -0.02em;
   color: #3b5272;
   white-space: nowrap;
@@ -462,9 +468,37 @@ footer {
   stroke-width: 1.75;
 }
 .arrows {
+  display: flex;
+  gap: 3px;
+}
+.arrows kbd {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   color: var(--blue);
-  font: 700 18px/1 var(--mono);
-  letter-spacing: 0.06em;
+  background: var(--light);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 2px var(--ink);
+}
+.arrows svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+.hint .controller {
+  display: none;
+  width: 23px;
+  height: 20px;
+}
+#walk:is(:hover, :focus-visible) kbd {
+  background: var(--highlight);
+}
+@media (min-width: 1241px) and (max-width: 1520px) and (any-pointer: fine) {
+  .hint {
+    left: 53%;
+  }
 }
 @media (max-width: 1240px) {
   #hint {
@@ -492,8 +526,6 @@ footer {
 #pad [data-key]:active {
   background: var(--blue);
   color: white;
-  box-shadow: none;
-  transform: translateY(4px);
 }
 [data-key="arrowleft"] svg {
   transform: rotate(180deg);
@@ -503,14 +535,6 @@ footer {
 }
 [data-key="arrowdown"] svg {
   transform: rotate(90deg);
-}
-.hint path {
-  animation: wheel 2s infinite;
-}
-@keyframes wheel {
-  50% {
-    transform: translateY(4px);
-  }
 }
 .key,
 .tools,
@@ -552,10 +576,14 @@ footer {
   transform: translateY(-50%);
   z-index: 2;
   border-radius: 6px;
+  overflow: hidden;
 }
 .tools button {
   width: 44px;
   height: 44px;
+}
+.tools button:focus-visible {
+  outline-offset: -4px;
 }
 .tools button + button {
   border-left: 1px solid #1e395b40;
@@ -567,6 +595,15 @@ footer {
 #markers {
   pointer-events: none;
   overflow: hidden;
+  transition: opacity 115ms ease-out;
+}
+#markers.returning,
+body[data-panel] #markers {
+  opacity: 0;
+  transition: none;
+}
+#markers.returning button {
+  pointer-events: none;
 }
 #markers button {
   position: absolute;
@@ -580,6 +617,7 @@ footer {
 .actor:hover:after,
 .actor:focus-visible:after {
   content: "♥";
+  pointer-events: none;
   position: absolute;
   top: -28px;
   font-size: 26px;
@@ -594,9 +632,13 @@ footer {
   font: 400 25px/1 var(--pixel);
   z-index: 1;
 }
+.speech.walking {
+  visibility: hidden;
+}
 .speech:after,
 .speech:before {
   content: "";
+  pointer-events: none;
   position: absolute;
   top: 100%;
   left: calc(50% - 9px);
@@ -624,6 +666,9 @@ footer {
   background: var(--blue);
   border: 3px solid #fff8df;
   border-radius: 50%;
+  transition:
+    background-color 100ms,
+    scale 100ms;
   box-shadow:
     0 2px var(--ink),
     0 0 0 5px #fff9e944;
@@ -637,6 +682,7 @@ footer {
 }
 .spot span {
   display: none;
+  pointer-events: none;
   position: absolute;
   bottom: 90%;
   font: 400 21px/1.2 var(--pixel);
@@ -654,7 +700,7 @@ footer {
   display: block;
 }
 .spot:is(:hover, :focus-visible):before {
-  scale: 1.15;
+  scale: 1.1;
   background: #e46119;
 }
 #boot {
@@ -815,12 +861,12 @@ body[data-panel="help"] p {
   gap: 4px;
   font: 400 24px/1 var(--pixel);
   border: 2px solid transparent;
-  border-radius: 4px;
+  border-radius: 6px;
 }
-.places button[aria-current="true"],
-.places button:hover {
+.places button[aria-current="true"] {
   border-color: var(--blue);
   background: #dce7ee;
+  box-shadow: inset 0 -3px #134db726;
 }
 .places small {
   font-size: 10px;
@@ -885,7 +931,26 @@ details[open] summary:after {
   font-size: 14px;
   min-height: 30px;
 }
+.key,
+.tools button,
+.speech,
+#close,
+header button,
+.places button,
+.actions > * {
+  transition:
+    background-color 120ms,
+    color 120ms,
+    border-color 120ms;
+}
+.speech:after {
+  transition: border-top-color 120ms;
+}
 @media (hover: hover) {
+  .places button:not([aria-current="true"]):hover {
+    border-color: #e19947;
+    background: #ffedc5;
+  }
   header button:hover,
   .hint button:hover,
   summary:hover,
@@ -893,22 +958,28 @@ details[open] summary:after {
   .folders a:hover,
   .read:hover,
   .return:hover {
-    color: #bd4d14;
+    color: var(--accent);
   }
   .key:not(:disabled):hover,
   #close:hover,
   .tools button:hover,
   .speech:hover {
-    background: #ffe199;
+    background: var(--highlight);
     color: var(--ink);
   }
   .speech:hover:after {
-    border-top-color: #ffe199;
+    border-top-color: var(--highlight);
   }
 }
 .key:not(:disabled):active {
-  transform: translateY(4px);
-  box-shadow: none;
+  box-shadow:
+    inset 0 3px #142e5733,
+    0 1px var(--ink);
+}
+.tools button:active,
+#close:active {
+  background-color: #f2d293;
+  box-shadow: inset 0 3px #142e5726;
 }
 @media (max-width: 759px), (max-aspect-ratio: 1.04) {
   :root {
@@ -1261,6 +1332,13 @@ details[open] summary:after {
     box-shadow: 0 4px var(--ink);
     font: 400 22px/1 var(--pixel);
   }
+  #walk .arrows {
+    display: none;
+  }
+  #walk .controller {
+    display: block;
+    color: var(--blue);
+  }
   #hint {
     display: none;
   }
@@ -1275,7 +1353,7 @@ details[open] summary:after {
   .hint {
     top: 48%;
   }
-  #walk .arrows {
+  #walk .controller {
     display: none;
   }
 }

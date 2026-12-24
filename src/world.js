@@ -70,6 +70,8 @@ function preview(i) {
 }
 
 function clearPanel() {
+  // Don't expose the previous projection while the camera leaves a close-up.
+  markers.classList.add("returning");
   document.body.removeAttribute("data-panel");
   panel.close();
   opened = null;
@@ -156,7 +158,7 @@ function show(id, point) {
       node(link, "span", name);
     }
   } else if (id === "map") {
-    el("subtitle").textContent = "Munich · Home base";
+    el("subtitle").textContent = stop.title + " · " + stop.category;
     heading.textContent = "World map";
     const list = node(body, "div", "", "places");
     stops.forEach(({ title, id, category }, i) => {
@@ -309,31 +311,84 @@ function pin(id, label, x, y, z, style = "spot") {
   return { button, x, y, z };
 }
 
-// On phones and at oblique camera angles, different objects can project to
-// the same pixel. Find the closest free target around each projected point.
-function fitMarker(x, y, occupied) {
-  for (let radius = 0; radius <= 64; radius += 8) {
-    const count = radius ? 12 : 1;
-    for (let i = 0; i < count; i++) {
-      const a = (i * Math.PI) / 6;
-      const px = x + radius * Math.sin(a);
-      const py = y - radius * Math.cos(a);
-      if (px < 22 || px > innerWidth - 22 || py < 84 || py > innerHeight - 60) continue;
-      if (
-        occupied.some((r) => px > r.left - 21 && px < r.right + 21 && py > r.top - 21 && py < r.bottom + 21)
-      )
-        continue;
-      occupied.push({ left: px - 21, right: px + 21, top: py - 21, bottom: py + 21 });
-      return [px, py];
+// Keep each pin on the same side of nearby controls as the camera moves.
+// The nearest open point is either the anchor, an edge or a corner of
+// the exclusion rectangles. Sliding along those edges avoids snapping
+// between discrete radial slots on tiny changes in zoom.
+function fitMarker(pin, x, y, occupied) {
+  const prior = pin.offset;
+  const reach = 72;
+  const left = Math.max(23, x - reach);
+  const right = Math.min(innerWidth - 23, x + reach);
+  const top = Math.max(84, y - reach);
+  const bottom = Math.min(innerHeight - 60, y + reach);
+  if (left > right || top > bottom) return;
+  const blockers = occupied.filter(
+    (r) => r.right > left && r.left < right && r.bottom > top && r.top < bottom,
+  );
+  // Follow the model immediately. Relax the extra clearance toward zero
+  // gradually, so leaving an obstacle doesn't fling the pin back.
+  const movement = prior ? Math.hypot(x - prior.anchorX, y - prior.anchorY) : 0;
+  // Large cuts (reset, resize, instant zoom) need a fresh placement.
+  if (movement > 20) {
+    pin.dx = pin.dy = undefined;
+  }
+  const relax = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - movement);
+  const aimX = prior && movement <= 20 ? x + relax(prior.x) : x;
+  const aimY = prior && movement <= 20 ? y + relax(prior.y) : y;
+  const xs = [Math.min(right, Math.max(left, aimX))];
+  const ys = [Math.min(bottom, Math.max(top, aimY))];
+  for (const r of blockers) {
+    if (r.left >= left && r.left <= right) xs.push(r.left);
+    if (r.right >= left && r.right <= right) xs.push(r.right);
+    if (r.top >= top && r.top <= bottom) ys.push(r.top);
+    if (r.bottom >= top && r.bottom <= bottom) ys.push(r.bottom);
+  }
+  let best,
+    score = Infinity;
+  for (const px of xs) {
+    for (const py of ys) {
+      const cost = (px - aimX) ** 2 + (py - aimY) ** 2;
+      if (cost >= score) continue;
+      if (blockers.some((r) => px > r.left && px < r.right && py > r.top && py < r.bottom)) continue;
+      best = [px, py];
+      score = cost;
     }
   }
+  if (best) pin.offset = { x: best[0] - x, y: best[1] - y, anchorX: x, anchorY: y };
+  return best;
+}
+
+// Only the extra clearance is eased. The underlying point stays locked to
+// the 3D object even when the camera moves quickly. A newly blocked corner
+// can require moving to another edge without a continuous path between them.
+function slidePin(pin) {
+  pin.frame = null;
+  if (!pin.offset || !pin.button.isConnected) return;
+  const { x, y } = pin.offset;
+  const now = performance.now();
+  const dx = x - (pin.dx ?? x),
+    dy = y - (pin.dy ?? y);
+  const distance = Math.hypot(dx, dy);
+  const limit = 0.22 * Math.min(now - (pin.last ?? now), 70);
+  if (distance > limit && !pin.button.hidden) {
+    const rate = limit / distance;
+    pin.dx += dx * rate;
+    pin.dy += dy * rate;
+    pin.frame = requestAnimationFrame(() => slidePin(pin));
+  } else {
+    pin.dx = x;
+    pin.dy = y;
+  }
+  pin.last = now;
+  pin.button.style.translate = Math.round(pin.dx) + "px " + Math.round(pin.dy) + "px";
 }
 
 const controls = document.querySelectorAll(
   ".tools, .brand, header nav, #minimap, .step, .place, .hint, #pad",
 );
 
-function place(project, traveling, h, flight, position, actors, walking) {
+function place(project, traveling, h, flight, position, actors, walking, settling) {
   el("boot").hidden = true;
   document.querySelector(".hud").hidden = false;
   minimap.hidden = false;
@@ -348,8 +403,14 @@ function place(project, traveling, h, flight, position, actors, walking) {
     el("paper").style.removeProperty("--sky");
   }
   markers.hidden = traveling;
-  preview();
-  if (traveling || opened) return;
+  if (traveling || opened) {
+    preview();
+    return;
+  }
+  if (markers.classList.contains("returning")) {
+    if (settling && !walking) return;
+    markers.classList.remove("returning");
+  }
   const unit = innerHeight / h;
   for (const pin of [pins[0], pins.at(-2), pins.at(-1)]) {
     const cat = pin.button.id === "luna";
@@ -371,27 +432,33 @@ function place(project, traveling, h, flight, position, actors, walking) {
       node(speechButton, "kbd", "E");
     } else speechButton.removeAttribute("aria-keyshortcuts");
   }
-  speechButton.hidden = !!walking && !nearDesk;
+  // Retain the space above Arda while walking so pins don't jump into
+  // the bubble and then out again the moment the user releases the key.
+  speechButton.classList.toggle("walking", !!walking && !nearDesk);
+  speechButton.hidden = false;
   const speechWidth = speechButton.offsetWidth;
   const speechHeight = speechButton.offsetHeight;
   const [bx, tipY] = project(pins[0].x, pins[0].y, pins[0].z);
   // Keep the action below the minimap even at a steep zoom on short screens.
   const by = nearDesk ? Math.max(116, tipY) : tipY;
-  const occupied = Array.from(controls, (button) => button.getBoundingClientRect());
-  if (!speechButton.hidden)
-    occupied.push({
-      left: bx - speechWidth / 2,
-      right: bx + speechWidth / 2,
-      top: by - 29 - speechHeight / 2,
-      bottom: by - 29 + speechHeight / 2,
-    });
+  const occupied = [];
+  function reserve(cx, cy, width, height) {
+    const w = width / 2 + 22;
+    const h = height / 2 + 22;
+    occupied.push({ left: cx - w, right: cx + w, top: cy - h, bottom: cy + h });
+  }
+  for (const control of controls) {
+    const r = control.getBoundingClientRect();
+    if (r.width && r.height) reserve(r.x + r.width / 2, r.y + r.height / 2, r.width, r.height);
+  }
+  if (by >= 116) reserve(bx, by - 29, speechWidth, speechHeight);
   for (const { x, y, z } of pins.slice(-2)) {
     const [cx, cy] = project(x, y, z);
-    occupied.push({ left: cx - 16, right: cx + 16, top: cy - 17, bottom: cy + 17 });
+    reserve(cx, cy, 32, 34);
   }
-  for (const { button, x, y, z } of pins) {
-    if (button === speechButton && speechButton.hidden) continue;
-    let [sx, sy] = button === speechButton ? [bx, by] : project(x, y, z);
+  for (const pin of pins) {
+    const { button, x, y, z } = pin;
+    const [sx, sy] = button === speechButton ? [bx, by] : project(x, y, z);
     if (button.classList.contains("spot")) {
       const target =
         unit >= 16 &&
@@ -399,17 +466,23 @@ function place(project, traveling, h, flight, position, actors, walking) {
         sx <= innerWidth &&
         sy >= 0 &&
         sy <= innerHeight &&
-        fitMarker(sx, sy, occupied);
+        fitMarker(pin, sx, sy, occupied);
       if (!target && document.activeElement !== button) {
         button.hidden = true;
+        pin.offset = null;
         continue;
       }
-      if (target) [sx, sy] = target;
+      if (target) {
+        reserve(...target, 42, 42);
+        if (!pin.frame) slidePin(pin);
+      }
     }
     button.style.transform =
       "translate(" + Math.round(sx) + "px," + Math.round(sy) + "px) translate(-50%,-50%)";
     const speech = button.classList.contains("speech");
-    const outside = sx < 18 || sx > innerWidth - 18 || sy < (speech ? 116 : 84) || sy > innerHeight - 60;
+    const outside =
+      !button.classList.contains("spot") &&
+      (sx < 18 || sx > innerWidth - 18 || sy < (speech ? 116 : 84) || sy > innerHeight - 60);
     button.hidden = outside && document.activeElement !== button;
     if (speech) button.style.marginTop = "-29px";
     if (button.classList.contains("actor")) {
@@ -455,6 +528,7 @@ function walkedTo(i) {
 
 function selectStop(i) {
   preview();
+  markers.classList.remove("returning");
   const stop = stops[i];
   markers.replaceChildren();
   markers.hidden = true;

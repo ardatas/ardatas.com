@@ -91,7 +91,17 @@
           <h2 id="title" hidden></h2>
         </section>
         <div class="hint">
-          <button id="walk" aria-controls="pad" aria-expanded="false"><span class="arrows" aria-hidden="true">←↑↓→</span>Walk</button>
+          <button id="walk" aria-controls="pad" aria-expanded="false">
+            <span class="arrows" aria-hidden="true">
+              {% for angle in [180, -90, 90, 0] %}
+              <kbd><svg style="rotate:{{ angle }}deg"><use href="#right-icon"/></svg></kbd>
+              {% endfor %}
+            </span>
+            <svg class="controller" viewBox="0 0 24 18" aria-hidden="true">
+              <path d="M5 2h14v2h2v4h1v7h-4l-3-3H9l-3 3H2V8h1V4h2zM5 8h4M7 6v4M15 9h.4M18 6h.4"/>
+            </svg>
+            Walk
+          </button>
           <button id="hint" aria-label="Show exploration controls"><svg viewBox="0 0 20 26"><rect x="3" y="2" width="14" height="22" rx="7"/><path d="M10 6v5"/></svg>Scroll to travel</button>
         </div>
         <nav class="step" aria-label="Travel">

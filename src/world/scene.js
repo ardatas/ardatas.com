@@ -532,10 +532,13 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     else if (shot?.t > 0.16 && slowFrames >= 3 && renderer.getPixelRatio() > 0.65)
       renderer.setPixelRatio(0.65);
     const smoothing = snap || motion.matches || opening ? 1 : 1 - Math.exp(-dt / 136);
-    let moving = false;
+    let moving = false,
+      settling = false;
     for (const key in next) {
       view[key] = mix(view[key], next[key], smoothing);
-      moving ||= Math.abs(view[key] - next[key]) > 0.001;
+      const remaining = Math.abs(view[key] - next[key]);
+      moving ||= remaining > 0.001;
+      settling ||= remaining > 0.16;
     }
     const seated = THREE.MathUtils.smoothstep(view.seated, 0.04, 0.96);
     // Idle animation changes the models, but the marker coordinates are
@@ -626,7 +629,16 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       return;
     }
     if (updateMarkers)
-      onPlace(project, !!journey, h, flying ? { progress, lift } : null, position, actors, walker.active);
+      onPlace(
+        project,
+        !!journey,
+        h,
+        flying ? { progress, lift } : null,
+        position,
+        actors,
+        walker.active,
+        settling,
+      );
     if (walker.active) draw();
     else if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react || atLaptop)))) {
       if (journey || moving) draw();
@@ -667,6 +679,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     },
     focus(next) {
       focus = next;
+      placeMarkers = true;
       draw();
     },
     zoom(multiplier) {

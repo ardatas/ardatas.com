@@ -117,6 +117,45 @@ async function stop(page, i, { thumbnail = false } = {}) {
   if (!thumbnail) await checkMinimap(page, i);
 }
 
+async function checkSteadyControls(page) {
+  // A tiny pinch used to move this marker back and forth across the speech bubble.
+  await page.keyboard.press("5");
+  await stop(page, 4);
+  const points = await page.evaluate(async () => {
+    const marker = document.querySelector(".spot");
+    const samples = [];
+    for (const deltaY of [56.6, 0.1, -0.1, 0.1, -0.1]) {
+      window.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, deltaY, cancelable: true }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { x, y, width, height } = marker.getBoundingClientRect();
+      const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+      samples.push({ x, y, reachable: marker.contains(hit) });
+    }
+    return samples;
+  });
+  assert(
+    points.every((p) => p.reachable),
+    "A pin disappeared or became unreachable during zoom",
+  );
+  for (const p of points) {
+    assert(Math.hypot(p.x - points[0].x, p.y - points[0].y) < 4, "Pin jumped " + JSON.stringify(points));
+  }
+  await page.keyboard.press("1");
+  await stop(page, 0);
+
+  // The press effect must leave the entire button under the pointer.
+  const next = page.locator("#next");
+  const before = await next.boundingBox();
+  await page.mouse.move(before.x + before.width / 2, before.y + 2);
+  await page.mouse.down();
+  const pressed = await next.boundingBox();
+  await page.mouse.up();
+  assert.deepEqual(pressed, before, "Press moved the travel button out from under the pointer");
+  await stop(page, 1);
+  await page.keyboard.press("1");
+  await stop(page, 0);
+}
+
 async function swipe(page, from, to) {
   const session = await page.context().newCDPSession(page);
   for (const [type, y] of [
@@ -271,6 +310,7 @@ try {
   assert(await page.locator("#back").isHidden());
   assert.equal(await page.locator(".place > :not(h2)").count(), 0);
   assert.equal(await page.locator("#intro").textContent(), "a curious mind based in Munich");
+  await checkSteadyControls(page);
   const close = async () => {
     await page.keyboard.press("Escape");
     await page.locator("dialog").waitFor({ state: "hidden" });
