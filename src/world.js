@@ -1,10 +1,11 @@
 import "./world/world.css";
-import { stops, pages } from "./world/stops.js";
+import { isFlight, stops, pages } from "./world/stops.js";
 import { createScene, createStillScene } from "./world/scene.js";
 
 const el = (id) => document.getElementById(id);
 const stage = el("stage");
 const markers = el("markers");
+const route = el("route");
 const panel = document.querySelector("dialog");
 const body = el("content");
 const pad = (n) => String(n).padStart(2, "0");
@@ -68,13 +69,18 @@ function show(id, point) {
   opened = id;
   const location = stop.spots.find(([target]) => target === id);
   const actor = id === "luna" ? "luna" : id === "about" ? "arda" : id === "pack" ? "pack" : null;
-  point ??= location?.slice(2) ?? (actor === "luna" ? [0.92, 0.57, 1.65] : [-0.3, 1.24, 1.65]);
+  point =
+    stop.focus?.[id] ??
+    point ??
+    location?.slice(2) ??
+    (actor === "luna" ? [0.92, 0.57, 1.65] : [-0.3, 1.24, 1.65]);
   scene.overview(id === "map");
   const spans = {
     luna: 2.9,
     about: 4.7,
     pack: 3.6,
     gear: 4.6,
+    school: 6.7,
     devices: 3.5,
     files: 4,
     posts: 3.8,
@@ -88,7 +94,7 @@ function show(id, point) {
   const heading = node(body, "h2");
   heading.id = "heading";
   if (id === "map") {
-    el("subtitle").textContent = "Istanbul → Munich";
+    el("subtitle").textContent = "Munich · Home base";
     heading.textContent = "World map";
     const list = node(body, "div", "", "places");
     stops.forEach(({ title, id, category }, i) => {
@@ -106,7 +112,10 @@ function show(id, point) {
     el("subtitle").textContent = "Game controls";
     heading.textContent = "How to explore";
     for (const [a, b] of [
-      ["Travel", "Scroll, swipe up or down, or use the arrow keys to walk between stops."],
+      [
+        "Travel",
+        "Scroll, swipe up or down, or use the arrow keys. Fly from Munich to my high school in Istanbul, then return to Munich for the lab.",
+      ],
       [
         "Look around",
         (scene.still ? "This device is showing still views. " : "Drag sideways to rotate. ") +
@@ -129,12 +138,13 @@ function show(id, point) {
   } else {
     const [title, first, second, links = []] = pages[id];
     if (actor || id === "contact") el("subtitle").textContent = actor ? "Travel companion" : "Contacts";
-    if (id === "about") el("subtitle").textContent = "Istanbul → Munich";
+    if (id === "about") el("subtitle").textContent = "Munich, Germany";
     if (id === "pack") el("subtitle").textContent = "Trail gear";
     heading.textContent = title;
     for (const p of [first, second]) if (p) node(body, "p", p);
     const actions = node(body, "div", "", "actions");
     for (const [label, href] of links) {
+      if (href === "@" + stop.id) continue;
       const slug = href.match(/^\/projects\/([\w-]+)\.html$/)?.[1];
       let action;
       if (href.startsWith("#")) action = () => show(href.slice(1));
@@ -182,11 +192,19 @@ function pin(id, label, x, y, z, style = "spot") {
   return { button, x, y, z };
 }
 
-function place(project, walking, h) {
+function place(project, traveling, h, flight) {
   el("boot").hidden = true;
   document.querySelector(".hud").hidden = false;
-  markers.hidden = walking;
-  if (walking || opened) return;
+  if (flight) {
+    route.hidden = false;
+    route.style.setProperty("--flown", flight.progress * 100 + "%");
+    el("paper").style.setProperty("--sky", flight.lift);
+  } else if (!route.hidden) {
+    route.hidden = true;
+    el("paper").style.removeProperty("--sky");
+  }
+  markers.hidden = traveling;
+  if (traveling || opened) return;
   const unit = innerHeight / h;
   const speechButton = pins[0].button;
   const speechWidth = speechButton.offsetWidth;
@@ -233,7 +251,7 @@ function indexOf(id) {
 }
 
 function go(i, jump = false, record = true) {
-  if (i < 0 || i > last) return;
+  if (i < 0 || i > last || (!jump && scene.traveling)) return;
   if (opened) clearPanel();
   const stop = stops[i];
   markers.replaceChildren();
@@ -245,10 +263,32 @@ function go(i, jump = false, record = true) {
     pin("luna", "Meet Luna", 0.92, 0.5, 1.65, "actor"),
   ];
   pins.at(-1).button.id = "luna";
+  const home = stop.id === "munich";
+  const inIstanbul = stop.id === "istanbul";
+  if (isFlight(current, i)) {
+    route.firstElementChild.textContent = inIstanbul ? "MUC" : "IST";
+    route.lastElementChild.textContent = inIstanbul ? "IST" : "MUC";
+    route.classList.toggle("reverse", i < current);
+  }
+  el("intro").hidden = !home;
+  el("title").hidden = home;
   el("title").textContent = stop.title;
   el("category").textContent = pad(i + 1) + " / " + pad(stops.length) + "  ·  " + stop.category;
-  el("back").disabled = i === 0;
-  el("next").querySelector("span").textContent = i === last ? "Start over" : stops[i + 1].title;
+  el("back").hidden = home;
+  el("back").querySelector("span").hidden = !inIstanbul;
+  const flyBack = isFlight(i, i - 1);
+  el("back").setAttribute("aria-label", flyBack ? "Fly to " + stops[i - 1].title : "Previous stop");
+  el("back")
+    .querySelector("use")
+    .setAttribute("href", flyBack ? "#plane-icon" : "#right-icon");
+  el("next")
+    .querySelector("use")
+    .setAttribute("href", isFlight(i, i + 1) ? "#plane-icon" : "#right-icon");
+  el("next").querySelector("span").textContent = home
+    ? "Fly to Istanbul"
+    : i === last
+      ? "Start over"
+      : stops[i + 1].title;
   if (i === 3) el("next").querySelector("span").textContent = "The club";
   if (i === 6) el("next").querySelector("span").textContent = "The trail";
   if (record && i !== current) history.pushState(null, "", "#" + stop.id);

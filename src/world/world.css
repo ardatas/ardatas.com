@@ -117,6 +117,13 @@ h2 {
     radial-gradient(#9c896733 0.9px, transparent 1.1px) center / 20px 20px,
     linear-gradient(180deg, #f9f1df 15%, #f4e8cf);
 }
+#paper:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#a6d9fc, #e0f3ff 78%, #fff8e4);
+  opacity: var(--sky, 0);
+}
 #paper:after {
   content: "";
   position: absolute;
@@ -284,6 +291,55 @@ footer {
   color: var(--ink);
   text-wrap: balance;
 }
+#intro {
+  font-size: clamp(36px, 4.05vw, 72px);
+  line-height: 0.87;
+  white-space: nowrap;
+}
+#intro span {
+  color: var(--blue);
+}
+#route {
+  position: absolute;
+  top: max(calc(env(safe-area-inset-top) + 77px), 17%);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  color: var(--ink);
+  font: 400 clamp(24px, 3vw, 37px) / 1 var(--pixel);
+  pointer-events: none;
+  padding: 5px 14px;
+  background: #fffaf0ec;
+  border: 2px solid;
+  border-radius: 6px;
+  box-shadow: 0 3px var(--ink);
+}
+#route.reverse {
+  flex-direction: row-reverse;
+}
+#route.reverse i {
+  transform: scaleX(-1);
+}
+#route i {
+  position: relative;
+  width: min(185px, 29vw);
+  border-top: 2px dashed #17398688;
+}
+#route svg {
+  position: absolute;
+  top: -1px;
+  left: var(--flown);
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  color: var(--blue);
+}
+#route:not([hidden]) ~ .tools,
+#route:not([hidden]) ~ footer {
+  visibility: hidden;
+}
 .hint {
   position: absolute;
   left: 50%;
@@ -324,6 +380,10 @@ footer {
   justify-content: center;
   gap: 16px;
   border-radius: 6px;
+}
+#back:has(span:not([hidden])) {
+  padding: 0 16px;
+  gap: 9px;
 }
 #back svg {
   transform: rotate(180deg);
@@ -778,6 +838,9 @@ details[open] summary:after {
   .place h2 {
     font-size: clamp(37px, 10.8vw, 56px);
   }
+  #intro {
+    font-size: clamp(34px, 10.3vw, 52px);
+  }
   .eyebrow {
     font-size: 12px;
     justify-content: center;
@@ -834,7 +897,12 @@ details[open] summary:after {
     font-size: 9px;
   }
 }
-@media (max-width: 370px) {
+@media (max-width: 389px) {
+  .step:has(#back span:not([hidden])) .key {
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 21px;
+  }
   header nav svg {
     display: none;
   }
@@ -842,7 +910,11 @@ details[open] summary:after {
     font-size: 30px;
   }
 }
-@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1.04) {
+@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 1.04),
+  (min-aspect-ratio: 7/10) and (max-width: 759px) {
+  #intro {
+    font-size: 5.3vw;
+  }
   .tools {
     top: max(95px, 11vh);
   }
@@ -858,7 +930,56 @@ details[open] summary:after {
     justify-content: start;
   }
 }
+@media (min-aspect-ratio: 7/10) and (max-width: 539px) {
+  footer {
+    gap: 8px;
+  }
+  .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .step .key {
+    font-size: 21px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  #back:has(span:not([hidden])) {
+    padding: 0 10px;
+  }
+}
+@media (min-aspect-ratio: 7/10) and (max-width: 449px) {
+  .step {
+    flex: none;
+  }
+  .step .key {
+    font-size: min(5.6vw, 21px);
+  }
+  #back span {
+    display: none;
+  }
+  .place h2 {
+    font-size: 8vw;
+  }
+}
+@media (max-width: 920px) {
+  .hint {
+    display: none;
+  }
+}
+@media (min-width: 760px) and (min-aspect-ratio: 1.04) and (max-aspect-ratio: 1.31) {
+  .tools {
+    flex-direction: row;
+    top: max(115px, 13vh);
+  }
+  .tools button + button {
+    border-top: 0;
+    border-left: 1px solid #1e395b40;
+  }
+}
 @media (max-height: 600px) and (orientation: landscape) {
+  #intro {
+    font-size: clamp(23px, 4.3vw, 34px);
+  }
   .tools {
     top: 45%;
     flex-direction: column;

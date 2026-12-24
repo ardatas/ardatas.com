@@ -1,4 +1,5 @@
 import { batch, box, group, tree } from "./kit.js";
+import { school } from "./school.js";
 
 const ivory = "#fff1cd";
 const ochre = "#db9748";
@@ -126,80 +127,9 @@ function galata(g) {
   box(tower, ivory, 0.357, 5.109, 0.022, 0.077, 0.077, 0.014).rotation.z = Math.PI / 4;
 }
 
-function house(g, x, z, width, height, wall, shutters, awning, hip) {
-  const home = group(g, x, 0, z);
-  box(home, wall, 0, height / 2, 0, width, height, 2.12);
-  box(home, ivory, 0, 0.11, 0, width + 0.03, 0.22, 2.15);
-  box(home, ivory, 0, 1.16, 0, width + 0.055, 0.09, 2.18);
-  box(home, frame, -0.41, 0.58, 1.089, 0.51, 1.16, 0.08);
-  box(home, ink, -0.41, 0.566, 1.13, 0.394, 1.04, 0.052);
-  box(home, brass, -0.29, 0.45, 1.16, 0.06, 0.06, 0.04);
-  box(home, frame, 0.331, 0.61, 1.09, 0.851, 0.8, 0.075);
-  box(home, ink, 0.331, 0.61, 1.13, 0.769, 0.716, 0.052);
-  box(home, glass, 0.331, 0.68, 1.16, 0.724, 0.443, 0.029);
-  box(home, ivory, 0.331, 0.61, 1.182, 0.049, 0.716, 0.047);
-
-  // The cantilevered bay and its two stepped corbels are the deep window
-  // characteristic of the old waterfront houses.
-  const bay = hip ? 0.245 : 0.071;
-  box(home, wall, 0, (1.22 + height) / 2, 1.06, width - 0.22, height - 1.22, bay * 2);
-  box(home, ivory, 0, 1.255, 1.06, width - 0.136, 0.107, bay * 2 + 0.045);
-  for (const direction of both) {
-    box(home, frame, direction * 0.59, 1.176, 1.06, 0.12, 0.12, bay * 1.5);
-    box(home, ivory, direction * (width / 2 - 0.053), height / 2, 1.073, 0.09, height, 0.053);
-  }
-
-  const rows = height > 2.94 ? 2 : 1;
-  for (let j = 0; j < rows; j++) {
-    const y = 1.25 + ((j + 0.5) * (height - 1.25)) / rows;
-    for (const dx of [-0.485, 0, 0.485]) {
-      const front = 1.06 + bay;
-      box(home, ivory, dx, y, front, 0.41, 0.713, 0.141);
-      box(home, ink, dx, y, front + 0.08, 0.304, 0.591, 0.064);
-      box(home, glass, dx, y + 0.084, front + 0.114, 0.244, 0.313, 0.021);
-      box(home, ivory, dx, y + 0.108, front + 0.123, 0.305, 0.044, 0.03);
-      box(home, shutters, dx - 0.191, y, front + 0.068, 0.097, 0.672, 0.074);
-    }
-    if (j === 0) flowerBox(home, 0.38, y - 0.331, 1.26 + bay, 0.797);
-    for (const direction of both) {
-      for (const dz of [-0.562, 0.05, 0.662]) {
-        box(home, ivory, (direction * width) / 2, y, dz, 0.099, 0.72, 0.435);
-        box(home, shutters, (direction * width) / 2, y, dz, 0.121, 0.584, 0.322);
-        box(home, ink, (direction * width) / 2, y, dz, 0.135, 0.418, 0.252);
-      }
-    }
-  }
-  for (let i = -4; i <= 4; i++) {
-    const stripe = i % 2 ? ivory : awning;
-    const dx = (i * width) / 9;
-    box(home, stripe, dx, 1.057, 1.383, width / 9, 0.084, 0.708).rotation.x = 0.27;
-    box(home, stripe, dx, 0.911, 1.714, width / 9, 0.137, 0.076);
-  }
-  box(home, frame, 0, height, 0, width + 0.177, 0.127, 2.584);
-  for (let j = 0; j < 5; j++) {
-    box(
-      home,
-      j % 2 ? "#cf5e3d" : tile,
-      0,
-      height + 0.114 + 0.106 * j,
-      0,
-      width + 0.199 - 0.367 * j,
-      0.108,
-      2.593 - (hip ? 0.405 : 0) * j,
-    );
-  }
-  box(home, wall, -0.343, height + 0.418, -0.594, 0.27, 0.61, 0.27);
-  box(home, tile, -0.343, height + 0.742, -0.594, 0.34, 0.091, 0.34);
-  if (!hip) {
-    box(home, ink, 0.201, height + 0.963, -0.796, 0.027, 0.874, 0.027);
-    for (let j = 0; j < 3; j++) {
-      box(home, ink, 0.201, height + 1.364 - 0.117 * j, -0.796, 0.61 - 0.133 * j, 0.029, 0.028);
-    }
-  }
-}
-
 function tram(g) {
-  const car = group(g, 2.96, 0, 0.184);
+  const car = group(g, 3.53, 0, 0.32);
+  car.scale.setScalar(0.797);
   for (const i of both) {
     box(car, slate, 0, 0.02, i * 0.265, 3.61, 0.04, 0.081);
     box(car, ink, i * 0.716, 0.14, 0, 0.27, 0.205, 0.699);
@@ -360,16 +290,14 @@ export function istanbul(parent) {
   bosphorus(street);
   lifeRing(street, 3.542);
   galata(street);
-  house(street, -1.035, -1.824, 1.811, 2.51, "#f1b859", "#338e85", scarlet, true);
-  house(street, 0.794, -2.063, 1.827, 3.181, "#68a7bd", ink, cobalt, false);
-  house(street, 2.563, -2.199, 1.693, 2.643, "#db7254", "#297065", "#369c91", true);
-  house(street, 4.143, -2.291, 1.51, 3.06, "#f0d7a8", cobalt, scarlet, false);
+  school(street);
   lamppost(street, -2, 0.48);
-  lamppost(street, 1.025, 0.48);
+  lamppost(street, 0.469, 0.338);
+  flowerBox(street, -0.417, 0.11, 0.266, 1.162);
   tram(street);
   flowerBox(street, -3.769, 0.123, 0.502, 1.324);
   tree(street, -4.371, 0, -0.078, 0.77);
-  tree(street, -1.889, 0, -2.974, 0.81);
+  tree(street, -1.341, 0, 0.044, 0.58);
   batch(street);
   const motion = [
     vapur(parent),

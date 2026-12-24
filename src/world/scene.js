@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { box, group, batch } from "./kit.js";
 import { makeArda, makeLuna } from "./characters.js";
-import { stops } from "./stops.js";
+import { makePlane } from "./plane.js";
+import { isFlight, stops } from "./stops.js";
 
 const gap = 16;
 const clamp = THREE.MathUtils.clamp;
@@ -93,7 +94,8 @@ export function createStillScene(canvas, onPlace) {
 
 function floor(parent, index) {
   const part = group(parent);
-  const end = index === 0 ? 2.55 : 3.8;
+  const waterfront = stops[index].id === "istanbul";
+  const end = waterfront ? 2.55 : 3.8;
   const depth = end + 3.8;
   const z = end - depth / 2;
   box(part, "#2d4265", 0, -0.43, z, 9.98, 0.32, depth);
@@ -104,7 +106,7 @@ function floor(parent, index) {
     : index === 2
       ? ["#9aaec3", "#abbacc", "#afc6d3"]
       : ["#e7c994", "#f3d9aa", "#eccf99", "#efd5a2"];
-  const rows = index === 0 ? 12 : 14;
+  const rows = waterfront ? 12 : 14;
   const step = depth / rows;
   for (let j = 0; j < rows; j++) {
     const count = isWood ? 4 : 12;
@@ -127,9 +129,34 @@ function floor(parent, index) {
     for (let i = 0; i < 8; i++) {
       box(part, "#b17f54", 4.98 * s, -0.22, ((i + 0.5) * depth) / 8 - 3.8, 0.05, 0.16, depth / 8 - 0.03);
     }
-    if (index) box(part, "#51759b", s * 4.4, -0.452, 3.8, 0.18, 0.18, 0.025);
+    if (!waterfront) box(part, "#51759b", s * 4.4, -0.452, 3.8, 0.18, 0.18, 0.025);
   }
   batch(part);
+}
+
+// The cloud layer follows the climb. Keep the nearer clouds below the wings.
+function cloudBank(parent) {
+  const bank = group(parent);
+  for (const [x, y, z, size] of [
+    [-6.4, -1.8, -2.2, 1.15],
+    [-3.6, 0.6, -4.4, 0.84],
+    [1.4, 0.9, -5.3, 1.35],
+    [6.8, -1.9, -3.1, 1.25],
+    [-2.5, -3, 2.8, 1.45],
+    [3.8, -2, 4.7, 1.22],
+    [-6.7, -3.2, 4.8, 0.83],
+    [7, -2.6, 3.3, 0.72],
+  ]) {
+    const puff = group(bank, x, y, z);
+    puff.userData.size = size;
+    box(puff, "#98bfea", 0, 0, 0, 2.52, 0.38, 1.14);
+    box(puff, "#fffdf3", 0, 0.23, 0, 2.62, 0.29, 1.24);
+    box(puff, "#fffdf3", -0.24, 0.52, 0, 1.66, 0.35, 1.03);
+    box(puff, "#fffdf3", -0.36, 0.82, 0, 0.78, 0.26, 0.83);
+    box(puff, "#e4f2ff", 0.85, 0.35, 0.17, 0.58, 0.32, 0.78);
+    batch(puff);
+  }
+  return bank;
 }
 
 // The boardwalk only appears between stops. Its posts and the travelers
@@ -179,6 +206,7 @@ export function createScene(canvas, onPlace) {
   world.add(arda.root, luna.root);
   const islands = new Map();
   const bridges = [];
+  let plane, clouds;
   function island(i) {
     if (!islands.has(i)) {
       const root = group(world, gap * i);
@@ -228,6 +256,7 @@ export function createScene(canvas, onPlace) {
     azimuth = angle;
     elevation = pitch;
     start = performance.now();
+    placeMarkers = true;
     const cut = jump || motion.matches || position === undefined || Math.abs(to - position) > 1.25;
     if (cut) {
       snap = true;
@@ -235,7 +264,16 @@ export function createScene(canvas, onPlace) {
       previousX = position * gap;
       journey = null;
     } else {
-      journey = { from: position, duration: Math.max(450, Math.abs(to - position) * 1850) };
+      const flight = isFlight(goal, to);
+      if (flight) {
+        plane ??= makePlane(world);
+        clouds ??= cloudBank(world);
+      }
+      journey = {
+        from: position,
+        flight,
+        duration: flight ? 2650 : Math.max(450, Math.abs(to - position) * 1850),
+      };
     }
     goal = to;
     draw();
@@ -251,14 +289,16 @@ export function createScene(canvas, onPlace) {
     last = t;
     const time = motion.matches ? 1 : t / 1000;
     let walk = 0,
+      progress = 0,
       direction = 1;
     if (journey) {
       const fraction = motion.matches ? 1 : clamp((t - start) / journey.duration, 0, 1);
+      progress = fraction;
       // Ease into a constant speed for the middle of the crossing.
       const ease = (u) => (u < 0.18 ? (u * u) / 0.36 : u - 0.09);
       const u = fraction < 0.5 ? ease(fraction) / 0.82 : 1 - ease(1 - fraction) / 0.82;
       position = mix(journey.from, goal, u);
-      walk = Math.min(1, fraction * 8, (1 - fraction) * 8);
+      if (!journey.flight) walk = Math.min(1, fraction * 8, (1 - fraction) * 8);
       direction = Math.sign(goal - journey.from);
       if (fraction >= 1) {
         position = goal;
@@ -266,6 +306,30 @@ export function createScene(canvas, onPlace) {
       }
     }
     const x = position * gap;
+    const flying = !!journey?.flight;
+    const lift = flying ? Math.sin(Math.PI * progress) ** 2 : 0;
+    const altitude = Math.max(12, Math.min(18, (8 * height) / width)) * lift;
+    const boarding = flying ? THREE.MathUtils.smoothstep(Math.min(progress, 1 - progress), 0.015, 0.145) : 0;
+    if (plane) {
+      plane.visible = flying;
+      clouds.visible = flying && lift > 0.37;
+      if (flying) {
+        plane.position.set(x, 1.13 + altitude, 1.65);
+        plane.scale.setScalar(boarding * (0.5 + 0.65 * lift));
+        plane.rotation.set(
+          0.16 * Math.sin(2 * Math.PI * progress),
+          direction > 0 ? 0 : Math.PI + 0.87,
+          0.34 * Math.cos(progress * Math.PI),
+          "YZX",
+        );
+        clouds.position.set(((journey.from + goal) * gap) / 2, altitude, 0);
+        const growth = THREE.MathUtils.smoothstep(lift, 0.37, 0.69);
+        for (const puff of clouds.children) puff.scale.setScalar(puff.userData.size * growth);
+      }
+    }
+    arda.root.visible = luna.root.visible = boarding < 1;
+    arda.root.scale.setScalar(1 - boarding);
+    luna.root.scale.setScalar(1 - boarding);
     const travelX = Math.abs(x - previousX);
     previousX = x;
     stride += travelX * 3.65;
@@ -274,7 +338,7 @@ export function createScene(canvas, onPlace) {
       if (root.visible) model.update(time);
     }
     for (const path of bridges) if (path) path.visible = false;
-    if (journey) {
+    if (journey && !flying) {
       const a = Math.floor(position);
       if (a < stops.length - 1) {
         const path = (bridges[a] ??= bridge(world, a * gap));
@@ -299,7 +363,8 @@ export function createScene(canvas, onPlace) {
     const updateMarkers = snap || moving || placeMarkers || motion.matches;
     placeMarkers = moving || !!journey;
     snap = false;
-    const h = view.h,
+    // Track the altitude directly so the camera stays level with the jet on descent.
+    const h = mix(view.h, Math.max(8, (9.2 * height) / width), lift),
       w = (h * width) / height;
     Object.assign(camera, {
       left: -w * (0.5 + view.offset),
@@ -308,12 +373,12 @@ export function createScene(canvas, onPlace) {
       bottom: -h * (0.5 + view.lift),
     });
     camera.updateProjectionMatrix();
-    origin.set(x + view.x, view.y, view.z);
+    origin.set(x + view.x, view.y + altitude, mix(view.z, 1.65, lift));
     camera.position.setFromSphericalCoords(36, Math.PI / 2 - view.pitch, view.yaw).add(origin);
     camera.lookAt(origin);
     camera.updateMatrixWorld();
-    sun.position.set(x - 5, 10, 6);
-    sun.target.position.x = x;
+    sun.position.set(x - 5, 10 + altitude, 6);
+    sun.target.position.set(x, altitude, 0);
     const react = !motion.matches && focus?.actor;
     arda.root.position.set(x - 0.3, 0.026, 1.65);
     arda.root.rotation.y = mix(view.yaw - 0.27 + view.turn, direction * 1.51, walk);
@@ -322,7 +387,7 @@ export function createScene(canvas, onPlace) {
     arda.update(time, stride, walk, react === "arda" ? 1 : 0);
     luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0);
     renderer.render(world, camera);
-    if (updateMarkers) onPlace(project, !!journey, h);
+    if (updateMarkers) onPlace(project, !!journey, h, flying ? { progress, lift } : null);
     if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react)))) {
       if (journey || moving) draw();
       else idleFrame = setTimeout(draw, 32);

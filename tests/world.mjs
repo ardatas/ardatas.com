@@ -7,7 +7,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
   args: ["--enable-unsafe-swiftshader"],
 });
-const stops = ["istanbul", "munich", "research", "experience", "community", "projects", "studio", "trail"];
+const stops = ["munich", "istanbul", "research", "experience", "community", "projects", "studio", "trail"];
 const errors = [];
 
 async function open({ motion = "reduce", flat = false, phone = false } = {}) {
@@ -59,7 +59,8 @@ async function swipe(page, from, to) {
 
 try {
   const page = await open();
-  assert(await page.locator("#back").isDisabled());
+  assert(await page.locator("#back").isHidden());
+  assert.equal(await page.locator("#intro").textContent(), "a curious mind based in Munich");
   const close = async () => {
     await page.keyboard.press("Escape");
     await page.locator("dialog").waitFor({ state: "hidden" });
@@ -72,7 +73,16 @@ try {
   assert.equal(await heading(), "Luna");
   await close();
   assert(await page.locator(".speech").evaluate((el) => document.activeElement === el));
-  const markerX = async () => Math.round((await button("Galata Tower").boundingBox()).x);
+  await button("Fly to Istanbul").click();
+  await stop(page, 1);
+  assert(await page.locator("#route").isHidden());
+  await button("İstanbul Erkek Lisesi").click();
+  assert.equal(await heading(), "İstanbul Erkek Lisesi");
+  assert.match(await page.locator("dialog").innerText(), /German Abitur/);
+  await page.locator("dialog").getByRole("button", { name: "Fly to Munich" }).click();
+  await stop(page, 0);
+  assert(await page.locator("#intro").isVisible());
+  const markerX = async () => Math.round((await button("Life in Munich").boundingBox()).x);
   const before = await markerX();
   await button("Zoom in").click();
   await page.waitForFunction(
@@ -139,8 +149,11 @@ try {
 
   for (const [width, height] of [
     [320, 568],
+    [375, 667],
     [390, 844],
+    [480, 640],
     [768, 1024],
+    [800, 730],
     [844, 390],
     [1280, 720],
   ]) {
@@ -149,7 +162,11 @@ try {
       await page.keyboard.press(String(i + 1));
       await stop(page, i);
       const blocked = await page.evaluate(() =>
-        [...document.querySelectorAll("#markers button,header button,.tools button,.step button")]
+        [
+          ...document.querySelectorAll(
+            "#markers button,header button,.tools button,.step button:not([hidden])",
+          ),
+        ]
           .filter((el) => {
             const r = el.getBoundingClientRect();
             return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
@@ -157,9 +174,25 @@ try {
           .map((el) => el.ariaLabel || el.id),
       );
       assert.deepEqual(blocked, [], width + "px " + stops[i] + " has obscured controls: " + blocked);
+      if (i < 2) {
+        const title = await page.locator(i ? "#title" : "#intro").boundingBox();
+        const nav = await page.locator(".step").boundingBox();
+        assert(
+          title.y + title.height <= nav.y || title.x + title.width <= nav.x,
+          width + "px title overlaps navigation",
+        );
+        const hint = await page.locator("#hint").boundingBox();
+        if (hint) assert(hint.x + hint.width <= nav.x, width + "px hint overlaps navigation");
+        assert(
+          await page
+            .locator("#next span")
+            .evaluate((el) => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1),
+          width + "px button label wraps",
+        );
+      }
     }
   }
-  console.log("All eight stops have reachable markers and controls at five sizes");
+  console.log("All eight stops have reachable markers and controls at eight sizes");
   if (process.argv.includes("--thumbnails")) {
     await page.setViewportSize({ width: 660, height: 500 });
     for (const [i, name] of stops.entries()) {
@@ -188,10 +221,18 @@ try {
   assert.equal(await phone.locator("dialog").isVisible(), false);
   await phone.close();
   const moving = await open({ motion: "no-preference" });
-  for (const direction of [1, -1]) {
-    await moving.mouse.wheel(0, direction * 160);
+  for (const i of [1, 0, 1, 2, 3]) {
+    await moving.mouse.wheel(0, i === 0 ? -160 : 160);
     await moving.locator("#markers").waitFor({ state: "hidden" });
-    await stop(moving, direction > 0 ? 1 : 0);
+    if (i !== 3) {
+      await moving.locator("#route").waitFor();
+      assert.deepEqual(
+        await moving.locator("#route span").allTextContents(),
+        i === 1 ? ["MUC", "IST"] : ["IST", "MUC"],
+      );
+    } else assert(await moving.locator("#route").isHidden());
+    await stop(moving, i);
+    assert(await moving.locator("#route").isHidden());
   }
   await moving.close();
   const still = await open({ flat: true, phone: true });
@@ -199,7 +240,7 @@ try {
   await stop(still, 1);
   await still.waitForFunction(() => document.querySelector("#still").naturalWidth === 660);
   await still.locator(".speech").tap();
-  assert.equal(await still.locator("#heading").innerText(), "Computer science");
+  assert.equal(await still.locator("#heading").innerText(), "İstanbul Erkek Lisesi");
   assert.deepEqual(errors, []);
   console.log("Touch, animated wheel travel and WebGL-disabled fallback passed");
 } finally {

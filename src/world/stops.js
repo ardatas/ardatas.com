@@ -6,30 +6,31 @@ import { trail } from "./trail.js";
 
 export const stops = [
   {
+    id: "munich",
+    title: "Munich",
+    category: "Home base",
+    build: munich,
+    label: "Hi, I’m Arda!",
+    target: "about",
+    spots: [
+      ["munich", "Life in Munich", -3.1, 3.5, -1.25],
+      ["tum", "Computer science at TUM", 1.05, 2.7, -1.25],
+      ["garching", "U6 to Garching", 3.68, 1.55, 0.28],
+    ],
+  },
+  {
     id: "istanbul",
     title: "Istanbul",
     category: "Hometown",
     build: istanbul,
-    label: "Hi, I’m Arda!",
-    target: "about",
+    label: "My high school",
+    target: "school",
     spots: [
       ["roots", "Galata Tower", -3.05, 3.18, -0.65],
       ["ferry", "The Bosphorus", -2.32, 0.78, 3.17],
-      ["school", "School days", 2.96, 1, 0.32],
+      ["school", "İstanbul Erkek Lisesi", 1.525, 3.74, -0.32],
     ],
-  },
-  {
-    id: "munich",
-    title: "Munich",
-    category: "University",
-    build: munich,
-    label: "Life at TUM",
-    target: "tum",
-    spots: [
-      ["munich", "My home now", -3.1, 3.5, -1.25],
-      ["tum", "Computer science", 1.05, 2.2, -1.25],
-      ["garching", "U6 to Garching", 3.68, 1.55, 0.28],
-    ],
+    focus: { school: [1.525, 2.05, -1.02] },
   },
   {
     id: "research",
@@ -107,13 +108,18 @@ export const stops = [
   },
 ];
 
+export function isFlight(from, to) {
+  return Math.abs(to - from) === 1 && (stops[from]?.id === "istanbul" || stops[to]?.id === "istanbul");
+}
+
 export const pages = {
   about: [
     "Arda Taş",
-    "I’m from Istanbul and now live in Munich. I study computer science at TUM, work on industrial AI at the university and build software at Uhrwerk.AI.",
+    "I live in Munich, where I study computer science at TUM, work on industrial AI at the university and build software at Uhrwerk.AI. I grew up in Istanbul.",
     "The little tortoiseshell walking with me is Luna. Try tapping her.",
     [
       ["Meet Luna", "#luna"],
+      ["Visit Istanbul", "@istanbul"],
       ["Get in touch", "#contact"],
       ["Full portfolio", "/portfolio/"],
     ],
@@ -121,23 +127,32 @@ export const pages = {
   roots: [
     "Istanbul",
     "I grew up in Istanbul. Here on the European side of the Bosphorus, Galata Tower rises behind the ferry landing.",
-    "A little further along this path is the city where I study today.",
+    "Across the Golden Horn, in Cağaloğlu, is the school where I spent five years.",
     [
       ["My school", "#school"],
-      ["Go to Munich", "@munich"],
+      ["Fly to Munich", "@munich"],
     ],
   ],
   ferry: [
     "Across the Bosphorus",
-    "This is where my map starts. From the waterfront in Istanbul, follow Luna and me to Munich, my research lab and my desk.",
+    "Istanbul is the city I grew up in. From the ferry you can see both sides of the Bosphorus, Europe on one side and Asia on the other.",
     "",
-    [["Travel to Munich", "@munich"]],
+    [
+      ["My high school", "#school"],
+      ["Fly to Munich", "@munich"],
+    ],
   ],
   school: [
-    "Istanbul Erkek Lisesi",
-    "I attended Istanbul Erkek Lisesi from September 2020 to June 2025 and completed my German Abitur there.",
-    "After school I moved to Munich to study computer science.",
-    [["Visit TUM", "@munich"]],
+    "İstanbul Erkek Lisesi",
+    "This was my high school from September 2020 to June 2025. I earned my German Abitur here before moving to Munich to study computer science at TUM.",
+    "The school occupies the former Düyun-u Umumiye building in Cağaloğlu.",
+    [
+      ["Fly to Munich", "@munich"],
+      [
+        "School building and history",
+        "https://istanbulerkeklisesi.meb.k12.tr/icerikler/okulbinamiz_125845.html",
+      ],
+    ],
   ],
   luna: [
     "Luna",
@@ -277,7 +292,7 @@ export const pages = {
     "If you’re building something you’d like to tell me about, I’d love to hear from you.",
     [
       ["Get in touch", "#contact"],
-      ["Back to Istanbul", "@istanbul"],
+      ["Back to Munich", "@munich"],
     ],
   ],
   contact: [

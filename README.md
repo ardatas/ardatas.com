@@ -87,7 +87,9 @@ in and saving shared notes. The board loads its PaperCrumple bundle on demand.
 
 ## 3D homepage
 
-The homepage follows Arda and Luna across eight stops. Scroll or swipe
+The homepage opens in Munich. Choose **Fly to Istanbul** to visit İstanbul
+Erkek Lisesi, then return to Munich or continue to the TUM lab. The flight
+is skipped when reduced motion is enabled. Scroll or swipe
 vertically to travel, drag sideways to rotate, and pinch or use + and − to
 zoom. Select a blue marker or a character for details. The arrow keys move
 between stops, M opens the map, R resets the camera and Esc closes a panel.
