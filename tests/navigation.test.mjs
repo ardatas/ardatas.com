@@ -6,6 +6,20 @@ import { Walker } from "../src/world/walker.js";
 const lane = 1.65;
 const close = (x, expected) => assert.ok(Math.abs(x - expected) < 1e-8, `${x} ≠ ${expected}`);
 
+function finishWalk(walker, index) {
+  for (let frame = 0; frame < 200 && walker.active; frame++) {
+    const before = index * gap + walker.actors.arda.x;
+    const step = walker.step(16, index);
+    assert.equal(step.flight, undefined);
+    index = step.index;
+    const x = walker.actors.arda.x;
+    assert.ok(Math.abs(x) <= gap / 2, "The stop should change at the midpoint");
+    assert.ok(Math.abs(index * gap + x - before) < 1, "The walker skipped part of the crossing");
+  }
+  assert.equal(walker.active, false);
+  return index;
+}
+
 test("only Istanbul and Munich share a flight, in either direction", () => {
   const flights = [];
   for (let from = -1; from <= 8; from++) {
@@ -39,11 +53,48 @@ test("a held arrow traverses the whole route with one flight each way", () => {
     assert.equal(index, final);
     assert.deepEqual(boarded, flights);
     walker.key(key, false);
-    assert.equal(walker.active, false);
+    assert.equal(finishWalk(walker, index), final);
   }
 });
 
-test("WASD matches the arrows and keeps moving when the matching arrow is released", () => {
+test("releasing at either end of each bridge walks to the next stop and no farther", () => {
+  for (let i = 1; i < 7; i++) {
+    for (const direction of [1, -1]) {
+      const from = direction > 0 ? i : i + 1;
+      const key = direction > 0 ? "arrowright" : "arrowleft";
+      const walker = new Walker();
+      walker.key(key, true);
+      for (let frame = 0; frame < 100; frame++) {
+        assert.equal(walker.step(16, from).index, from);
+        if (direction * walker.actors.arda.x > 4.5) break;
+      }
+      walker.key(key, false);
+      assert.ok(direction * walker.actors.arda.x > 4.5);
+      assert.equal(walker.active, true);
+      assert.equal(finishWalk(walker, from), from + direction);
+      close(walker.actors.arda.x, -0.3);
+      close(walker.actors.arda.z, lane);
+    }
+  }
+});
+
+test("tapping D jumps in place and lands without walking", () => {
+  const walker = new Walker();
+  walker.key("d", true, 0);
+  assert.equal(walker.step(40, 3, undefined, 40).distance, 0);
+  walker.key("d", false, 80);
+  let peak = 0;
+  for (let frame = 1; frame <= 100 && walker.active; frame++) {
+    const step = walker.step(16, 3, undefined, 80 + frame * 16);
+    assert.equal(step.distance, 0);
+    peak = Math.max(peak, walker.height);
+  }
+  assert.ok(peak > 0.9);
+  close(walker.height, 0);
+  assert.equal(walker.active, false);
+});
+
+test("held WASD matches the arrows and keeps moving when the matching arrow is released", () => {
   for (const [letter, arrow] of [
     ["w", "arrowup"],
     ["a", "arrowleft"],
@@ -53,17 +104,20 @@ test("WASD matches the arrows and keeps moving when the matching arrow is releas
     const walker = new Walker();
     const reference = new Walker();
     reference.key(arrow, true);
+    let now = 0;
     for (const [key, down] of [
       [letter, true],
       [arrow, true],
       [arrow, false],
     ]) {
-      walker.key(key, down);
-      walker.step(40, 3);
+      walker.key(key, down, now);
+      now += 200;
+      walker.step(40, 3, undefined, now);
       reference.step(40, 3);
       assert.deepEqual(walker.actors, reference.actors, letter);
+      assert.equal(walker.height, 0);
     }
-    walker.key(letter, false);
+    walker.key(letter, false, now);
     assert.equal(walker.active, false);
   }
 });

@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1f8131d0b843">
   <link rel="preload" href="/world/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/world/jersey-10-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/world.css?v=36667c4a505b">
-  <script defer src="/world.js?v=eb9af9ff57d3"></script>
+  <link rel="stylesheet" href="/world.css?v=8746dd71e4e7">
+  <script defer src="/world.js?v=c86e86bf51d5"></script>
 </head>
 <body>
   <script>
@@ -60,7 +60,7 @@
   <main>
     <div id="stage">
       <div id="landscape">
-        <canvas id="world" aria-label="Arda and Luna’s 3D journey. Use WASD or the arrow keys to walk, drag to rotate and scroll to travel."></canvas>
+        <canvas id="world" aria-label="Arda and Luna’s 3D journey. Hold WASD or the arrow keys to walk, tap D to jump, drag to rotate and scroll to travel."></canvas>
       </div>
       <div id="markers"></div>
     </div>
@@ -85,6 +85,7 @@
           <button class="key" data-key="arrowup" aria-label="Walk up"><svg><use href="#right-icon"/></svg></button>
           <button class="key" data-key="arrowdown" aria-label="Walk down"><svg><use href="#right-icon"/></svg></button>
           <button class="key" data-key="arrowright" aria-label="Walk right"><svg><use href="#right-icon"/></svg></button>
+          <button class="key" id="jump" aria-keyshortcuts="D">Jump</button>
           <button class="key primary" id="done">Done</button>
         </div>
         <section class="place" aria-live="polite">
@@ -92,7 +93,7 @@
           <h2 id="title" hidden></h2>
         </section>
         <div class="hint">
-          <button id="walk" aria-controls="pad" aria-expanded="false">
+          <button id="walk" aria-controls="pad" aria-expanded="false" title="Hold WASD or the arrow keys to walk">
             <svg class="controller" viewBox="0 0 24 18" aria-hidden="true">
               <path d="M5 2h14v2h2v4h1v7h-4l-3-3H9l-3 3H2V8h1V4h2zM5 8h4M7 6v4M15 9h.4M18 6h.4"/>
             </svg>
@@ -110,6 +111,7 @@
               <span>or</span><kbd>WASD</kbd>
             </span>
           </button>
+          <button id="jump-key" aria-keyshortcuts="D" title="Tap D to jump. Hold D to walk right.">Jump <kbd aria-hidden="true">D</kbd></button>
           <button id="hint" aria-label="Show exploration controls"><svg viewBox="0 0 20 26"><rect x="3" y="2" width="14" height="22" rx="7"/><path d="M10 6v5"/></svg>Scroll to travel</button>
         </div>
         <nav class="step" aria-label="Travel">

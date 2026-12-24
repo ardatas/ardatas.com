@@ -1,4 +1,4 @@
-import { gap, move } from "./navigation.js";
+import { bridgeEntrance, gap, lane, move } from "./navigation.js";
 
 const up = ["arrowup", "w"];
 const left = ["arrowleft", "a"];
@@ -6,6 +6,8 @@ const down = ["arrowdown", "s"];
 const right = ["arrowright", "d"];
 const walkKeys = new Set([...up, ...left, ...down, ...right]);
 export const isWalkKey = (key) => walkKeys.has(key);
+const holdDelay = 150;
+const jumpDuration = 640;
 
 // Both renderers use the same world coordinates. Only the marker positions
 // and camera target are relative to the island we're currently visiting.
@@ -14,8 +16,27 @@ export class Walker {
   taps = new Set();
   actors = null;
   trail = [];
+  crossing;
+  rightAt = null;
+  jumpTime = null;
 
-  key(key, down) {
+  key(key, down, now = performance.now()) {
+    // A quick D tap jumps in place. Only a hold starts walking right.
+    // Check the deadline on release too, in case no frame ran while held.
+    if (key === "d" && down) {
+      this.rightAt = now + holdDelay;
+      return;
+    }
+    if (key === "d" && this.rightAt !== null) {
+      if (now < this.rightAt) this.jumpTime ??= 0;
+      else this.taps.add("d");
+      this.rightAt = null;
+      return;
+    }
+    if (key === "jump") {
+      if (down) this.jumpTime ??= 0;
+      return;
+    }
     if (down) {
       this.held.add(key);
       this.taps.add(key);
@@ -23,16 +44,37 @@ export class Walker {
   }
 
   get active() {
-    return this.held.size > 0 || this.taps.size > 0;
+    return (
+      this.held.size > 0 ||
+      this.taps.size > 0 ||
+      this.crossing !== undefined ||
+      this.rightAt !== null ||
+      this.jumpTime !== null
+    );
   }
 
-  stop() {
-    this.held.clear();
-    this.taps.clear();
+  get jumpPhase() {
+    return (this.jumpTime ?? 0) / jumpDuration;
+  }
+
+  get height() {
+    // Leave room at both ends of the arc to bend the knees on the ground.
+    const air = (this.jumpPhase - 0.1) / 0.76;
+    return Math.max(0, 4 * 1.08 * air * (1 - air));
+  }
+
+  stop(keepKeys = false) {
+    if (!keepKeys) {
+      this.held.clear();
+      this.taps.clear();
+      this.rightAt = null;
+    }
+    this.crossing = undefined;
+    this.jumpTime = null;
   }
 
   reset(continuing = false) {
-    if (!continuing) this.stop();
+    this.stop(continuing);
     this.actors = null;
     this.trail = [];
   }
@@ -57,22 +99,43 @@ export class Walker {
     }
   }
 
-  step(dt, index, cameraYaw = 0.49) {
+  step(dt, index, cameraYaw = 0.49, now = performance.now()) {
     this.yaw = cameraYaw;
+    if (this.rightAt !== null && now >= this.rightAt) {
+      this.held.add("d");
+      this.rightAt = null;
+    }
+    if (this.jumpTime !== null) {
+      this.jumpTime += Math.min(70, dt);
+      if (this.jumpTime >= jumpDuration) this.jumpTime = null;
+    }
     // Keep a tap even if the key went down and up between rendered frames.
     // Track keys separately so releasing W while holding ↑ keeps walking.
     const pressed = (keys) => Number(keys.some((key) => this.held.has(key) || this.taps.has(key)));
-    const dx = pressed(right) - pressed(left);
-    const dz = pressed(down) - pressed(up);
+    let dx = pressed(right) - pressed(left);
+    let dz = pressed(down) - pressed(up);
     const elapsed = Math.max(this.taps.size ? 34 : 0, Math.min(70, dt));
     this.taps.clear();
-    const length = Math.hypot(dx, dz);
-    if (!length) return { index, distance: 0 };
-    const speed = (elapsed * 0.0043) / length;
     const base = index * gap;
     const x = base + (this.actors?.arda.x ?? -0.3);
-    const z = this.actors?.arda.z ?? 1.65;
+    const z = this.actors?.arda.z ?? lane;
+    // Keep crossing in world coordinates after the active stop changes
+    // halfway across. Steer between the rails, then stop at the new center.
+    const crossing = this.crossing;
+    if (crossing !== undefined) {
+      dx = crossing * gap - 0.3 - x;
+      dz = lane - z;
+      if (Math.abs(dz) > 0.01) dx = Math.sign(dx) * 0.6;
+    }
+    const length = Math.hypot(dx, dz);
+    if (!length) {
+      if (!this.active) this.settle();
+      return { index, distance: 0 };
+    }
+    const speed = Math.min(1, (elapsed * 0.0043) / length);
     const next = move(x, z, dx * speed, dz * speed);
+    if (crossing === undefined) this.crossing = bridgeEntrance(index, next.x, next.z, dx);
+    else if (speed === 1) this.crossing = undefined;
     const distance = Math.hypot(next.x - x, next.z - z);
     const yaw = Math.atan2(dx, dz);
     const stop = Math.round(next.x / gap);
@@ -100,7 +163,7 @@ export class Walker {
       luna = move(luna.x, luna.z, -dz * aside, dx * aside, 0.25);
     }
     const catX = luna.x - base - (this.actors?.luna.x ?? 0.92);
-    const catZ = luna.z - (this.actors?.luna.z ?? 1.65);
+    const catZ = luna.z - (this.actors?.luna.z ?? lane);
     this.actors = {
       arda: { x: next.x - stop * gap, z: next.z, yaw },
       luna: { x: luna.x - stop * gap, z: luna.z, yaw: Math.atan2(catX, catZ) },

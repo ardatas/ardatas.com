@@ -179,6 +179,16 @@ async function swipe(page, from, to) {
 
 const actor = '#markers .actor[aria-label="About Arda"]';
 
+async function checkJump(page, jump) {
+  const position = () => page.locator(actor).evaluate((el) => [+el.dataset.x, +el.dataset.z]);
+  const start = await position();
+  await jump();
+  await page.waitForFunction((actor) => Number(document.querySelector(actor)?.dataset.y) > 0.9, actor);
+  assert.deepEqual(await position(), start, "A jump moved Arda sideways");
+  await page.waitForFunction((actor) => Number(document.querySelector(actor)?.dataset.y) === 0, actor);
+  assert.deepEqual(await position(), start, "Arda landed away from the starting point");
+}
+
 // Keep the key down until the caller releases it. Measure displacement rather
 // than assuming a frame rate on software WebGL.
 async function walk(page, key, axis, distance) {
@@ -230,17 +240,23 @@ async function checkWalking(page) {
   }
   await stopped();
 
-  // Start at the lab's spawn point and hold Right all the way to the office.
+  // From x = -0.3 in the lab, release just past the bridge entrance at x = 4.5.
   await page.keyboard.press("3");
   await stop(page, 2);
-  await walk(page, "ArrowRight", "x", 2);
+  await checkJump(page, () => page.keyboard.press("d"));
+  await walk(page, "ArrowRight", "x", 4.81);
+  await page.keyboard.up("ArrowRight");
   assert.equal(new URL(page.url()).hash, "#research");
   await page.waitForURL((url) => url.hash === "#experience", { timeout: 30000 });
-  await page.keyboard.up("ArrowRight");
+  await page.waitForFunction(
+    (actor) => Math.abs(Number(document.querySelector(actor)?.dataset.x) + 0.3) < 0.01,
+    actor,
+    { timeout: 30000 },
+  );
   await stop(page, 3);
   assert(await page.locator("#route").isHidden());
   await stopped();
-  console.log("Arrow and WASD walking, release, dialog interruption and boardwalk crossing passed");
+  console.log("Arrow and WASD walking, jump, dialog interruption and automatic crossing passed");
 }
 
 async function checkComputer(page, touch = false) {
@@ -564,6 +580,7 @@ async function exerciseWorld() {
 
   const phone = await open({ phone: true });
   await phone.locator("#walk").tap();
+  await checkJump(phone, () => phone.locator("#jump").tap());
   for (const key of ["arrowright", "arrowdown"]) {
     await phone.locator('[data-key="' + key + '"]').tap();
     await phone.evaluate(() => new Promise(requestAnimationFrame));
@@ -660,6 +677,14 @@ async function exerciseWorld() {
   await still.getByRole("button", { name: "Computer science at TUM" }).tap();
   assert.equal(await still.locator("#heading").innerText(), "Computer science");
   await still.locator("#close").tap();
+  // Dismissing the touch controls at the gate must not strand Arda.
+  await still.locator("#walk").tap();
+  await walk(still, "d", "x", 4.81);
+  await still.keyboard.up("d");
+  await still.locator("#done").tap();
+  await stop(still, 2);
+  await checkTile(2);
+  assert.equal(await still.locator(actor).getAttribute("data-x"), "-0.300");
   await destinations(still).nth(3).tap();
   await stop(still, 3);
   await checkTile(3);

@@ -103,6 +103,10 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
   canvas.replaceWith(atlas, image);
   const drawSprites = createSprites(atlas.parentElement);
   const walker = new Walker();
+  const atRest = {
+    arda: { x: -0.3, z: 1.65, yaw: angle - 0.27 },
+    luna: { x: 0.92, z: 1.65, yaw: angle - 0.23 },
+  };
   let index,
     hitTest,
     focus,
@@ -147,8 +151,8 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     image.style.width = (size * 660) / 500 + "px";
     image.style.left = cx + "px";
     image.style.top = cy + "px";
-    image.hidden = !!actors && !closeup;
-    drawSprites(project, unit, image.hidden ? actors : null);
+    image.hidden = (!!actors || walker.height > 0) && !closeup;
+    drawSprites(project, unit, image.hidden ? (actors ?? atRest) : null, walker.height);
     const shot = intro.frame(performance.now(), width, height, true);
     if (shot) {
       // The unoccupied route already contains Istanbul. Add the tile with
@@ -160,7 +164,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
       return;
     }
     atlas.parentElement.style.transform = "";
-    onPlace(project, false, view.h, null, index, actors, walker.active);
+    onPlace(project, false, view.h, null, index, walker);
   }
   let pending = false,
     last = 0;
@@ -633,7 +637,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     const approach = THREE.MathUtils.smoothstep(view.seated, 0, 0.78);
     arda.root.position.set(
       x + mix(person?.x ?? -0.3, seat.x, approach),
-      0.026 + (shot?.air ?? 0),
+      0.026 + (shot?.air ?? walker.height),
       mix(person?.z ?? departure?.arda.z ?? 1.65, seat.z, approach),
     );
     const facing = pose?.arda.yaw ?? mix(view.yaw - 0.27 + view.turn, direction * 1.51, walk);
@@ -661,7 +665,15 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       const jump = shot.impact / 0.38;
       luna.root.position.y += 1.02 * jump * (1 - jump);
     }
-    arda.update(shot ? 0.6 + shot.clock : time, stride, walk, react === "arda" ? 1 : 0, seated, shot?.pose);
+    arda.update(
+      shot ? 0.6 + shot.clock : time,
+      stride,
+      walk,
+      react === "arda" ? 1 : 0,
+      seated,
+      shot?.pose,
+      walker.jumpPhase,
+    );
     luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0);
     renderer.render(world, camera);
     if (shot) {
@@ -671,7 +683,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       draw();
       return;
     }
-    if (updateMarkers) onPlace(project, !!journey, h, flight, position, actors, walker.active, settling);
+    if (updateMarkers) onPlace(project, !!journey, h, flight, position, walker, settling);
     if (walker.active) draw();
     else if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react || atLaptop)))) {
       if (journey || moving) draw();

@@ -468,7 +468,7 @@ footer {
 .arrows span {
   margin: 0 4px;
 }
-.arrows kbd {
+.hint kbd {
   display: grid;
   place-items: center;
   width: 22px;
@@ -478,13 +478,13 @@ footer {
   border: 1.5px solid var(--ink);
   border-radius: 4px;
   box-shadow: 0 2px var(--ink);
+  font:
+    700 12px/1 DM,
+    sans-serif;
 }
 .arrows kbd:last-child {
   width: auto;
   padding: 0 5px;
-  font:
-    700 12px/1 DM,
-    sans-serif;
   letter-spacing: 0.04em;
 }
 .arrows svg {
@@ -497,22 +497,28 @@ footer {
   width: 23px;
   height: 20px;
 }
-#walk:is(:hover, :focus-visible) kbd {
+.hint button:is(:hover, :focus-visible) kbd {
   background: var(--highlight);
 }
-@media (min-width: 1081px) and (any-pointer: fine) {
+@media (any-pointer: fine) {
   .hint {
-    left: clamp(50%, 35vw + 205px, 55%);
+    left: clamp(50%, 35vw + 250px, 55%);
   }
 }
-@media (max-width: 1279px) {
+@media (max-width: 1599px) {
   #hint {
     display: none;
   }
 }
-@media (max-width: 1080px) {
+@media (max-width: 1240px) {
   .arrows > :not(:last-child) {
     display: none;
+  }
+}
+@media (max-width: 1080px) {
+  .hint {
+    left: 51.5%;
+    gap: 14px;
   }
 }
 #pad {
@@ -530,8 +536,25 @@ footer {
   touch-action: none;
   -webkit-touch-callout: none;
 }
-#pad .primary {
+#pad .primary,
+#jump {
   padding: 0 14px;
+}
+#jump {
+  background: var(--highlight);
+}
+@media (max-width: 490px) {
+  #pad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 270px;
+    margin-inline: auto;
+    gap: 12px;
+  }
+  #jump,
+  #done {
+    grid-column: span 2;
+  }
 }
 #pad [data-key]:active {
   background: var(--blue);
@@ -1349,7 +1372,8 @@ header button,
     display: block;
     color: var(--blue);
   }
-  #hint {
+  #hint,
+  #jump-key {
     display: none;
   }
 }

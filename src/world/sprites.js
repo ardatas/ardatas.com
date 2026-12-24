@@ -16,13 +16,13 @@ export function createSprites(parent) {
     return { name, sprite };
   });
 
-  return function drawSprites(project, unit, actors) {
+  return function drawSprites(project, unit, actors, height) {
     layer.style.visibility = actors ? "visible" : "hidden";
     if (!actors) return;
     const scale = unit / sheet.unit;
     for (const { name, sprite } of sprites) {
       const { x, z, yaw } = actors[name];
-      const [px, py] = project(x, 0, z);
+      const [px, py] = project(x, name === "arda" ? height : 0, z);
       const index = Math.round((yaw * sheet.directions) / (Math.PI * 2));
       const column = ((index % sheet.directions) + sheet.directions) % sheet.directions;
       const left = px - scale * sheet.width * 0.5;

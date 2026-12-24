@@ -180,11 +180,12 @@ function show(id, point) {
     for (const [a, b] of [
       [
         "Walk",
-        "Use WASD or the arrow keys to walk. Tap Walk for on-screen arrows. Combine two directions to walk diagonally. Cross bridges on foot or walk onto a striped runway to fly.",
+        "Hold WASD or the arrow keys to walk. Combine two directions to walk diagonally. Tap Walk for on-screen controls.",
       ],
+      ["Jump", "Tap D to jump. Hold D to walk right. You can also use the Jump button while moving."],
       [
         "Travel",
-        "Tap a nearby island, scroll, swipe vertically or press Page Up or Page Down to travel between stops. Press Esc to skip a scene.",
+        "Step onto a bridge and Arda and Luna will walk the rest of the way. Walk onto a striped runway to fly. You can also scroll, swipe vertically, tap a nearby island or use Page Up and Page Down. Press Esc to skip a scene.",
       ],
       [
         "Look around",
@@ -197,7 +198,7 @@ function show(id, point) {
         "At My desk, walk up to the laptop and choose Sit down or press E to see my AI tools.",
       ],
       [
-        "Jump ahead",
+        "Choose a stop",
         "Choose any island on the route at the top. Press M for the full map or use the number keys 1–8.",
       ],
     ]) {
@@ -276,13 +277,15 @@ el("back").onclick = () => go(current - 1);
 
 const padControls = el("pad");
 function togglePad(open) {
-  scene.stopWalking();
+  // Pointer capture releases the arrows. Closing the pad mid-bridge should
+  // leave the automatic walk (or a jump in progress) alone.
   padControls.hidden = !open;
   el("walk").setAttribute("aria-expanded", String(open));
   (open ? padControls.firstElementChild : el("walk")).focus({ preventScroll: true });
 }
 el("walk").onclick = () => togglePad(true);
 el("done").onclick = () => togglePad(false);
+el("jump").onclick = el("jump-key").onclick = () => scene.key("jump", true);
 for (const button of padControls.querySelectorAll("[data-key]")) {
   const key = button.dataset.key;
   button.onpointerdown = (event) => {
@@ -395,7 +398,8 @@ const controls = document.querySelectorAll(
   ".tools, .brand, header nav, #minimap, .step, .place, .hint, #pad",
 );
 
-function place(project, traveling, h, flight, position, actors, walking, settling) {
+function place(project, traveling, h, flight, position, walker, settling) {
+  const { actors, active: walking, height } = walker;
   el("boot").hidden = true;
   document.querySelector(".hud").hidden = false;
   minimap.hidden = false;
@@ -427,7 +431,11 @@ function place(project, traveling, h, flight, position, actors, walking, settlin
   // Keep the laptop's blue project marker available. The character's speech
   // bubble becomes an action only within reach of the front of the desk.
   const stop = stops[current];
-  const nearDesk = stop.id === "projects" && Math.hypot(pins[0].x - seat.x, pins[0].z - seat.z) < 1.53;
+  const nearDesk =
+    stop.id === "projects" &&
+    walker.crossing === undefined &&
+    !walker.jumpPhase &&
+    Math.hypot(pins[0].x - seat.x, pins[0].z - seat.z) < 1.53;
   if (nearDesk !== (speechButton.id === "sit")) {
     speechButton.id = nearDesk ? "sit" : "";
     speechButton.textContent = nearDesk ? "Sit down" : stop.label;
@@ -463,7 +471,8 @@ function place(project, traveling, h, flight, position, actors, walking, settlin
   }
   for (const pin of pins) {
     const { button, x, y, z } = pin;
-    const [sx, sy] = button === speechButton ? [bx, by] : project(x, y, z);
+    const lift = pin === pins.at(-2) ? height : 0;
+    const [sx, sy] = button === speechButton ? [bx, by] : project(x, y + lift, z);
     if (button.classList.contains("spot")) {
       const target =
         unit >= 16 &&
@@ -492,6 +501,7 @@ function place(project, traveling, h, flight, position, actors, walking, settlin
     if (speech) button.style.marginTop = "-29px";
     if (button.classList.contains("actor")) {
       button.dataset.x = x.toFixed(3);
+      button.dataset.y = lift.toFixed(3);
       button.dataset.z = z.toFixed(3);
       button.style.width = Math.max(34, unit * 0.91) + "px";
       button.style.height = Math.max(35, unit * (button.id === "luna" ? 0.95 : ardaHeight * 0.94)) + "px";

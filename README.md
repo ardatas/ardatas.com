@@ -111,9 +111,12 @@ Select a neighboring island or a stop on the minimap to travel there. Selecting 
 stop during a journey lands there immediately. Reduced motion skips travel
 animations.
 
-Use **WASD** or the arrow keys to walk, or select **Walk** for on-screen arrows. Combine
-two directions to move diagonally. Luna follows across the bridges. Walk onto
-the striped runway at either end of a flight route to board the plane.
+Hold **WASD** or the arrow keys to walk. Combine two directions to move
+diagonally. Tap **D** to jump and hold **D** to walk right. Select **Walk**
+for on-screen arrows and a **Jump** button.
+
+At a bridge entrance, release the controls and Arda and Luna will walk to
+the center of the next island. Walk onto a striped runway to board the plane.
 Scroll, swipe vertically or press Page Up or Page Down to travel between
 stops. Drag sideways to rotate and pinch or use + and − to zoom. Select a blue
 marker or a character for details. M opens the map, R resets the camera and

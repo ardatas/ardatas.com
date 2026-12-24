@@ -249,15 +249,24 @@ export function makeArda() {
   const { head, eyes } = face(torso);
   const legs = sides.map((s) => leg(model, s));
   const arms = sides.map((s) => arm(coat, s));
-  function update(time, stride = 0, walk = 0, excitement = 0, seated = 0, intro) {
-    const crouch = intro?.crouch ?? 0;
+  function update(time, stride = 0, walk = 0, excitement = 0, seated = 0, intro, jump = 0) {
+    // Swing the arms up before the knees tuck. Extend the legs by touchdown
+    // at 0.86, then absorb the impact with both soles on the ground.
+    const { smoothstep } = THREE.MathUtils;
+    const t = intro || seated ? 0 : jump;
+    const prep = smoothstep(t, 0, 0.055) - smoothstep(t, 0.055, 0.12);
+    const land = smoothstep(t, 0.85, 0.91) - smoothstep(t, 0.91, 1);
+    const tuck = smoothstep(t, 0.14, 0.48) - smoothstep(t, 0.48, 0.86);
+    const leap = smoothstep(t, 0.065, 0.36) - smoothstep(t, 0.36, 0.93);
+    const crouch = intro?.crouch ?? 0.42 * prep + 0.62 * land;
     const fall = (intro?.fall ?? 0) * (1 - crouch);
     const greeting = (intro?.wave ?? 0) * (1 - crouch - fall);
-    walk *= 1 - seated;
-    excitement *= 1 - seated;
+    const standing = (1 - seated) * (1 - smoothstep(t, 0, 0.1) + smoothstep(t, 0.86, 1));
+    walk *= standing;
+    excitement *= standing;
     const swing = walk * Math.sin(stride);
     // Ease back as the chair rolls in, lifting both hands over the edge.
-    const reach = THREE.MathUtils.smoothstep(seated, 0, 0.8);
+    const reach = smoothstep(seated, 0, 0.8);
     const bend = Math.sin(Math.PI * reach);
     const height =
       THREE.MathUtils.lerp(hipHeight, 15.25, seated) -
@@ -266,13 +275,13 @@ export function makeArda() {
       1.31 * fall -
       6.5 * crouch;
     const shift = -0.86 * greeting;
-    const spread = 1.06 * greeting + 2.15 * fall + 1.86 * crouch;
+    const spread = 1.06 * greeting + 2.15 * fall + 1.86 * crouch + 1.65 * tuck;
     torso.position.z = -3.4 * crouch;
     for (const limb of legs) {
       const { s } = limb;
       limb.hip.position.z = torso.position.z;
-      const forward = 4.12 * Math.sin(stride) * s * walk + seated * (7.6 + 0.45 * s);
-      const lift = 2.4 * Math.max(0, Math.cos(stride) * s) * walk;
+      const forward = 4.12 * swing * s + seated * (7.6 + 0.45 * s) + (s === 1 ? -6 : 4.5) * tuck;
+      const lift = 2.4 * Math.max(0, Math.cos(stride) * s) * walk + (s === 1 ? 4.8 : 6.6) * tuck;
       step(
         limb,
         height,
@@ -280,17 +289,17 @@ export function makeArda() {
         lift + (s === 1 ? 1.6 : 7.7) * fall,
         spread,
         shift,
-        (s === 1 ? 0.25 : 0.43) * fall,
+        (s === 1 ? 0.25 : 0.43) * fall + (s === 1 ? 0.62 : 0.16) * tuck,
       );
     }
     model.position.z = 0.03 * seated - 0.18 * bend;
     torso.position.x = shift;
     torso.position.y = height + (1 - walk) * (1 - seated) * 0.14 * Math.sin(time * 2.6);
-    torso.rotation.y = swing * 0.105 - 0.06 * greeting - 0.17 * fall;
-    torso.rotation.x = walk * 0.064 + seated * 0.29 + 0.15 * fall + 0.43 * crouch;
-    torso.rotation.z = 0.06 * greeting - 0.08 * fall;
+    torso.rotation.y = swing * 0.105 - 0.06 * greeting - 0.17 * fall - 0.18 * leap;
+    torso.rotation.x = walk * 0.064 + seated * 0.29 + 0.15 * fall + 0.43 * crouch + 0.09 * tuck;
+    torso.rotation.z = 0.06 * greeting - 0.08 * fall + 0.07 * leap;
     head.rotation.x = -0.12 - excitement * 0.12 + 0.023 * Math.sin(time * 2);
-    head.rotation.x += 0.16 * fall - 0.14 * crouch;
+    head.rotation.x += 0.16 * fall - 0.14 * crouch - 0.1 * leap;
     const glance = (0.12 - 0.08 * seated) * Math.sin(time * 1.2) - swing * 0.14;
     head.rotation.y = THREE.MathUtils.lerp(glance, 0.31, greeting) + 0.12 * fall;
     head.rotation.z = (0.022 + 0.018 * Math.sin(time * 3)) * greeting;
@@ -316,6 +325,9 @@ export function makeArda() {
       );
       hand.rotation.x = (0.56 + 0.12 * tap) * seated;
       introArm(arm, time, greeting, fall, crouch);
+      shoulder.rotation.x += 0.62 * prep + (s === 1 ? -0.36 : 0.67) * leap;
+      shoulder.rotation.z += (s === 1 ? 1.94 : -0.82) * leap;
+      forearm.rotation.z += (s === 1 ? 0.49 : -0.15) * leap;
     }
   }
   update(1);

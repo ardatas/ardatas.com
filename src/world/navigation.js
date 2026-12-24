@@ -104,13 +104,22 @@ const plots = [
 const solids = plots.flatMap((plot, i) =>
   plot.map(([left, back, right, front]) => [i * gap + left, back, i * gap + right, front]),
 );
-const lane = 1.65;
+export const lane = 1.65;
 const epsilon = 1e-8;
 for (let i = 0; i < plots.length - 1; i++) {
   const left = i * gap + 5;
   const right = (i + 1) * gap - 5;
   if (isFlight(i, i + 1)) solids.push([left, -3.8, right, 3.8]);
   else solids.push([left, -3.8, right, lane - 0.7], [left, lane + 0.7, right, 3.8]);
+}
+
+// Start just inside the rim, where an off-center approach meets the rails.
+export function bridgeEntrance(index, x, z, dx) {
+  const local = x - index * gap;
+  const side = Math.sign(local);
+  const to = index + side;
+  if (side * dx < 0 || Math.abs(local) < 4.5 || Math.abs(z - lane) > 0.6) return;
+  if (plots[to] && !isFlight(index, to)) return to;
 }
 
 // Sweep one axis at a time against the expanded footprints. Stopping only
