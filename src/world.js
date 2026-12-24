@@ -1,0 +1,375 @@
+import "./world/world.css";
+import { stops, pages } from "./world/stops.js";
+import { createScene, createStillScene } from "./world/scene.js";
+
+const el = (id) => document.getElementById(id);
+const stage = el("stage");
+const markers = el("markers");
+const panel = document.querySelector("dialog");
+const body = el("content");
+const pad = (n) => String(n).padStart(2, "0");
+const last = stops.length - 1;
+let current = 0;
+let pins = [];
+let scene;
+let opened;
+let opener;
+
+function node(parent, tag, text = "", className = "") {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  element.className = className;
+  parent.append(element);
+  return element;
+}
+
+function clearPanel() {
+  document.body.removeAttribute("data-panel");
+  panel.close();
+  opened = null;
+  opener?.focus({ preventScroll: true });
+  opener = null;
+  scene?.focus(null);
+  scene?.overview(false);
+}
+
+// Project folders and the studio notebook share the published Markdown.
+function read(slug) {
+  const file = el("files").content.querySelector('[data-slug="' + slug + '"]');
+  const previous = opened;
+  const heading = node(body, "h2", file.querySelector("summary").textContent);
+  heading.id = "heading";
+  body.replaceChildren(heading);
+  body.append(file.querySelector("template").content.cloneNode(true));
+  const back = node(body, "button", previous === "files" ? "← All projects" : "← Back", "return");
+  body.prepend(back);
+  document.body.dataset.panel = "reader";
+  el("subtitle").textContent = previous === "files" ? "~/Projects/" + slug + ".md" : "Field notes";
+  const returnToList = () => {
+    show(previous);
+    if (previous === "files") {
+      const selected = body.querySelector('[data-slug="' + slug + '"]');
+      selected.open = true;
+      selected.querySelector("summary").focus();
+    }
+  };
+  back.onclick = returnToList;
+  back.focus({ preventScroll: true });
+  body.scrollTop = 0;
+}
+
+function show(id, point) {
+  if (!scene) return;
+  if (!panel.open) opener = document.activeElement;
+  const stop = stops[current];
+  const mode = id === "map" || id === "help" ? id : id === "files" ? "computer" : "story";
+  document.body.dataset.panel = mode;
+  body.replaceChildren();
+  opened = id;
+  const location = stop.spots.find(([target]) => target === id);
+  const actor = id === "luna" ? "luna" : id === "about" ? "arda" : id === "pack" ? "pack" : null;
+  point ??= location?.slice(2) ?? (actor === "luna" ? [0.92, 0.57, 1.65] : [-0.3, 1.24, 1.65]);
+  scene.overview(id === "map");
+  const spans = {
+    luna: 2.9,
+    about: 4.7,
+    pack: 3.6,
+    gear: 4.6,
+    devices: 3.5,
+    files: 4,
+    posts: 3.8,
+    vlogs: 4.6,
+  };
+  const span = spans[id] ?? (id === "contact" && location ? 3.65 : 6.25);
+  scene.focus(
+    mode === "story" || mode === "computer" ? { point, span, actor, center: mode === "computer" } : null,
+  );
+  el("subtitle").textContent = stop.title + "  /  " + stop.category;
+  const heading = node(body, "h2");
+  heading.id = "heading";
+  if (id === "map") {
+    el("subtitle").textContent = "Istanbul → Munich";
+    heading.textContent = "World map";
+    const list = node(body, "div", "", "places");
+    stops.forEach(({ title, id, category }, i) => {
+      const button = node(list, "button");
+      button.setAttribute("aria-current", String(i === current));
+      const img = node(button, "img");
+      img.alt = "";
+      img.src = "/world/" + id + ".webp";
+      node(button, "small", pad(i + 1) + " · " + category);
+      node(button, "span", title);
+      button.onclick = () => go(i, true);
+    });
+    node(body, "a", "Read the text portfolio ↗", "terminal").href = "/portfolio/";
+  } else if (id === "help") {
+    el("subtitle").textContent = "Game controls";
+    heading.textContent = "How to explore";
+    for (const [a, b] of [
+      ["Travel", "Scroll, swipe up or down, or use the arrow keys to walk between stops."],
+      [
+        "Look around",
+        (scene.still ? "This device is showing still views. " : "Drag sideways to rotate. ") +
+          "Pinch or press + and − to zoom. R resets the view.",
+      ],
+      ["Inspect", "Select the speech bubble, Luna or any blue marker. Press Esc to return."],
+      ["Jump ahead", "Open the map with M or jump to a stop with the number keys 1–8."],
+    ]) {
+      node(body, "h3", a);
+      node(body, "p", b);
+    }
+    node(body, "a", "Read the text portfolio ↗", "terminal").href = "/portfolio/";
+  } else if (id === "files") {
+    el("subtitle").textContent = "Arda’s MacBook Pro";
+    heading.textContent = "~/Projects";
+    body.append(el("files").content.cloneNode(true));
+    for (const button of body.querySelectorAll(".read")) {
+      button.onclick = () => read(button.closest("details").dataset.slug);
+    }
+  } else {
+    const [title, first, second, links = []] = pages[id];
+    if (actor || id === "contact") el("subtitle").textContent = actor ? "Travel companion" : "Contacts";
+    if (id === "about") el("subtitle").textContent = "Istanbul → Munich";
+    if (id === "pack") el("subtitle").textContent = "Trail gear";
+    heading.textContent = title;
+    for (const p of [first, second]) if (p) node(body, "p", p);
+    const actions = node(body, "div", "", "actions");
+    for (const [label, href] of links) {
+      const slug = href.match(/^\/projects\/([\w-]+)\.html$/)?.[1];
+      let action;
+      if (href.startsWith("#")) action = () => show(href.slice(1));
+      else if (href.startsWith("@")) action = () => go(indexOf(href.slice(1)));
+      else if (slug && el("files").content.querySelector('[data-slug="' + slug + '"]'))
+        action = () => read(slug);
+      const entry = node(actions, action ? "button" : "a", label);
+      entry.setAttribute("aria-label", label);
+      if (action) entry.onclick = action;
+      else entry.href = href;
+    }
+  }
+  if (!panel.open) panel.showModal();
+  body.scrollTop = 0;
+  el("close").focus({ preventScroll: true });
+}
+el("close").onclick = clearPanel;
+panel.oncancel = (e) => {
+  e.preventDefault();
+  clearPanel();
+};
+panel.onclick = (e) => {
+  const r = panel.getBoundingClientRect();
+  if (
+    e.target === panel &&
+    (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+  )
+    clearPanel();
+};
+el("map").onclick = () => show("map");
+el("help").onclick = el("hint").onclick = () => show("help");
+el("contact").onclick = () => show("contact");
+el("plus").onclick = () => scene.zoom(1.22);
+el("minus").onclick = () => scene.zoom(1 / 1.22);
+el("reset").onclick = () => scene.reset();
+el("next").onclick = () => go(current === last ? 0 : current + 1);
+el("back").onclick = () => go(current - 1);
+
+function pin(id, label, x, y, z, style = "spot") {
+  const button = node(markers, "button", style === "speech" ? label : "", style);
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-haspopup", "dialog");
+  if (style === "spot") node(button, "span", label);
+  button.onclick = () => show(id, style === "spot" ? [x, y, z] : undefined);
+  return { button, x, y, z };
+}
+
+function place(project, walking, h) {
+  el("boot").hidden = true;
+  document.querySelector(".hud").hidden = false;
+  markers.hidden = walking;
+  if (walking || opened) return;
+  const unit = innerHeight / h;
+  const speechButton = pins[0].button;
+  const speechWidth = speechButton.offsetWidth;
+  const speechHeight = speechButton.offsetHeight;
+  const [bx, by] = project(pins[0].x, pins[0].y, pins[0].z);
+  for (const { button, x, y, z } of pins) {
+    let [sx, sy] = project(x, y, z);
+    // On small screens leave a finger's width between a marker and the bubble.
+    if (
+      button.classList.contains("spot") &&
+      Math.abs(sx - bx) < speechWidth / 2 + 20 &&
+      Math.abs(sy - by + 29) < speechHeight / 2 + 20
+    ) {
+      if (Math.abs(sx - bx) > speechWidth * 0.37) sx = bx + Math.sign(sx - bx) * (speechWidth / 2 + 22);
+      else sy = by - 29 - speechHeight / 2 - 22;
+    }
+    button.style.transform =
+      "translate(" + Math.round(sx) + "px," + Math.round(sy) + "px) translate(-50%,-50%)";
+    const speech = button.classList.contains("speech");
+    const outside = sx < 18 || sx > innerWidth - 18 || sy < (speech ? 116 : 84) || sy > innerHeight - 60;
+    button.hidden = outside && document.activeElement !== button;
+    if (speech) button.style.marginTop = "-29px";
+    if (button.classList.contains("actor")) {
+      button.style.width = Math.max(34, unit * 0.91) + "px";
+      button.style.height = Math.max(35, unit * (button.id === "luna" ? 0.95 : 1.99)) + "px";
+    }
+  }
+}
+
+function indexOf(id) {
+  const alias = {
+    education: "munich",
+    achievements: "community",
+    "selected-work": "projects",
+    macbook: "projects",
+    links: "studio",
+    resources: "studio",
+    "agentic-coding": "studio",
+  };
+  return Math.max(
+    0,
+    stops.findIndex((s) => s.id === (alias[id] || id)),
+  );
+}
+
+function go(i, jump = false, record = true) {
+  if (i < 0 || i > last) return;
+  if (opened) clearPanel();
+  const stop = stops[i];
+  markers.replaceChildren();
+  markers.hidden = true;
+  pins = [
+    pin(stop.target, stop.label, -0.3, 2.25, 1.65, "speech"),
+    ...stop.spots.map((args) => pin(...args)),
+    pin("about", "About Arda", -0.3, 1.12, 1.65, "actor"),
+    pin("luna", "Meet Luna", 0.92, 0.5, 1.65, "actor"),
+  ];
+  pins.at(-1).button.id = "luna";
+  el("title").textContent = stop.title;
+  el("category").textContent = pad(i + 1) + " / " + pad(stops.length) + "  ·  " + stop.category;
+  el("back").disabled = i === 0;
+  el("next").querySelector("span").textContent = i === last ? "Start over" : stops[i + 1].title;
+  if (i === 3) el("next").querySelector("span").textContent = "The club";
+  if (i === 6) el("next").querySelector("span").textContent = "The trail";
+  if (record && i !== current) history.pushState(null, "", "#" + stop.id);
+  scene.travel(i, jump || i === current);
+  current = i;
+}
+
+function restore() {
+  const hash = location.hash.slice(1);
+  if (hash === "macbook") {
+    location.replace("/portfolio/#macbook");
+    return;
+  }
+  go(indexOf(hash), true, false);
+  if (hash === "contact") show("contact");
+}
+window.addEventListener("hashchange", restore);
+document.querySelector(".brand").onclick = (e) => {
+  e.preventDefault();
+  go(0, true);
+};
+
+// A trackpad can send a long tail after the fingers lift. One trip per impulse.
+let delta = 0,
+  wheelTime = 0,
+  consumed = false;
+window.addEventListener(
+  "wheel",
+  (e) => {
+    if (!scene || opened) return;
+    if (e.ctrlKey) {
+      e.preventDefault();
+      scene.zoom(Math.exp(-e.deltaY * 0.013));
+      return;
+    }
+    const now = performance.now();
+    if (now - wheelTime > 180) {
+      delta = 0;
+      consumed = false;
+    }
+    wheelTime = now;
+    if (consumed || scene.traveling) return;
+    delta += e.deltaY * (e.deltaMode === 1 ? 20 : 1);
+    if (Math.abs(delta) > 35) {
+      consumed = true;
+      go(current + Math.sign(delta));
+    }
+  },
+  { passive: false },
+);
+
+window.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !scene || panel.open) return;
+  const key = e.key.toLowerCase();
+  if (key === "arrowleft" || key === "arrowup" || key === "pageup") go(current - 1);
+  else if (key === "arrowright" || key === "arrowdown" || key === "pagedown") go(current + 1);
+  else if (key === "home") go(0, true);
+  else if (key === "end") go(last, true);
+  else if (key === "+" || key === "=") scene.zoom(1.2);
+  else if (key === "-") scene.zoom(1 / 1.2);
+  else if (key === "r") scene.reset();
+  else if (key === "m") show("map");
+  else if (key === "?") show("help");
+  else if (/^[1-8]$/.test(key)) go(Number(key) - 1, true);
+  else return;
+  e.preventDefault();
+});
+
+const pointers = new Map();
+let drag;
+function distance() {
+  const [a, b] = pointers.values();
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+stage.onpointerdown = (e) => {
+  if (!scene || e.button !== 0) return;
+  pointers.set(e.pointerId, e);
+  drag = { x: e.x, y: e.y, touch: e.pointerType !== "mouse", pinch: pointers.size > 1 };
+  if (e.target === el("world")) stage.setPointerCapture(e.pointerId);
+};
+stage.onpointermove = (e) => {
+  const before = pointers.get(e.pointerId);
+  if (!before || !drag) return;
+  const lastDistance = pointers.size === 2 && distance();
+  pointers.set(e.pointerId, e);
+  if (lastDistance) {
+    scene.zoom(distance() / lastDistance);
+  } else if (!drag.pinch) {
+    const dx = e.x - drag.x,
+      dy = e.y - drag.y;
+    if (!drag.mode && Math.hypot(dx, dy) > 6) {
+      drag.mode = drag.touch && Math.abs(dy) > Math.abs(dx) ? "travel" : "orbit";
+      stage.setPointerCapture(e.pointerId);
+    }
+    if (drag.mode === "orbit") scene.orbit(e.x - before.x, e.y - before.y);
+  }
+};
+stage.onpointerup = (e) => {
+  pointers.delete(e.pointerId);
+  if (drag?.mode === "travel" && Math.abs(drag.y - e.y) > 36) go(current + Math.sign(drag.y - e.y));
+  if (!pointers.size) drag = null;
+};
+stage.onpointercancel = (e) => {
+  pointers.delete(e.pointerId);
+  drag = null;
+};
+
+function fallback() {
+  if (opened) clearPanel();
+  scene?.dispose();
+  scene = createStillScene(el("world"), place);
+  restore();
+}
+el("world").addEventListener("webglcontextlost", fallback, { once: true });
+try {
+  const canvas = el("world");
+  scene = canvas.getContext("webgl2", { alpha: true, antialias: true })
+    ? createScene(canvas, place)
+    : createStillScene(canvas, place);
+} catch (error) {
+  console.warn("3D map unavailable", error);
+  scene = createStillScene(el("world"), place);
+}
+restore();

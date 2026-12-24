@@ -1,7 +1,7 @@
 // Run against the built site with the Playwright module used by links-touch.mjs.
 import assert from "node:assert/strict";
 const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
-const url = process.env.PROFILE_TEST_URL || "http://127.0.0.1:4173/";
+const url = process.env.PROFILE_TEST_URL || "http://127.0.0.1:4173/portfolio/";
 
 async function checkIntro(page) {
   const note = page.locator(".whoami-note");

@@ -1,0 +1,295 @@
+import { istanbul, munich } from "./cities.js";
+import { lab, office, club } from "./rooms.js";
+import { desk } from "./desk.js";
+import { studio } from "./studio.js";
+import { trail } from "./trail.js";
+
+export const stops = [
+  {
+    id: "istanbul",
+    title: "Istanbul",
+    category: "Hometown",
+    build: istanbul,
+    label: "Hi, I’m Arda!",
+    target: "about",
+    spots: [
+      ["roots", "Galata Tower", -3.05, 3.18, -0.65],
+      ["ferry", "The Bosphorus", -2.32, 0.78, 3.17],
+      ["school", "School days", 2.96, 1, 0.32],
+    ],
+  },
+  {
+    id: "munich",
+    title: "Munich",
+    category: "University",
+    build: munich,
+    label: "Life at TUM",
+    target: "tum",
+    spots: [
+      ["munich", "My home now", -3.1, 3.5, -1.25],
+      ["tum", "Computer science", 1.05, 2.2, -1.25],
+      ["garching", "U6 to Garching", 3.68, 1.55, 0.28],
+    ],
+  },
+  {
+    id: "research",
+    title: "TUM AIS",
+    category: "Research",
+    build: lab,
+    label: "Visit the lab",
+    target: "research",
+    spots: [
+      ["datasets", "Experiment records", -3.1, 1.75, -1.25],
+      ["research", "Construction robotics", 2.8, 2.45, -1.05],
+    ],
+  },
+  {
+    id: "experience",
+    title: "Uhrwerk.AI",
+    category: "Engineering",
+    build: office,
+    label: "My work",
+    target: "work",
+    spots: [
+      ["zarm", "Earlier work", -3.3, 2.65, -3.1],
+      ["work", "AI workflows", 2.6, 1.85, -1.2],
+    ],
+  },
+  {
+    id: "community",
+    title: "TUM Blockchain Club",
+    category: "Community",
+    build: club,
+    label: "Meet the club",
+    target: "club",
+    spots: [
+      ["events", "Conference & hackathon", -3.1, 2.2, -0.3],
+      ["award", "MercaTUM", 3.25, 2.05, -0.5],
+    ],
+  },
+  {
+    id: "projects",
+    title: "My desk",
+    category: "Projects",
+    build: desk,
+    label: "Open projects",
+    target: "files",
+    spots: [
+      ["gear", "Trail gear", -3.1, 1.78, -1.72],
+      ["files", "MacBook Pro", 1.58, 1.92, -1.58],
+      ["devices", "Everyday kit", 3.38, 1.22, -0.86],
+    ],
+  },
+  {
+    id: "studio",
+    title: "The studio",
+    category: "Posts & vlogs",
+    build: studio,
+    label: "Read my posts",
+    target: "posts",
+    spots: [
+      ["vlogs", "YouTube", -3.15, 1.65, 0.05],
+      ["posts", "Notebook", 1.65, 1.06, -0.15],
+      ["contact", "My phone", 2.96, 1.29, -0.4],
+    ],
+  },
+  {
+    id: "trail",
+    title: "Beyond the map",
+    category: "What’s next?",
+    build: trail,
+    label: "What’s next?",
+    target: "future",
+    spots: [
+      ["contact", "Send a message", 1.25, 1.1, 0.12],
+      ["future", "Unknown territory", 3.4, 1.8, 0.2],
+    ],
+  },
+];
+
+export const pages = {
+  about: [
+    "Arda Taş",
+    "I’m from Istanbul and now live in Munich. I study computer science at TUM, work on industrial AI at the university and build software at Uhrwerk.AI.",
+    "The little tortoiseshell walking with me is Luna. Try tapping her.",
+    [
+      ["Meet Luna", "#luna"],
+      ["Get in touch", "#contact"],
+      ["Full portfolio", "/portfolio/"],
+    ],
+  ],
+  roots: [
+    "Istanbul",
+    "I grew up in Istanbul. Here on the European side of the Bosphorus, Galata Tower rises behind the ferry landing.",
+    "A little further along this path is the city where I study today.",
+    [
+      ["My school", "#school"],
+      ["Go to Munich", "@munich"],
+    ],
+  ],
+  ferry: [
+    "Across the Bosphorus",
+    "This is where my map starts. From the waterfront in Istanbul, follow Luna and me to Munich, my research lab and my desk.",
+    "",
+    [["Travel to Munich", "@munich"]],
+  ],
+  school: [
+    "Istanbul Erkek Lisesi",
+    "I attended Istanbul Erkek Lisesi from September 2020 to June 2025 and completed my German Abitur there.",
+    "After school I moved to Munich to study computer science.",
+    [["Visit TUM", "@munich"]],
+  ],
+  luna: [
+    "Luna",
+    "My cat, my hiking companion on this map and the only one here who can get away with stepping on my keyboard.",
+    "Look for her little white bib, green eyes and ginger paws.",
+  ],
+  munich: [
+    "Life in Munich",
+    "Munich is home now. My week takes me between university, the research lab in Garching, work and events with the TUM Blockchain Club.",
+    "When I get outside the city, I like heading for the mountains.",
+    [
+      ["University", "#tum"],
+      ["Visit the club", "@community"],
+      ["Take the trail", "@trail"],
+    ],
+  ],
+  tum: [
+    "Computer science",
+    "I study computer science at the Technical University of Munich with a minor in mathematics. I’m particularly interested in GPU performance and AI inference.",
+    "I also represented Informatics students in the winter semester of 2025/26 and the summer semester of 2026.",
+    [
+      ["Try our Julia renderer", "/julia/"],
+      ["Visit the lab", "@research"],
+    ],
+  ],
+  garching: [
+    "Next stop, Garching",
+    "My research takes me to the mechanical engineering building on TUM’s Garching campus. That’s where I work with the Institute of Automation and Information Systems.",
+    "",
+    [["Head to the lab", "@research"]],
+  ],
+  research: [
+    "Robotics research",
+    "I work as a research assistant at TUM’s Institute of Automation and Information Systems in Garching. I use large language models to help researchers search industrial data from construction robotics experiments.",
+    "My system connects questions about sensor readings, video and audio to the original files. I tested it using two projects with the same name to make sure their records stayed separate.",
+    [
+      ["Inspect the data", "#datasets"],
+      ["Research write-up", "/projects/tum-ais.html"],
+      ["TUM AIS", "https://www.mec.ed.tum.de/en/ais/homepage/"],
+    ],
+  ],
+  datasets: [
+    "225 datasets",
+    "I checked data types, values and attributes across 225 reconstructed HDF5 datasets. The export pipeline preserves the link between a research record and its source file.",
+    "I used Python, FastAPI, SPARQL and a model served by Ollama to query the records.",
+    [["Read the write-up", "/projects/tum-ais.html"]],
+  ],
+  work: [
+    "Uhrwerk.AI",
+    "I’m a working student software engineer in Munich. I build AI workflows that automate ERP and CRM tasks for mid-sized German companies.",
+    "I connect third-party APIs with OAuth, build tools for agents and test how the system handles invalid input and retries.",
+    [
+      ["My earlier internship", "#zarm"],
+      ["Experience timeline", "/portfolio/#experience"],
+    ],
+  ],
+  zarm: [
+    "Before Munich",
+    "In June and July 2022 I interned in the IT department at ZARM, the Center of Applied Space Technology and Microgravity in Bremen. I set up a Debian Linux virtual machine and saw how the team used high-performance computing to study drop-tower experiments.",
+    "",
+    [["More about ZARM", "/projects/hawkvision.html"]],
+  ],
+  club: [
+    "TUM Blockchain Club",
+    "I’m part of the core team at TUM Blockchain Club. I work on external affairs, coordinate with industry partners and help organize our conference and hackathon.",
+    "I also built the websites for the Blockchain & AI Hackathon and the Trading Challenge.",
+    [
+      ["Event websites", "#events"],
+      ["Our hackathon project", "#award"],
+    ],
+  ],
+  events: [
+    "Around the stage",
+    "At TUM Blockchain Club I help bring students and industry partners together. I built the hackathon website so the team could update tracks, prizes and schedules without changing the layout.",
+    "",
+    [
+      ["Hackathon", "https://hackathon.tum-blockchain.com/"],
+      ["Trading Challenge", "https://trading.tum-blockchain.com/"],
+    ],
+  ],
+  award: [
+    "MercaTUM",
+    "Our on-demand language model marketplace prototype earned third place in the BSV Association’s DeFi Rails for Agentic Payments track at the 2026 TUM Blockchain & AI Hackathon.",
+    "Each task starts with a quote and a spending cap. The server checks the payment receipt before running the model.",
+    [
+      ["Project notes", "/projects/mercatum.html"],
+      ["Devfolio", "https://devfolio.co/projects/mercatum-2a92"],
+    ],
+  ],
+  gear: [
+    "Packed for the trail",
+    "On the rail are my black North Face 1996 Nuptse puffer, navy and blue Arc’teryx Atom 2.0 and lighter black Atom 1.0 with a yellow lining.",
+    "I’m wearing my North Face Jester backpack and trail shoes. The amber sunglasses usually end up on my head.",
+    [
+      ["My backpack", "#pack"],
+      ["Follow the trail", "@trail"],
+    ],
+  ],
+  pack: [
+    "The North Face Jester",
+    "I brought my black backpack along for the whole walk, right down to the crisscrossed cord and the bottle in the side pocket.",
+    "",
+    [
+      ["Back to the jackets", "#gear"],
+      ["Follow the trail", "@trail"],
+    ],
+  ],
+  devices: [
+    "On my desk",
+    "I code on a silver MacBook Pro. Next to it are my large space gray iPad Pro and wired earbuds. My black iPhone 15 is on the other desk in the studio.",
+    "",
+    [
+      ["Browse projects", "#files"],
+      ["Go to the studio", "@studio"],
+    ],
+  ],
+  posts: [
+    "Field notes",
+    "A few things I’ve written about my work, from finding a bug in a renderer to keeping industrial research data traceable.",
+    "",
+    [
+      ["Profiling a SIMD Julia-set renderer", "/projects/julia.html"],
+      ["Searching experiment records", "/projects/tum-ais.html"],
+      ["Building Purus", "/projects/purus.html"],
+      ["Saved links", "/links/"],
+    ],
+  ],
+  vlogs: [
+    "Behind the camera",
+    "My YouTube vlogs will appear here once I upload the first one.",
+    "",
+    [["Find me online", "#contact"]],
+  ],
+  future: [
+    "An open trail",
+    "I don’t know where the next stretch leads yet. That’s why the stepping stones disappear into the clouds.",
+    "If you’re building something you’d like to tell me about, I’d love to hear from you.",
+    [
+      ["Get in touch", "#contact"],
+      ["Back to Istanbul", "@istanbul"],
+    ],
+  ],
+  contact: [
+    "Get in touch",
+    "Have a project in mind or a question about my research?",
+    "",
+    [
+      ["inquiries@ardatas.com", "mailto:inquiries@ardatas.com"],
+      ["LinkedIn", "https://linkedin.com/in/arda-tas"],
+      ["X · @simdiverge", "https://x.com/simdiverge"],
+      ["GitHub", "https://github.com/ardatas"],
+      ["Instagram & TikTok", "/me/"],
+    ],
+  ],
+};

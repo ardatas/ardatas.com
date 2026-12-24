@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 from macbook_files import publish_home
 from me import PROFILE_LINKS, publish_profile
-from shutil import rmtree
+from shutil import copytree, rmtree
 from urllib.parse import urljoin, urlsplit
 
 import mistune
@@ -68,10 +68,10 @@ if not args.no_clean:
             rmtree(os.path.join(root, dir))
 
 
-def bundle_entry(name, *, defines=()):
+def bundle_entry(name, *, defines=(), extension="tsx"):
     path = os.path.abspath(os.path.join(args.output, name + ".js"))
     subprocess.run(
-        ["pnpm", "exec", "esbuild", f"src/{name}.tsx", "--bundle", "--minify",
+        ["pnpm", "exec", "esbuild", f"src/{name}.{extension}", "--bundle", "--minify",
          '--define:process.env.NODE_ENV="production"', *defines, "--outfile=" + path],
         cwd=os.path.dirname(script_path), check=True,
     )
@@ -173,6 +173,7 @@ def render_post_list(folder, posts):
 
 post_folders = [f for f in os.listdir("posts") if os.path.isdir(f"posts/{f}")]
 lists = {}
+world_projects = []
 
 for post_folder in post_folders:
     post_files = os.listdir(f"posts/{post_folder}")
@@ -186,6 +187,8 @@ for post_folder in post_folders:
         )
 
     lists[post_folder] = render_post_list(post_folder, posts)
+    if post_folder == "projects":
+        world_projects = [post for post in posts if post.get("listed", True)]
 
 
 def img_tag_rule(img_tag: element.Tag):
@@ -263,7 +266,19 @@ for item in seotags:
 for img_tag in soup.find_all("img"):
     img_tag_rule(img_tag)
 
-write_output(soup.encode_contents().decode("utf-8"), "index.html")
+write_output(soup.encode_contents().decode("utf-8"), "portfolio", "index.html")
+
+# Keep the text portfolio and its React desktop independent of the WebGL entry.
+# Emit the Three.js shaders as escaped strings, as in the links bundle.
+world_bundle, world_version = bundle_entry(
+    "world", extension="js", defines=("--external:*.woff2", "--supported:template-literal=false")
+)
+copytree(Path(public_path) / "world", Path(args.output) / "world", dirs_exist_ok=True)
+world_page = env.get_template("world.html").render(
+    projects=world_projects, seotags=seotags, script=world_version,
+    style=asset_version(world_bundle.with_suffix(".css")),
+)
+write_output("\n".join(line.rstrip() for line in world_page.splitlines()) + "\n", "index.html")
 
 not_found = env.get_template("404.html").render(title=f"404 · Page not found | {name}")
 write_output("\n".join(line.rstrip() for line in not_found.strip().splitlines()) + "\n", "404.html")

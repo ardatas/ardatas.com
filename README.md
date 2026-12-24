@@ -85,9 +85,29 @@ LINKS_PRIVATE_DIR=/absolute/path/to/private-dir php -S 127.0.0.1:4173 -t dist
 The static preview serves the portfolio. The PHP preview also supports signing
 in and saving shared notes. The board loads its PaperCrumple bundle on demand.
 
-## Homepage portrait
+## 3D homepage
 
-The homepage renders `components/ui/starry-nights.tsx` to static HTML during
+The homepage follows Arda and Luna across eight stops. Scroll or swipe
+vertically to travel, drag sideways to rotate, and pinch or use + and − to
+zoom. Select a blue marker or a character for details. The arrow keys move
+between stops, M opens the map, R resets the camera and Esc closes a panel.
+
+Edit `src/world/stops.js` for the route, marker positions, stories and links.
+The Three.js models live beside it. `src/world/scene.js` handles the camera
+and crossings. The project folders in `src/templates/world.html` use the
+published and listed Markdown files in `posts/projects/`. The text portfolio
+and interactive MacBook remain at `/portfolio/`.
+
+With the build running under `pnpm preview`, run `node tests/world.mjs`
+using Playwright and Chromium. Set `PLAYWRIGHT_MODULE` to an external module
+path and `CHROMIUM_PATH` to a browser executable if needed. After changing
+the models or the default camera, run `node tests/world.mjs --thumbnails`
+with `cwebp` installed, then rebuild. The WebP images in `public/world/`
+serve both the map and the interactive fallback for browsers without WebGL 2.
+
+## Text portfolio portrait
+
+The text portfolio renders `components/ui/starry-nights.tsx` to static HTML during
 the build. A local animated WebP loops automatically over a 240 × 320 tile grid.
 To update the artwork, replace
 `public/assets/arda-portrait.jpg`, run `node scripts/render-starry-portrait.mjs`
@@ -169,7 +189,7 @@ do not estimate land area or the completeness of a visit.
 
 ## Julia set explorer
 
-The homepage links to the interactive explorer from a card in Projects.
+The Projects folder on the 3D desk links to the interactive explorer.
 `/julia/` provides the standalone, shareable explorer. Its defaults come from
 `ardatas/gra26capsproject`: `c=-0.5125+0.5213i`, top-left `-2+1.5i`, 800×600,
 pixel spacing `0.005`, 100 iterations, grayscale.

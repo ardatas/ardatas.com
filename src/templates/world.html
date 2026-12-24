@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#f7eedb">
+  <title>Arda Taş — From Istanbul to Munich</title>
+  {% for tag in seotags %}{{ tag | safe }}{% endfor %}
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v={{ asset_versions['favicon.svg'] }}">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v={{ asset_versions['apple-touch-icon.png'] }}">
+  <link rel="preload" href="/world/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/world.css?v={{ style }}">
+  <script defer src="/world.js?v={{ script }}"></script>
+</head>
+<body>
+  <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="map-icon" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+    <symbol id="mail-icon" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM2 5l10 8L22 5"/></symbol>
+    <symbol id="right-icon" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="pin-icon" viewBox="0 0 24 24"><path d="M7 2h10v2h3v3h2v7h-3v3h-3v3h-2v2h-4v-2H8v-3H5v-3H2V7h2V4h3zm3 6v5h5V8z" fill="currentColor" fill-rule="evenodd" stroke="none"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></symbol>
+  </svg>
+  <div id="paper" aria-hidden="true">
+    <i class="cloud"></i><i class="cloud"></i><i class="cloud"></i><i class="cloud"></i>
+  </div>
+  <header>
+    <a class="brand" href="#istanbul" aria-label="Arda Taş, start of the map">
+      <svg viewBox="0 0 24 24" class="avatar" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#142e56" d="M7 1h10v2h3v2h2v7h2v6h-3v3h-3v2H6v-2H3v-3H0v-6h2V5h2V3h3z"/>
+        <path fill="#f3a775" d="M2 14h20v3H2zM5 8h14v11h-2v2H7v-2H5z"/>
+        <path fill="#ffc28c" d="M6 9h11v10H6z"/>
+        <path fill="#382537" d="M4 5h16v7h-2V9h-3v2h-2V9h-3v1H8V9H6v4H4z"/>
+        <path fill="#ffaa09" d="M5 5h14v3h-6V7h-2v1H5z"/>
+        <path fill="#fff49c" d="M6 5h4v1H6zm8 0h4v1h-4z"/>
+        <path fill="#1d253d" d="M7 12h3v4H7zm7 0h3v4h-3zm-4 6h4v1h-4z"/>
+        <path fill="white" d="M7 12h1v1H7zm7 0h1v1h-1z"/>
+      </svg>
+      <h1>Arda Taş</h1>
+    </a>
+    <nav aria-label="Explore">
+      <button id="map" aria-haspopup="dialog"><svg><use href="#map-icon"/></svg>Map</button>
+      <button id="contact" aria-haspopup="dialog"><svg><use href="#mail-icon"/></svg>Contact</button>
+      <button id="help" aria-label="How to play" aria-haspopup="dialog">?</button>
+    </nav>
+  </header>
+  <main>
+    <div id="stage">
+      <canvas id="world" aria-label="Arda and Luna’s 3D journey. Drag to rotate and scroll to travel."></canvas>
+      <div id="markers"></div>
+    </div>
+    <div id="boot">
+      <p>From Istanbul to Munich</p>
+      <a href="/portfolio/">Read my portfolio</a>
+      <noscript><p>Turn on JavaScript to explore the map.</p></noscript>
+    </div>
+    <div class="hud" hidden>
+      <div class="tools" role="group" aria-label="Camera">
+        <button id="plus" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg></button>
+        <button id="minus" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M3 12h18"/></svg></button>
+        <button id="reset" aria-label="Reset camera" title="Reset camera (R)"><svg viewBox="0 0 24 24"><path d="M3 4v7h7M3 11a9 9 0 1 1 2 7"/></svg></button>
+      </div>
+      <footer>
+        <section class="place" aria-live="polite">
+          <div class="eyebrow"><svg><use href="#pin-icon"/></svg><span id="category"></span></div>
+          <h2 id="title"></h2>
+        </section>
+        <button class="hint" id="hint" aria-label="Show exploration controls"><svg viewBox="0 0 20 26"><rect x="3" y="2" width="14" height="22" rx="7"/><path d="M10 6v5"/></svg><span>Scroll to travel</span></button>
+        <nav class="step" aria-label="Travel">
+          <button class="key" id="back" aria-label="Previous stop"><svg><use href="#right-icon"/></svg></button>
+          <button class="key primary" id="next"><span></span><svg><use href="#right-icon"/></svg></button>
+        </nav>
+      </footer>
+    </div>
+  </main>
+  <dialog aria-labelledby="heading">
+    <div class="panel">
+      <div class="bar"><span class="eyebrow" id="subtitle"></span><button aria-label="Close" id="close" autofocus><svg><use href="#close-icon"/></svg></button></div>
+      <section id="content"></section>
+    </div>
+  </dialog>
+  <template id="files">
+    <div class="folders">
+      {% for project in projects %}
+      <details name="project" data-slug="{{ project.slug }}">
+        <summary>{{ project.title }}</summary>
+        <p>{{ project.summary }}</p>
+        <button type="button" class="read">Read project notes →</button>
+        <template>
+          <article>
+            {{ project.content|safe }}
+            {% if project.website and project.website not in project.content %}
+              <p><a href="{{ project.website }}">Visit website ↗</a></p>
+            {% endif %}
+          </article>
+          <a class="terminal" href="/projects/{{ project.slug }}.html">Open standalone page ↗</a>
+        </template>
+        {% if project.slug == 'julia' %}<a href="/julia/">Launch the demo ↗</a>{% endif %}
+        {% if project.website %}<a href="{{ project.website }}">{{ "Source code" if project.website.startswith("https://github.com/") else "Visit website" }} ↗</a>{% endif %}
+      </details>
+      {% endfor %}
+    </div>
+    <a class="terminal" href="/portfolio/#macbook">Open my MacBook &amp; Terminal ↗</a>
+  </template>
+</body>
+</html>
