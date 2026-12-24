@@ -43,6 +43,31 @@ test("a held arrow traverses the whole route with one flight each way", () => {
   }
 });
 
+test("WASD matches the arrows and keeps moving when the matching arrow is released", () => {
+  for (const [letter, arrow] of [
+    ["w", "arrowup"],
+    ["a", "arrowleft"],
+    ["s", "arrowdown"],
+    ["d", "arrowright"],
+  ]) {
+    const walker = new Walker();
+    const reference = new Walker();
+    reference.key(arrow, true);
+    for (const [key, down] of [
+      [letter, true],
+      [arrow, true],
+      [arrow, false],
+    ]) {
+      walker.key(key, down);
+      walker.step(40, 3);
+      reference.step(40, 3);
+      assert.deepEqual(walker.actors, reference.actors, letter);
+    }
+    walker.key(letter, false);
+    assert.equal(walker.active, false);
+  }
+});
+
 test("short taps survive between frames and diagonals use the same walking speed", () => {
   const walker = new Walker();
   walker.key("arrowright", true);

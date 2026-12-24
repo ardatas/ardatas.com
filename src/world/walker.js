@@ -1,5 +1,12 @@
 import { gap, move } from "./navigation.js";
 
+const up = ["arrowup", "w"];
+const left = ["arrowleft", "a"];
+const down = ["arrowdown", "s"];
+const right = ["arrowright", "d"];
+const walkKeys = new Set([...up, ...left, ...down, ...right]);
+export const isWalkKey = (key) => walkKeys.has(key);
+
 // Both renderers use the same world coordinates. Only the marker positions
 // and camera target are relative to the island we're currently visiting.
 export class Walker {
@@ -53,9 +60,10 @@ export class Walker {
   step(dt, index, cameraYaw = 0.49) {
     this.yaw = cameraYaw;
     // Keep a tap even if the key went down and up between rendered frames.
-    const pressed = (key) => Number(this.held.has(key) || this.taps.has(key));
-    const dx = pressed("arrowright") - pressed("arrowleft");
-    const dz = pressed("arrowdown") - pressed("arrowup");
+    // Track keys separately so releasing W while holding ↑ keeps walking.
+    const pressed = (keys) => Number(keys.some((key) => this.held.has(key) || this.taps.has(key)));
+    const dx = pressed(right) - pressed(left);
+    const dz = pressed(down) - pressed(up);
     const elapsed = Math.max(this.taps.size ? 34 : 0, Math.min(70, dt));
     this.taps.clear();
     const length = Math.hypot(dx, dz);

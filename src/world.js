@@ -4,6 +4,7 @@ import { createIntro } from "./world/intro.js";
 import { ardaHeight } from "./world/characters.js";
 import { seat } from "./world/desk.js";
 import { gap } from "./world/navigation.js";
+import { isWalkKey } from "./world/walker.js";
 import { isFlight, stops, pages } from "./world/stops.js";
 import { createScene, createStillScene } from "./world/scene.js";
 
@@ -179,7 +180,7 @@ function show(id, point) {
     for (const [a, b] of [
       [
         "Walk",
-        "Hold the arrow keys or tap Walk for on-screen arrows. Combine two directions to walk diagonally. Cross bridges on foot or walk onto a striped runway to fly.",
+        "Use WASD or the arrow keys to walk. Tap Walk for on-screen arrows. Combine two directions to walk diagonally. Cross bridges on foot or walk onto a striped runway to fly.",
       ],
       [
         "Travel",
@@ -646,7 +647,7 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   }
-  if (key.startsWith("arrow")) {
+  if (isWalkKey(key)) {
     if (!e.repeat) scene.key(key, true);
   } else if (key === "e" && !e.repeat && el("sit") && !scene.traveling) show("tools");
   else if (key === "escape" && !padControls.hidden) togglePad(false);
@@ -664,7 +665,8 @@ window.addEventListener("keydown", (e) => {
   e.preventDefault();
 });
 window.addEventListener("keyup", (e) => {
-  if (e.key.startsWith("Arrow")) scene?.key(e.key.toLowerCase(), false);
+  const key = e.key.toLowerCase();
+  if (isWalkKey(key)) scene?.key(key, false);
 });
 window.addEventListener("blur", () => scene?.stopWalking());
 document.addEventListener("visibilitychange", () => {

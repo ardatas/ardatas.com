@@ -462,7 +462,11 @@ footer {
 }
 .arrows {
   display: flex;
+  align-items: center;
   gap: 3px;
+}
+.arrows span {
+  margin: 0 4px;
 }
 .arrows kbd {
   display: grid;
@@ -474,6 +478,14 @@ footer {
   border: 1.5px solid var(--ink);
   border-radius: 4px;
   box-shadow: 0 2px var(--ink);
+}
+.arrows kbd:last-child {
+  width: auto;
+  padding: 0 5px;
+  font:
+    700 12px/1 DM,
+    sans-serif;
+  letter-spacing: 0.04em;
 }
 .arrows svg {
   width: 14px;
@@ -488,13 +500,18 @@ footer {
 #walk:is(:hover, :focus-visible) kbd {
   background: var(--highlight);
 }
-@media (min-width: 1241px) and (max-width: 1520px) and (any-pointer: fine) {
+@media (min-width: 1081px) and (any-pointer: fine) {
   .hint {
-    left: 53%;
+    left: clamp(50%, 35vw + 205px, 55%);
   }
 }
-@media (max-width: 1240px) {
+@media (max-width: 1279px) {
   #hint {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  .arrows > :not(:last-child) {
     display: none;
   }
 }

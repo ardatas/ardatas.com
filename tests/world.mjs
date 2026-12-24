@@ -219,6 +219,17 @@ async function checkWalking(page) {
   await stopped();
   await stop(page, 3);
 
+  for (const [key, axis, distance] of [
+    ["w", "z", -0.3],
+    ["a", "x", -0.3],
+    ["s", "z", 0.3],
+    ["d", "x", 0.3],
+  ]) {
+    await walk(page, key, axis, distance);
+    await page.keyboard.up(key);
+  }
+  await stopped();
+
   // Start at the lab's spawn point and hold Right all the way to the office.
   await page.keyboard.press("3");
   await stop(page, 2);
@@ -229,7 +240,7 @@ async function checkWalking(page) {
   await stop(page, 3);
   assert(await page.locator("#route").isHidden());
   await stopped();
-  console.log("Arrow walking, release, dialog interruption and boardwalk crossing passed");
+  console.log("Arrow and WASD walking, release, dialog interruption and boardwalk crossing passed");
 }
 
 async function checkComputer(page, touch = false) {

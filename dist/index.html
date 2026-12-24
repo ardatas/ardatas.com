@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1f8131d0b843">
   <link rel="preload" href="/world/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/world/jersey-10-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/world.css?v=9f0b8baa771e">
-  <script defer src="/world.js?v=77fe8f1ac45e"></script>
+  <link rel="stylesheet" href="/world.css?v=36667c4a505b">
+  <script defer src="/world.js?v=eb9af9ff57d3"></script>
 </head>
 <body>
   <script>
@@ -60,7 +60,7 @@
   <main>
     <div id="stage">
       <div id="landscape">
-        <canvas id="world" aria-label="Arda and Luna’s 3D journey. Use the arrow keys to walk, drag to rotate and scroll to travel."></canvas>
+        <canvas id="world" aria-label="Arda and Luna’s 3D journey. Use WASD or the arrow keys to walk, drag to rotate and scroll to travel."></canvas>
       </div>
       <div id="markers"></div>
     </div>
@@ -93,6 +93,10 @@
         </section>
         <div class="hint">
           <button id="walk" aria-controls="pad" aria-expanded="false">
+            <svg class="controller" viewBox="0 0 24 18" aria-hidden="true">
+              <path d="M5 2h14v2h2v4h1v7h-4l-3-3H9l-3 3H2V8h1V4h2zM5 8h4M7 6v4M15 9h.4M18 6h.4"/>
+            </svg>
+            Walk
             <span class="arrows" aria-hidden="true">
 
               <kbd><svg style="rotate:180deg"><use href="#right-icon"/></svg></kbd>
@@ -103,11 +107,8 @@
 
               <kbd><svg style="rotate:0deg"><use href="#right-icon"/></svg></kbd>
 
+              <span>or</span><kbd>WASD</kbd>
             </span>
-            <svg class="controller" viewBox="0 0 24 18" aria-hidden="true">
-              <path d="M5 2h14v2h2v4h1v7h-4l-3-3H9l-3 3H2V8h1V4h2zM5 8h4M7 6v4M15 9h.4M18 6h.4"/>
-            </svg>
-            Walk
           </button>
           <button id="hint" aria-label="Show exploration controls"><svg viewBox="0 0 20 26"><rect x="3" y="2" width="14" height="22" rx="7"/><path d="M10 6v5"/></svg>Scroll to travel</button>
         </div>

@@ -111,7 +111,7 @@ Select a neighboring island or a stop on the minimap to travel there. Selecting 
 stop during a journey lands there immediately. Reduced motion skips travel
 animations.
 
-Hold the arrow keys to walk, or select **Walk** for on-screen arrows. Combine
+Use **WASD** or the arrow keys to walk, or select **Walk** for on-screen arrows. Combine
 two directions to move diagonally. Luna follows across the bridges. Walk onto
 the striped runway at either end of a flight route to board the plane.
 Scroll, swipe vertically or press Page Up or Page Down to travel between
