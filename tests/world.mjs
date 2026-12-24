@@ -259,7 +259,8 @@ async function checkWalking(page) {
   // From x = -0.3 in the lab, release just past the first plank at x = 5.
   await page.keyboard.press("3");
   await stop(page, 2);
-  await checkJump(page, () => page.keyboard.press("d"));
+  assert.equal(await page.locator("#jump-key kbd").textContent(), "Space");
+  await checkJump(page, () => page.keyboard.press("Space"));
   await walk(page, "ArrowRight", "x", 5.31);
   await page.keyboard.up("ArrowRight");
   assert.equal(new URL(page.url()).hash, "#research");

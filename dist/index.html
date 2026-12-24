@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1f8131d0b843">
   <link rel="preload" href="/world/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/world/jersey-10-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/world.css?v=1552f8dff3b1">
-  <script defer src="/world.js?v=62f2aacb27ec"></script>
+  <link rel="stylesheet" href="/world.css?v=5369542af9f2">
+  <script defer src="/world.js?v=cc7330f62c86"></script>
 </head>
 <body>
   <script>
@@ -60,7 +60,7 @@
   <main>
     <div id="stage">
       <div id="landscape">
-        <canvas id="world" aria-label="Arda and Luna’s 3D journey. Hold WASD or the arrow keys to walk, tap D to jump, drag to rotate and scroll to travel."></canvas>
+        <canvas id="world" aria-label="Arda and Luna’s 3D journey. Hold WASD or the arrow keys to walk, press Space to jump, drag to rotate and scroll to travel."></canvas>
       </div>
       <div id="markers"></div>
     </div>
@@ -85,7 +85,7 @@
           <button class="key" data-key="arrowup" aria-label="Walk up"><svg><use href="#right-icon"/></svg></button>
           <button class="key" data-key="arrowdown" aria-label="Walk down"><svg><use href="#right-icon"/></svg></button>
           <button class="key" data-key="arrowright" aria-label="Walk right"><svg><use href="#right-icon"/></svg></button>
-          <button class="key" id="jump" aria-keyshortcuts="D">Jump</button>
+          <button class="key" id="jump" aria-keyshortcuts="Space">Jump</button>
           <button class="key primary" id="done">Done</button>
         </div>
         <section class="place" aria-live="polite">
@@ -111,7 +111,7 @@
               <span>or</span><kbd>WASD</kbd>
             </span>
           </button>
-          <button id="jump-key" aria-keyshortcuts="D" title="Tap D to jump. Hold D to walk right.">Jump <kbd aria-hidden="true">D</kbd></button>
+          <button id="jump-key" aria-keyshortcuts="Space" title="Press Space to jump">Jump <kbd aria-hidden="true">Space</kbd></button>
           <button id="hint" aria-label="Show exploration controls"><svg viewBox="0 0 20 26"><rect x="3" y="2" width="14" height="22" rx="7"/><path d="M10 6v5"/></svg>Scroll to travel</button>
         </div>
         <nav class="step" aria-label="Travel">

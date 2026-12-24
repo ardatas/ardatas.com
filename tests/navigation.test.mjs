@@ -220,20 +220,50 @@ test("Luna stays on the landing pad when Arda turns at the rim", () => {
   assert.ok(walker.actors.luna.x >= -4.75);
 });
 
-test("tapping D jumps in place and lands without walking", () => {
+test("jumping in place lands without walking", () => {
   const walker = new Walker();
-  walker.key("d", true, 0);
-  assert.equal(walker.step(40, 3, undefined, 40).distance, 0);
-  walker.key("d", false, 80);
+  walker.key("jump", true);
   let peak = 0;
   for (let frame = 1; frame <= 100 && walker.active; frame++) {
-    const step = walker.step(16, 3, undefined, 80 + frame * 16);
+    const step = walker.step(16, 3);
     assert.equal(step.distance, 0);
     peak = Math.max(peak, walker.height);
   }
   assert.ok(peak > 0.9);
   close(walker.height, 0);
   assert.equal(walker.active, false);
+});
+
+test("a second jump can start at touchdown but never midair", () => {
+  const walker = new Walker();
+  walker.key("jump", true);
+  const advance = (frames) => {
+    for (let frame = 0; frame < frames; frame++) walker.step(16, 3);
+  };
+  advance(20);
+  const peak = walker.height;
+  assert.ok(peak > 1);
+  walker.key("jump", true);
+  close(walker.height, peak);
+  advance(15);
+  close(walker.height, 0);
+  walker.key("jump", true);
+  advance(20);
+  close(walker.height, peak);
+});
+
+test("a quick D tap steps right and a jump can start while D is held", () => {
+  const walker = new Walker();
+  walker.key("d", true);
+  walker.key("d", false);
+  walker.step(0, 3);
+  assert.ok(walker.actors.arda.x > -0.3);
+  assert.equal(walker.active, false);
+  const start = walker.actors.arda.x;
+  walker.key("d", true);
+  walker.key("jump", true);
+  for (let frame = 0; frame < 8; frame++) walker.step(16, 3);
+  assert.ok(walker.actors.arda.x > start && walker.height > 0);
 });
 
 test("held WASD matches the arrows and keeps moving when the matching arrow is released", () => {
@@ -246,20 +276,18 @@ test("held WASD matches the arrows and keeps moving when the matching arrow is r
     const walker = new Walker();
     const reference = new Walker();
     reference.key(arrow, true);
-    let now = 0;
     for (const [key, down] of [
       [letter, true],
       [arrow, true],
       [arrow, false],
     ]) {
-      walker.key(key, down, now);
-      now += 200;
-      walker.step(40, 3, undefined, now);
+      walker.key(key, down);
+      walker.step(40, 3);
       reference.step(40, 3);
       assert.deepEqual(walker.actors, reference.actors, letter);
       assert.equal(walker.height, 0);
     }
-    walker.key(letter, false, now);
+    walker.key(letter, false);
     assert.equal(walker.active, false);
   }
 });

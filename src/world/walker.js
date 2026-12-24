@@ -17,7 +17,6 @@ const down = ["arrowdown", "s"];
 const right = ["arrowright", "d"];
 const walkKeys = new Set([...up, ...left, ...down, ...right]);
 export const isWalkKey = (key) => walkKeys.has(key);
-const holdDelay = 150;
 const jumpDuration = 640;
 
 // Both renderers use the same world coordinates. Only the marker positions
@@ -29,24 +28,12 @@ export class Walker {
   trail = [];
   crossing;
   leapDirection = 0;
-  rightAt = null;
   jumpTime = null;
 
-  key(key, down, now = performance.now()) {
-    // A quick D tap jumps in place. Only a hold starts walking right.
-    // Check the deadline on release too, in case no frame ran while held.
-    if (key === "d" && down) {
-      this.rightAt = now + holdDelay;
-      return;
-    }
-    if (key === "d" && this.rightAt !== null) {
-      if (now >= this.rightAt) this.taps.add("d");
-      else if (!this.leapDirection) this.jumpTime ??= 0;
-      this.rightAt = null;
-      return;
-    }
+  key(key, down) {
     if (key === "jump") {
-      if (down && !this.leapDirection) this.jumpTime ??= 0;
+      // Accept another press at touchdown, even while the knees are unbending.
+      if (down && !this.leapDirection && this.height === 0) this.jumpTime = 0;
       return;
     }
     if (down) {
@@ -60,7 +47,6 @@ export class Walker {
       this.held.size > 0 ||
       this.taps.size > 0 ||
       this.crossing !== undefined ||
-      this.rightAt !== null ||
       this.jumpTime !== null
     );
   }
@@ -94,7 +80,6 @@ export class Walker {
     if (!keepKeys) {
       this.held.clear();
       this.taps.clear();
-      this.rightAt = null;
     }
     // Let an automatic leap finish even if the player releases focus.
     if (!this.leapDirection) this.crossing = undefined;
@@ -131,12 +116,8 @@ export class Walker {
     }
   }
 
-  step(dt, index, cameraYaw = 0.49, now = performance.now()) {
+  step(dt, index, cameraYaw = 0.49) {
     this.yaw = cameraYaw;
-    if (this.rightAt !== null && now >= this.rightAt) {
-      this.held.add("d");
-      this.rightAt = null;
-    }
     if (this.jumpTime !== null) {
       this.jumpTime += Math.min(70, dt);
       if (this.jumpTime >= jumpDuration) this.jumpTime = null;

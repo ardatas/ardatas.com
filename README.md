@@ -112,7 +112,7 @@ stop during a journey lands there immediately. Reduced motion skips travel
 animations.
 
 Hold **WASD** or the arrow keys to walk. Combine two directions to move
-diagonally. Tap **D** to jump and hold **D** to walk right. Select **Walk**
+diagonally. Press **Space** to jump in place or while walking. Select **Walk**
 for on-screen arrows and a **Jump** button.
 
 Walk along an island's edge freely. Step out onto the first plank of a bridge

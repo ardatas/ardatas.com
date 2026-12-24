@@ -209,7 +209,7 @@ function show(id, point) {
         "Walk",
         "Hold WASD or the arrow keys to walk. Combine two directions to walk diagonally. Tap Walk for on-screen controls.",
       ],
-      ["Jump", "Tap D to jump. Hold D to walk right. You can also use the Jump button while moving."],
+      ["Jump", "Press Space or tap Jump. You can jump in place or while walking."],
       [
         "Travel",
         "Step onto a bridge to walk across, a striped runway to fly or the arrows by the studio to jump to the trail. You can also scroll, swipe vertically, tap a nearby island or use Page Up and Page Down. Press Esc to skip a scene.",
@@ -697,8 +697,8 @@ window.addEventListener("keydown", (e) => {
     }
     return;
   }
-  if (isWalkKey(key)) {
-    if (!e.repeat) scene.key(key, true);
+  if (isWalkKey(key) || key === " ") {
+    if (!e.repeat) scene.key(key === " " ? "jump" : key, true);
   } else if (key === "e" && !e.repeat && el("sit") && !scene.traveling) el("sit").click();
   else if (key === "escape" && !padControls.hidden) togglePad(false);
   else if (key === "pageup") go(current - 1);

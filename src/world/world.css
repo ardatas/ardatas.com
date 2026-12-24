@@ -482,7 +482,8 @@ footer {
     700 12px/1 DM,
     sans-serif;
 }
-.arrows kbd:last-child {
+.arrows kbd:last-child,
+#jump-key kbd {
   width: auto;
   padding: 0 5px;
   letter-spacing: 0.04em;
@@ -1210,7 +1211,7 @@ header button,
     font-size: 8vw;
   }
 }
-@media (max-width: 920px) {
+@media (max-width: 960px) {
   .hint {
     display: none;
   }
