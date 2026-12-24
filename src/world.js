@@ -1,4 +1,5 @@
 import "./world/world.css";
+import { ardaHeight } from "./world/characters.js";
 import { isFlight, stops, pages } from "./world/stops.js";
 import { createScene, createStillScene } from "./world/scene.js";
 
@@ -100,7 +101,7 @@ function show(id, point) {
     stop.focus?.[id] ??
     point ??
     location?.slice(2) ??
-    (actor === "luna" ? [0.92, 0.57, 1.65] : [-0.3, 1.24, 1.65]);
+    (actor === "luna" ? [0.92, 0.57, 1.65] : [-0.3, ardaHeight * 0.58, 1.65]);
   scene.overview(id === "map");
   const spans = {
     luna: 2.9,
@@ -310,7 +311,7 @@ function place(project, traveling, h, flight, position) {
     if (speech) button.style.marginTop = "-29px";
     if (button.classList.contains("actor")) {
       button.style.width = Math.max(34, unit * 0.91) + "px";
-      button.style.height = Math.max(35, unit * (button.id === "luna" ? 0.95 : 1.99)) + "px";
+      button.style.height = Math.max(35, unit * (button.id === "luna" ? 0.95 : ardaHeight * 0.94)) + "px";
     }
   }
 }
@@ -339,9 +340,9 @@ function go(i, jump = false, record = true) {
   markers.replaceChildren();
   markers.hidden = true;
   pins = [
-    pin(stop.target, stop.label, -0.3, 2.25, 1.65, "speech"),
+    pin(stop.target, stop.label, -0.3, ardaHeight + 0.19, 1.65, "speech"),
     ...stop.spots.map((args) => pin(...args)),
-    pin("about", "About Arda", -0.3, 1.12, 1.65, "actor"),
+    pin("about", "About Arda", -0.3, ardaHeight / 2 + 0.05, 1.65, "actor"),
     pin("luna", "Meet Luna", 0.92, 0.5, 1.65, "actor"),
   ];
   pins.at(-1).button.id = "luna";

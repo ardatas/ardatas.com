@@ -27,8 +27,16 @@ const hair = "#281d20",
   lock = "#372727",
   white = "#fff5dc";
 
+// Lengthen the body between joints, keeping the head and shoes at their original scale.
+const pixelsPerUnit = 22;
+const legSegment = 8.5;
+const ankleHeight = 2.8;
+const hipHeight = 2 * legSegment + ankleHeight - 0.04;
+const torsoHeight = 17.3;
+export const ardaHeight = (hipHeight + torsoHeight + 17.9) / pixelsPerUnit;
+
 function face(torso) {
-  const head = group(torso, 0, 14.6, 0);
+  const head = group(torso, 0, torsoHeight, 0);
   const sculpture = group(head);
   blocks(sculpture, [
     [skin, 0, 6.85, 0, 16, 11.3, 13],
@@ -152,6 +160,7 @@ function arm(torso, s) {
 function leg(model, s) {
   const hip = group(model, s * 3.14, 0, 0);
   const thigh = group(hip);
+  thigh.scale.y = legSegment / 5.75;
   blocks(thigh, [
     ["#b6885c", 0, -2.74, 0, 5.8, 6.32, 6.85],
     ["#a6724a", s * 2.93, -3.58, 0.15, 1.27, 4.3, 4.9],
@@ -159,15 +168,16 @@ function leg(model, s) {
     ["#7d553e", s * 3.85, -2.18, 0.18, 0.25, 0.68, 0.68],
   ]);
   batch(thigh);
-  const knee = group(hip, 0, -5.75, 0);
+  const knee = group(hip, 0, -legSegment, 0);
   const shin = group(knee);
+  shin.scale.y = legSegment / 5.75;
   blocks(shin, [
     ["#c09466", 0, -2.25, -0.07, 5.52, 5.61, 6.36],
     ["#b2845e", 0, -4.48, -0.07, 5.75, 1.55, 6.43],
     [white, 0, -5.5, 0, 4.11, 1.85, 4.88],
   ]);
   batch(shin);
-  const foot = group(knee, 0, -5.75, 0);
+  const foot = group(knee, 0, -legSegment, 0);
   const ember = "#fc5127";
   blocks(foot, [
     [ink, 0, -2.31, 1, 5.55, 0.98, 8.87],
@@ -187,8 +197,8 @@ function leg(model, s) {
 function step({ hip, knee, foot, s }, stride, walk, height) {
   const reach = 4.12 * Math.sin(stride) * s * walk;
   const lift = 2.4 * Math.max(0, Math.cos(stride) * s) * walk;
-  const drop = height - 2.8 - lift;
-  const bend = Math.acos(Math.min(1, Math.hypot(reach, drop) / 11.5));
+  const drop = height - ankleHeight - lift;
+  const bend = Math.acos(Math.min(1, Math.hypot(reach, drop) / (2 * legSegment)));
   hip.position.y = height;
   hip.rotation.x = -Math.atan2(reach, drop) - bend;
   knee.rotation.x = 2 * bend;
@@ -196,15 +206,17 @@ function step({ hip, knee, foot, s }, stride, walk, height) {
 }
 
 export function makeArda() {
-  const { root, model } = rig("Arda", 22);
+  const { root, model } = rig("Arda", pixelsPerUnit);
   const torso = group(model);
-  jacket(torso);
+  const coat = group(torso);
+  coat.scale.y = torsoHeight / 14.6;
+  jacket(coat);
   const { head, eyes } = face(torso);
   const legs = sides.map((s) => leg(model, s));
-  const arms = sides.map((s) => arm(torso, s));
+  const arms = sides.map((s) => arm(coat, s));
   function update(time, stride = 0, walk = 0, excitement = 0) {
     const swing = walk * Math.sin(stride);
-    const height = 14.26 - walk * (0.28 + 0.58 * Math.sin(stride) ** 2);
+    const height = hipHeight - walk * (0.18 + 0.48 * Math.sin(stride) ** 2);
     for (const limb of legs) step(limb, stride, walk, height);
     torso.position.y = height + (1 - walk) * 0.14 * Math.sin(time * 2.6);
     torso.rotation.y = swing * 0.105;
