@@ -1,5 +1,5 @@
 import { batch, box, group, sign } from "./kit.js";
-import { dome, fossil } from "./embroidery.js";
+import { caseLogo, dome, fossil, menuLogo } from "./embroidery.js";
 
 const navy = "#193761",
   ink = "#182031",
@@ -71,6 +71,7 @@ function laptop(parent) {
   const lid = group(pc, 0, 0.066, -0.598);
   lid.rotation.x = -0.21;
   box(lid, shell, 0, 0.655, 0, 2.025, 1.31, 0.068);
+  caseLogo(lid, 0, 0.655, -0.036, 0.33, true);
   box(lid, ink, 0, 0.65, 0.02, 2, 1.286, 0.051);
   const projects = group(lid);
   box(projects, blue, 0, 0.66, 0.05, 1.91, 1.17, 0.012);
@@ -80,12 +81,14 @@ function laptop(parent) {
     box(projects, "#95dbff", x - 0.09, 0.818, 0.07, 0.2, 0.06, 0.021);
     box(projects, paper, x, 0.458, 0.07, 0.27, 0.04, 0.021);
   }
-  sign(projects, "~/Projects", 0, 1.05, 0.069, 1.15, 0.21, blue, paper);
+  menuLogo(projects, -0.55, 1.04, 0.069, 0.17);
+  sign(projects, "~/Projects", 0.16, 1.05, 0.069, 1.15, 0.21, blue, paper);
   batch(projects);
   // Mirror the two rows of shortcuts on the miniature display.
   const tools = group(lid);
   box(tools, "#1c428c", 0, 0.66, 0.05, 1.91, 1.17, 0.012);
   box(tools, paper, 0, 1.15, 0.06, 1.91, 0.18, 0.006);
+  caseLogo(tools, -0.835, 1.15, 0.066, 0.105);
   const icons = [paper, ink, ink, dark, paper, "#ed704b", "#fcab1b", paper, "#9461f4", ink];
   icons.forEach((color, i) => {
     const x = ((i % 5) - 2) * 0.37;
@@ -95,14 +98,16 @@ function laptop(parent) {
     box(tools, paper, x, y - 0.16, 0.07, 0.19, 0.024, 0.02);
   });
   batch(tools);
-  // Space gray tablet, pencil and a loose pair of wired earbuds.
+  // Face down beside the pencil, with the camera bump at the far corner.
   const pad = group(parent, 3.38, 1.19, -1);
-  pad.rotation.y = -0.3;
-  box(pad, dark, 0, 0.016, 0, 1.13, 0.061, 0.86);
-  box(pad, ink, 0, 0.052, 0, 1.1, 0.022, 0.838);
-  box(pad, "#597095", 0, 0.068, 0, 0.99, 0.014, 0.726);
+  pad.rotation.y = 0.18;
+  box(pad, ink, 0, -0.01, 0, 1.13, 0.02, 0.86);
+  box(pad, "#929fb3", 0, 0.028, 0, 1.13, 0.056, 0.86);
+  caseLogo(pad, 0, 0.058, 0, 0.245).rotation.x = -Math.PI / 2;
+  box(pad, dark, -0.444, 0.067, -0.31, 0.16, 0.024, 0.16);
+  box(pad, ink, -0.452, 0.085, -0.31, 0.104, 0.016, 0.104);
+  box(pad, "#829cc2", -0.47, 0.095, -0.33, 0.031, 0.006, 0.031);
   box(pad, paper, 0, 0.048, -0.47, 0.96, 0.043, 0.046);
-  for (let i = 0; i < 6; i++) box(pad, "#acc4ef", -0.29 + i * 0.11, 0.08, 0.23 - i * 0.088, 0.13, 0.01, 0.07);
   for (let i = 0; i < 24; i++) {
     const a = i * 0.23;
     box(parent, paper, 3.48 + Math.sin(a) * 0.32, 1.189, -0.182 + Math.cos(a) * 0.131, 0.085, 0.033, 0.039);

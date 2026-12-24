@@ -127,7 +127,7 @@ function show(id, point) {
     pack: 3.6,
     gear: 4.6,
     school: 6.7,
-    devices: 3.5,
+    devices: 4.35,
     files: 4,
     posts: 3.8,
     vlogs: 4.6,

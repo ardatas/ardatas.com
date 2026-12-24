@@ -1,7 +1,6 @@
 import * as THREE from "three";
 
-// Keep the thread a little heavier than life so it survives at map scale.
-// Each symbol shares one texture across the rail and the moving character.
+// Each symbol shares one texture across all its placements.
 function emblem(width, height, paint) {
   let material;
   return (parent, x, y, z, size, reverse = false) => {
@@ -21,9 +20,28 @@ function emblem(width, height, paint) {
     patch.position.set(x, y, z);
     if (reverse) patch.rotation.y = Math.PI;
     parent.add(patch);
+    return patch;
   };
 }
 
+// A single silhouette for the metal cases and the small on-screen menu.
+function apple(ctx) {
+  ctx.fill(
+    new Path2D(
+      "M50 27 C49 14 60 3 73 1 C74 14 62 27 50 27 Z " +
+        "M50 34 C42 34 39 29 28 29 C12 29 2 45 2 62 " +
+        "C2 82 20 117 33 117 C40 117 44 112 52 112 C60 112 65 117 72 117 " +
+        "C81 117 92 101 98 85 C77 77 73 54 92 41 C85 32 77 29 69 29 C61 29 55 34 50 34 Z",
+    ),
+  );
+}
+export const menuLogo = emblem(100, 120, apple);
+export const caseLogo = emblem(100, 120, (ctx) => {
+  ctx.fillStyle = "#131a26";
+  apple(ctx);
+});
+
+// Keep the thread a little heavier than life so it survives at map scale.
 export const dome = emblem(76, 100, (ctx) => {
   ctx.fill(
     new Path2D(

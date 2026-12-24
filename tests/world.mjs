@@ -350,7 +350,8 @@ try {
   await button("Back to the jackets").click();
   assert.equal(await heading(), jackets);
   await close();
-  await checkGear("Everyday kit", /laptop|tablet|phone/i);
+  await checkGear("Everyday kit", /laptop/i);
+  assert.doesNotMatch(await page.locator("dialog").innerText(), /tablet|phone/i);
   await close();
   await button("My laptop").click();
   assert.equal(await heading(), "~/Projects");
@@ -375,7 +376,8 @@ try {
   await button("Searching experiment records").click();
   assert.match(await page.locator("article").innerText(), /225 reconstructed HDF5/);
   await close();
-  await button("My phone").click();
+  await button("Get in touch").click();
+  assert.doesNotMatch(await page.locator("dialog").innerText(), /tablet|phone|ipad|apple/i);
   for (const href of [
     "https://x.com/simdiverge",
     "https://linkedin.com/in/arda-tas",
@@ -571,6 +573,8 @@ try {
   await stop(still, 5);
   await checkComputer(still, true);
   for (const [label, view] of [
+    ["Everyday kit", "gear"],
+    ["Close", "projects"],
     ["Trail gear", "gear"],
     ["My backpack", "pack"],
     ["Back to the jackets", "gear"],

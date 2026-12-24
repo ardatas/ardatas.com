@@ -78,8 +78,9 @@ export const stops = [
     spots: [
       ["gear", "Trail gear", -3.1, 1.78, -1.72],
       ["files", "My laptop", 1.58, 1.92, -1.58],
-      ["devices", "Everyday kit", 3.38, 1.22, -0.86],
+      ["devices", "Everyday kit", 3.52, 1.25, -0.11],
     ],
+    focus: { devices: [2.28, 1.55, -0.86] },
   },
   {
     id: "studio",
@@ -91,7 +92,7 @@ export const stops = [
     spots: [
       ["vlogs", "Vlogs", -3.15, 1.65, 0.05],
       ["posts", "Notebook", 1.65, 1.06, -0.15],
-      ["contact", "My phone", 2.96, 1.29, -0.4],
+      ["contact", "Get in touch", 2.96, 1.29, -0.4],
     ],
   },
   {
@@ -262,7 +263,7 @@ export const pages = {
   ],
   devices: [
     "On my desk",
-    "I code on the silver laptop. My tablet and wired earbuds are next to it, and my phone is over in the studio.",
+    "I code on the silver laptop. Open the folders to explore my projects, or sit down to see the tools I use.",
     "",
     [
       ["Browse projects", "#files"],

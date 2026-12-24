@@ -45,6 +45,19 @@ function framing(width, height, focus, zoom, index, walk = 0, actors) {
   const followZ = actors ? (actors.arda.z - 1.65) * 0.74 + Math.max(0, zoom - 1) * 0.7 : 0;
   if (isolated) return { x: 0, y: 1.36, z: 0, h: tileHeight, offset: 0, lift: 0.014 };
   if (panorama) return { x: 0, y: 1.36, z: 0, h: (atlasWidth * height) / width, offset: 0, lift: 0 };
+  // Fit both devices in the space beside or above the story panel.
+  if (focus?.id === "devices") {
+    const below = (compact || width <= 759) && !(width >= height && height <= 600);
+    const [x, y, z] = focus.point;
+    return {
+      x,
+      y,
+      z,
+      h: below ? Math.max(6.6, (5 * height) / width) : Math.max(focus.span, (7.2 * height) / width),
+      offset: below ? 0 : -0.214,
+      lift: below ? 0.24 : 0,
+    };
+  }
   // Frame the chair beside the laptop screen, or above it on a phone.
   if (focus?.id === "tools") {
     const panelWidth = Math.min(840, width * 0.54) + width * 0.03;
@@ -95,10 +108,11 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     zoom = 1;
   function draw() {
     if (index === undefined) return;
-    // The close-ups include finer stitching and the reverse view of the pack.
+    // Both desk details use the same high-resolution view of the room.
     const seated = focus?.id === "tools";
-    const closeup = seated || focus?.id === "gear" || focus?.id === "pack";
-    const tile = closeup ? focus.id : stops[index].id;
+    const detail = focus?.id === "devices" ? "gear" : focus?.id;
+    const closeup = seated || detail === "gear" || detail === "pack";
+    const tile = closeup ? detail : stops[index].id;
     const src = "/world/" + tile + ".webp";
     if (image.getAttribute("src") !== src) image.src = src;
     const width = innerWidth,
@@ -504,7 +518,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     let next = {
       ...framing(width, height, focus, zoomFactor, goal, walk, actors),
       yaw: atLaptop ? deskYaw : focus ? angle : azimuth,
-      pitch: atLaptop ? deskPitch : focus ? pitch : elevation,
+      pitch: atLaptop ? deskPitch : focus?.id === "devices" ? 0.71 : focus ? pitch : elevation,
       turn: focus?.actor === "pack" ? Math.PI : 0,
       seated: atLaptop ? 1 : 0,
     };
