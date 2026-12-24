@@ -27,7 +27,7 @@ async function checkMinimap(page, i) {
       .map((button) => button.ariaLabel);
     const bar = nav.getBoundingClientRect();
     const controls = document.querySelectorAll(
-      ".brand, header button, #route, .tools, #hint, .step button, #category, #intro, #title, .speech",
+      ".brand, header button, #route, .tools, #hint, .step button, #intro, #title, .speech",
     );
     const overlaps = [...controls]
       .filter((el) => {
@@ -73,7 +73,7 @@ async function open({ motion = "reduce", flat = false, phone = false } = {}) {
 
 async function stop(page, i, { thumbnail = false } = {}) {
   await page.waitForFunction(
-    (i) => document.querySelector("#category").textContent.startsWith("0" + (i + 1)),
+    (i) => document.querySelectorAll("#minimap button")[i]?.ariaCurrent === "true",
     i,
   );
   await page.locator(".speech").waitFor();
@@ -98,6 +98,7 @@ async function swipe(page, from, to) {
 try {
   const page = await open();
   assert(await page.locator("#back").isHidden());
+  assert.equal(await page.locator(".place > :not(h2)").count(), 0);
   assert.equal(await page.locator("#intro").textContent(), "a curious mind based in Munich");
   const close = async () => {
     await page.keyboard.press("Escape");

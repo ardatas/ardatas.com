@@ -388,13 +388,9 @@ footer {
   text-transform: uppercase;
   color: var(--blue);
 }
-.eyebrow svg {
-  width: 17px;
-  height: 17px;
-}
 .place h2 {
   font-size: clamp(48px, 5vw, 86px);
-  margin: 7px 0 -7px;
+  margin-bottom: -7px;
   color: var(--ink);
   text-wrap: balance;
 }

@@ -357,7 +357,6 @@ function go(i, jump = false, record = true) {
   el("intro").hidden = !home;
   el("title").hidden = home;
   el("title").textContent = stop.title;
-  el("category").textContent = pad(i + 1) + " / " + pad(stops.length) + "  ·  " + stop.category;
   el("back").hidden = home;
   el("back").querySelector("span").hidden = !inIstanbul;
   const flyBack = isFlight(i, i - 1);
