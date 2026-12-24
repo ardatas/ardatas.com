@@ -192,6 +192,7 @@ function archive(g) {
 
 function rug(g) {
   const mat = group(g, 0.207, 0.01, 1.732);
+  mat.scale.y = 0.3;
   box(mat, clay, 0, 0, 0, 5.804, 0.016, 2.954);
   box(mat, navy, 0, 0.011, 0, 5.419, 0.016, 2.606);
   for (const side of both) {
@@ -263,7 +264,8 @@ function camera(g) {
 }
 
 function clapper(g) {
-  const slate = group(g, -3.777, 0, 3.032);
+  const slate = group(g, -3.777, 0, 3.2);
+  slate.scale.setScalar(0.74);
   slate.rotation.y = 0.274;
   box(slate, dark, 0, 0.122, 0, 1.478, 0.244, 0.785);
   box(slate, honey, 0, 0.21, 0, 1.49, 0.067, 0.812);

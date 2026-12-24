@@ -6,6 +6,7 @@ const el = (id) => document.getElementById(id);
 const stage = el("stage");
 const markers = el("markers");
 const route = el("route");
+const minimap = el("minimap");
 const panel = document.querySelector("dialog");
 const body = el("content");
 const pad = (n) => String(n).padStart(2, "0");
@@ -22,6 +23,32 @@ function node(parent, tag, text = "", className = "") {
   element.className = className;
   parent.append(element);
   return element;
+}
+
+function visit(i) {
+  // A second selection in transit immediately lands on the requested stop.
+  go(i, scene.traveling);
+}
+
+const destinations = stops.map(({ title, id }, i) => {
+  const button = node(minimap, "button");
+  button.setAttribute("aria-label", "Travel to " + title);
+  const img = node(button, "img");
+  img.src = "/world/" + id + ".webp";
+  img.alt = "";
+  img.draggable = false;
+  node(button, "span", title);
+  button.onclick = () => visit(i);
+  return button;
+});
+const locator = node(minimap, "i");
+let hover;
+function preview(i) {
+  if (hover === i) return;
+  destinations[hover]?.classList.remove("pointed");
+  hover = i;
+  destinations[i]?.classList.add("pointed");
+  stage.classList.toggle("pointed", i !== undefined);
 }
 
 function clearPanel() {
@@ -114,7 +141,7 @@ function show(id, point) {
     for (const [a, b] of [
       [
         "Travel",
-        "Scroll, swipe up or down, or use the arrow keys. Fly from Munich to my high school in Istanbul, then return to Munich for the lab.",
+        "Tap a nearby island, scroll, swipe vertically or use the arrow keys. Fly from Munich to my high school in Istanbul, then return to Munich for the lab.",
       ],
       [
         "Look around",
@@ -122,7 +149,10 @@ function show(id, point) {
           "Pinch or press + and − to zoom. R resets the view.",
       ],
       ["Inspect", "Select the speech bubble, Luna or any blue marker. Press Esc to return."],
-      ["Jump ahead", "Open the map with M or jump to a stop with the number keys 1–8."],
+      [
+        "Jump ahead",
+        "Choose any island on the route at the top. Press M for the full map or use the number keys 1–8.",
+      ],
     ]) {
       node(body, "h3", a);
       node(body, "p", b);
@@ -187,14 +217,47 @@ function pin(id, label, x, y, z, style = "spot") {
   const button = node(markers, "button", style === "speech" ? label : "", style);
   button.setAttribute("aria-label", label);
   button.setAttribute("aria-haspopup", "dialog");
-  if (style === "spot") node(button, "span", label);
+  if (style === "spot") {
+    const tip = node(button, "span", label);
+    const fit = () => {
+      const { x, width } = button.getBoundingClientRect();
+      const center = x + width / 2;
+      const pad = tip.offsetWidth / 2 + 8;
+      tip.style.translate = Math.max(pad - center, Math.min(0, innerWidth - pad - center)) + "px";
+    };
+    button.onpointerenter = button.onfocus = fit;
+  }
   button.onclick = () => show(id, style === "spot" ? [x, y, z] : undefined);
   return { button, x, y, z };
 }
 
-function place(project, traveling, h, flight) {
+// On phones and at oblique camera angles, different objects can project to
+// the same pixel. Find the closest free target around each projected point.
+function fitMarker(x, y, occupied) {
+  for (let radius = 0; radius <= 64; radius += 8) {
+    const count = radius ? 12 : 1;
+    for (let i = 0; i < count; i++) {
+      const a = (i * Math.PI) / 6;
+      const px = x + radius * Math.sin(a);
+      const py = y - radius * Math.cos(a);
+      if (px < 22 || px > innerWidth - 22 || py < 84 || py > innerHeight - 60) continue;
+      if (
+        occupied.some((r) => px > r.left - 21 && px < r.right + 21 && py > r.top - 21 && py < r.bottom + 21)
+      )
+        continue;
+      occupied.push({ left: px - 21, right: px + 21, top: py - 21, bottom: py + 21 });
+      return [px, py];
+    }
+  }
+}
+
+const controls = document.querySelectorAll(".tools, .brand, header nav, #minimap, .step, .place, .hint");
+
+function place(project, traveling, h, flight, position) {
   el("boot").hidden = true;
   document.querySelector(".hud").hidden = false;
+  minimap.hidden = false;
+  locator.style.left = (100 * (position + 0.5)) / stops.length + "%";
   if (flight) {
     route.hidden = false;
     route.style.setProperty("--flown", flight.progress * 100 + "%");
@@ -204,22 +267,40 @@ function place(project, traveling, h, flight) {
     el("paper").style.removeProperty("--sky");
   }
   markers.hidden = traveling;
+  preview();
   if (traveling || opened) return;
   const unit = innerHeight / h;
   const speechButton = pins[0].button;
+  speechButton.hidden = false;
   const speechWidth = speechButton.offsetWidth;
   const speechHeight = speechButton.offsetHeight;
   const [bx, by] = project(pins[0].x, pins[0].y, pins[0].z);
+  const occupied = Array.from(controls, (button) => button.getBoundingClientRect());
+  occupied.push({
+    left: bx - speechWidth / 2,
+    right: bx + speechWidth / 2,
+    top: by - 29 - speechHeight / 2,
+    bottom: by - 29 + speechHeight / 2,
+  });
+  for (const { x, y, z } of pins.slice(-2)) {
+    const [cx, cy] = project(x, y, z);
+    occupied.push({ left: cx - 16, right: cx + 16, top: cy - 17, bottom: cy + 17 });
+  }
   for (const { button, x, y, z } of pins) {
     let [sx, sy] = project(x, y, z);
-    // On small screens leave a finger's width between a marker and the bubble.
-    if (
-      button.classList.contains("spot") &&
-      Math.abs(sx - bx) < speechWidth / 2 + 20 &&
-      Math.abs(sy - by + 29) < speechHeight / 2 + 20
-    ) {
-      if (Math.abs(sx - bx) > speechWidth * 0.37) sx = bx + Math.sign(sx - bx) * (speechWidth / 2 + 22);
-      else sy = by - 29 - speechHeight / 2 - 22;
+    if (button.classList.contains("spot")) {
+      const target =
+        unit >= 16 &&
+        sx >= 0 &&
+        sx <= innerWidth &&
+        sy >= 0 &&
+        sy <= innerHeight &&
+        fitMarker(sx, sy, occupied);
+      if (!target && document.activeElement !== button) {
+        button.hidden = true;
+        continue;
+      }
+      if (target) [sx, sy] = target;
     }
     button.style.transform =
       "translate(" + Math.round(sx) + "px," + Math.round(sy) + "px) translate(-50%,-50%)";
@@ -252,6 +333,7 @@ function indexOf(id) {
 
 function go(i, jump = false, record = true) {
   if (i < 0 || i > last || (!jump && scene.traveling)) return;
+  preview();
   if (opened) clearPanel();
   const stop = stops[i];
   markers.replaceChildren();
@@ -265,6 +347,7 @@ function go(i, jump = false, record = true) {
   pins.at(-1).button.id = "luna";
   const home = stop.id === "munich";
   const inIstanbul = stop.id === "istanbul";
+  destinations.forEach((button, index) => button.setAttribute("aria-current", String(i === index)));
   if (isFlight(current, i)) {
     route.firstElementChild.textContent = inIstanbul ? "MUC" : "IST";
     route.lastElementChild.textContent = inIstanbul ? "IST" : "MUC";
@@ -365,11 +448,23 @@ function distance() {
 }
 stage.onpointerdown = (e) => {
   if (!scene || e.button !== 0) return;
+  preview();
   pointers.set(e.pointerId, e);
-  drag = { x: e.x, y: e.y, touch: e.pointerType !== "mouse", pinch: pointers.size > 1 };
+  drag = {
+    x: e.x,
+    y: e.y,
+    touch: e.pointerType !== "mouse",
+    pinch: pointers.size > 1,
+    terrain: e.target.closest("#landscape"),
+  };
   if (e.target === el("world")) stage.setPointerCapture(e.pointerId);
 };
+stage.onpointerleave = () => preview();
 stage.onpointermove = (e) => {
+  if (!drag && e.pointerType === "mouse") {
+    preview(e.target.closest("#landscape") ? scene.destinationAt(e.x, e.y) : undefined);
+    return;
+  }
   const before = pointers.get(e.pointerId);
   if (!before || !drag) return;
   const lastDistance = pointers.size === 2 && distance();
@@ -388,6 +483,10 @@ stage.onpointermove = (e) => {
 };
 stage.onpointerup = (e) => {
   pointers.delete(e.pointerId);
+  if (drag?.terrain && !drag.mode && !drag.pinch && Math.hypot(drag.x - e.x, drag.y - e.y) < 6) {
+    const destination = scene.destinationAt(e.x, e.y);
+    if (destination !== undefined) visit(destination);
+  }
   if (drag?.mode === "travel" && Math.abs(drag.y - e.y) > 36) go(current + Math.sign(drag.y - e.y));
   if (!pointers.size) drag = null;
 };

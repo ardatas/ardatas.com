@@ -10,8 +10,8 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=64398e270667">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1f8131d0b843">
   <link rel="preload" href="/world/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/world.css?v=868b09a9465d">
-  <script defer src="/world.js?v=d7a12313c6e4"></script>
+  <link rel="stylesheet" href="/world.css?v=476d90aa012d">
+  <script defer src="/world.js?v=fb45adfe94a4"></script>
 </head>
 <body>
   <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -47,7 +47,9 @@
   </header>
   <main>
     <div id="stage">
-      <canvas id="world" aria-label="Arda and Luna’s 3D journey. Drag to rotate and scroll to travel."></canvas>
+      <div id="landscape">
+        <canvas id="world" aria-label="Arda and Luna’s 3D journey. Drag to rotate and scroll to travel."></canvas>
+      </div>
       <div id="markers"></div>
     </div>
     <div id="boot">
@@ -55,6 +57,7 @@
       <a href="/portfolio/">Read my portfolio</a>
       <noscript><p>Turn on JavaScript to explore the map.</p></noscript>
     </div>
+    <nav id="minimap" aria-label="Travel between stops" hidden></nav>
     <div class="hud" hidden>
       <div id="route" hidden aria-hidden="true">
         <span>MUC</span><i><svg><use href="#plane-icon"/></svg></i><span>IST</span>

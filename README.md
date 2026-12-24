@@ -88,15 +88,18 @@ in and saving shared notes. The board loads its PaperCrumple bundle on demand.
 ## 3D homepage
 
 The homepage opens in Munich. Choose **Fly to Istanbul** to visit İstanbul
-Erkek Lisesi, then return to Munich or continue to the TUM lab. The flight
-is skipped when reduced motion is enabled. Scroll or swipe
+Erkek Lisesi, then return to Munich or continue to the TUM lab. Select a
+neighboring island or a stop on the minimap to travel there. Selecting a
+stop during a journey lands there immediately. Reduced motion skips travel
+animations. Scroll or swipe
 vertically to travel, drag sideways to rotate, and pinch or use + and − to
 zoom. Select a blue marker or a character for details. The arrow keys move
 between stops, M opens the map, R resets the camera and Esc closes a panel.
 
 Edit `src/world/stops.js` for the route, marker positions, stories and links.
 The Three.js models live beside it. `src/world/scene.js` handles the camera
-and crossings. The project folders in `src/templates/world.html` use the
+and travel. `src/world/crossings.js` builds the boardwalks and flight paths.
+The project folders in `src/templates/world.html` use the
 published and listed Markdown files in `posts/projects/`. The text portfolio
 and interactive MacBook remain at `/portfolio/`.
 
@@ -106,6 +109,7 @@ path and `CHROMIUM_PATH` to a browser executable if needed. After changing
 the models or the default camera, run `node tests/world.mjs --thumbnails`
 with `cwebp` installed, then rebuild. The WebP images in `public/world/`
 serve both the map and the interactive fallback for browsers without WebGL 2.
+The same command renders `route.webp`, the full background for that fallback.
 
 ## Text portfolio portrait
 

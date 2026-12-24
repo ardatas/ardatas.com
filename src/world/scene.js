@@ -2,50 +2,70 @@ import * as THREE from "three";
 import { box, group, batch } from "./kit.js";
 import { makeArda, makeLuna } from "./characters.js";
 import { makePlane } from "./plane.js";
+import { crossing } from "./crossings.js";
 import { isFlight, stops } from "./stops.js";
 
-const gap = 16;
+const gap = 13.6;
+const params = new URLSearchParams(location.search);
+const isolated = params.has("island");
+const panorama = params.has("panorama");
+const atlasWidth = 100;
+const midpoint = (stops.length - 1) / 2;
+// Keep the isolated illustrations at their original 660 x 500 scale.
+const tileHeight = (9.55 * 500) / 392;
 const clamp = THREE.MathUtils.clamp;
 const mix = THREE.MathUtils.lerp;
 const angle = 0.49;
 const pitch = 0.49;
 
 // Keep the full island between the top bar and the travel controls.
-function framing(width, height, focus, zoom, walk = 0) {
+function framing(width, height, focus, zoom, index, walk = 0) {
   const compact = width / height <= 1.04;
   const stacked = width / height < 0.7;
-  const margin = stacked ? 260 : 108;
+  const short = width > height && height <= 610;
+  const top = short ? 60 : compact || width <= 1080 ? 132 : 100;
+  const bottom = stacked ? 184 : short ? 56 : 108;
   const overviewH = Math.max(
-    11.65,
-    ((compact ? 12.85 : 14.1) * height) / width,
-    (9.55 * height) / Math.max(height - margin, 210),
+    13.5,
+    ((stacked ? 15.6 : 18) * height) / width,
+    (9.6 * height) / Math.max(height - top - bottom, 185),
   );
+  const shift = index === 0 ? -1 : index === stops.length - 1 ? 1 : 0;
+  const lead = clamp(0.47 - (6.2 * height * zoom) / (overviewH * width), 0, 0.105);
+  if (isolated) return { x: 0, y: 1.36, z: 0, h: tileHeight, offset: 0, lift: 0.014 };
+  if (panorama) return { x: 0, y: 1.36, z: 0, h: (atlasWidth * height) / width, offset: 0, lift: 0 };
   return {
     x: focus?.point[0] ?? 0,
     y: focus?.point[1] ?? 1.36 - walk * 0.7,
     z: focus?.point[2] ?? walk * 1.46,
     h: focus ? Math.max(focus.span, ((focus.span * height) / width) * 1.16) : overviewH / zoom,
-    offset: focus && !focus.center && !compact ? -0.192 : 0,
-    lift: focus && !focus.center && compact ? 0.214 : stacked ? 0.044 : 0.014,
+    offset: focus ? (!focus.center && !compact ? -0.192 : 0) : shift * lead,
+    lift: focus ? (!focus.center && compact ? 0.214 : 0) : (bottom - top) / (2 * height) - 0.015,
   };
 }
 
-// If hardware rendering is unavailable, project the markers onto the map
-// thumbnails. They were rendered at 660 × 500 with the same initial camera.
+// The still fallback keeps the same projection. An empty panorama joins
+// the islands, with Arda and Luna present only on the active tile.
 export function createStillScene(canvas, onPlace) {
+  const atlas = new Image();
+  atlas.id = "atlas";
+  atlas.src = "/world/route.webp";
+  atlas.alt = "";
+  atlas.draggable = false;
   const image = new Image();
   image.id = "still";
   image.alt = "";
   image.draggable = false;
-  canvas.replaceWith(image);
+  canvas.replaceWith(atlas, image);
   let index,
+    hitTest,
     focus,
     zoom = 1;
   function draw() {
     if (index === undefined) return;
     const width = innerWidth,
       height = innerHeight;
-    const view = framing(width, height, focus, zoom);
+    const view = framing(width, height, focus, zoom, index);
     const unit = height / view.h;
     const project = (x, y, z) => {
       const dx = x - view.x,
@@ -59,15 +79,25 @@ export function createStillScene(canvas, onPlace) {
       ];
     };
     const [cx, cy] = project(0, 1.36, 0);
-    const size = unit * framing(660, 500, null, 1).h;
+    hitTest = (x, y) => {
+      const step = Math.round((x - cx) / (unit * gap * Math.cos(angle)));
+      const [tx, ty] = project(step * gap, 1.36, 0);
+      if (step && Math.abs(y - ty) < unit * 3.6 && stops[index + step]) return index + step;
+    };
+    const [ax, ay] = project((midpoint - index) * gap, 1.36, 0);
+    atlas.style.width = unit * atlasWidth + "px";
+    atlas.style.left = ax + "px";
+    atlas.style.top = ay + "px";
+    const size = unit * tileHeight;
     image.style.width = (size * 660) / 500 + "px";
     image.style.left = cx + "px";
     image.style.top = cy + "px";
-    onPlace(project, false, view.h);
+    onPlace(project, false, view.h, null, index);
   }
   window.addEventListener("resize", draw);
   return {
     still: true,
+    destinationAt: (x, y) => hitTest?.(x, y),
     travel(i) {
       index = i;
       zoom = 1;
@@ -80,7 +110,7 @@ export function createStillScene(canvas, onPlace) {
       draw();
     },
     zoom(multiplier) {
-      zoom = clamp(zoom * multiplier, 0.73, 2.25);
+      zoom = clamp(zoom * multiplier, 0.4, 2.25);
       draw();
     },
     reset() {
@@ -159,44 +189,26 @@ function cloudBank(parent) {
   return bank;
 }
 
-// The boardwalk only appears between stops. Its posts and the travelers
-// share world coordinates, so the feet stay on the deck even when orbiting.
-function bridge(parent, x) {
-  const root = group(parent, x + gap / 2, 0, 1.65);
-  const length = gap - 10;
-  for (let i = 0; i < 26; i++) {
-    box(
-      root,
-      i % 2 ? "#c68047" : "#e5a564",
-      ((i - 12.5) * length) / 26,
-      -0.09,
-      0,
-      length / 26 - 0.012,
-      0.18,
-      1.81,
-    );
-  }
-  for (const s of [-1, 1]) {
-    box(root, "#8e5134", 0, -0.23, 0.75 * s, length, 0.16, 0.17);
-    for (let n = -2; n <= 2; n++) {
-      box(root, "#233c60", n * 1.35, 0.03, 0.87 * s, 0.13, 0.86, 0.13);
-      box(root, "#ffb32a", n * 1.35, 0.46, 0.87 * s, 0.17, 0.1, 0.17);
-    }
-  }
-  batch(root);
-  return root;
-}
-
 export function createScene(canvas, onPlace) {
+  if (isolated || panorama) canvas.parentElement.classList.add("isolated");
   const world = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 95);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 150);
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const sun = new THREE.DirectionalLight("#fff5e3", 2.13);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
-  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.25, far: 32 });
+  const radius = panorama ? 54 : isolated ? 9 : 18;
+  const resolution = panorama ? 4096 : isolated ? 1536 : 2048;
+  sun.shadow.mapSize.set(resolution, resolution);
+  Object.assign(sun.shadow.camera, {
+    left: -radius,
+    right: radius,
+    top: radius,
+    bottom: -radius,
+    near: 0.25,
+    far: radius * 3.6,
+  });
   sun.shadow.normalBias = 0.018;
   sun.shadow.bias = -0.00016;
   sun.shadow.radius = 2;
@@ -205,11 +217,26 @@ export function createScene(canvas, onPlace) {
   const luna = makeLuna();
   world.add(arda.root, luna.root);
   const islands = new Map();
-  const bridges = [];
+  const crossings = new Map();
+  // Keep the walkways and flight paths in place. Construct a model once,
+  // when any part of its plot first enters the camera's view.
+  const bounds = stops.map((_, i) => {
+    if (!isolated && i) {
+      const path = crossing(world, (i - 1) * gap, gap, isFlight(i - 1, i));
+      crossings.set(path, i);
+    }
+    return new THREE.Box3(
+      new THREE.Vector3(i * gap - 6, -2, -5),
+      new THREE.Vector3(i * gap + (i === stops.length - 1 ? 9 : 6), 7, 5),
+    );
+  });
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
   let plane, clouds;
   function island(i) {
     if (!islands.has(i)) {
       const root = group(world, gap * i);
+      root.userData.stop = i;
       if (i !== stops.length - 1) floor(root, i);
       const model = stops[i].build(root);
       root.visible = false;
@@ -220,6 +247,23 @@ export function createScene(canvas, onPlace) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const origin = new THREE.Vector3();
   const v = new THREE.Vector3();
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  function destinationAt(x, y) {
+    if (journey || focus) return;
+    pointer.set((2 * x) / width - 1, 1 - (2 * y) / height);
+    ray.setFromCamera(pointer, camera);
+    const parts = [...crossings.keys()];
+    for (const [i, { root }] of islands) {
+      if (root.visible && ray.ray.intersectsBox(bounds[i])) parts.push(root);
+    }
+    let node = ray.intersectObjects(parts)[0]?.object;
+    if (!node) return;
+    while (node.parent !== world) node = node.parent;
+    const edge = crossings.get(node);
+    const target = edge === undefined ? node.userData.stop : edge > goal ? edge : edge - 1;
+    if (target !== goal) return target;
+  }
   let width,
     height,
     position,
@@ -243,7 +287,9 @@ export function createScene(canvas, onPlace) {
   function resize() {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, 2048 / Math.max(width, height)));
+    renderer.setPixelRatio(
+      panorama ? 1 : Math.min(window.devicePixelRatio || 1, 2, 2048 / Math.max(width, height)),
+    );
     renderer.setSize(width, height, false);
     snap = true;
     draw();
@@ -257,7 +303,7 @@ export function createScene(canvas, onPlace) {
     elevation = pitch;
     start = performance.now();
     placeMarkers = true;
-    const cut = jump || motion.matches || position === undefined || Math.abs(to - position) > 1.25;
+    const cut = jump || motion.matches || position === undefined;
     if (cut) {
       snap = true;
       position = to;
@@ -269,10 +315,12 @@ export function createScene(canvas, onPlace) {
         plane ??= makePlane(world);
         clouds ??= cloudBank(world);
       }
+      const distance = Math.abs(to - position);
       journey = {
         from: position,
         flight,
-        duration: flight ? 2650 : Math.max(450, Math.abs(to - position) * 1850),
+        distance,
+        duration: flight ? 2650 : distance > 1 ? 850 + distance * 100 : 1750,
       };
     }
     goal = to;
@@ -298,18 +346,21 @@ export function createScene(canvas, onPlace) {
       const ease = (u) => (u < 0.18 ? (u * u) / 0.36 : u - 0.09);
       const u = fraction < 0.5 ? ease(fraction) / 0.82 : 1 - ease(1 - fraction) / 0.82;
       position = mix(journey.from, goal, u);
-      if (!journey.flight) walk = Math.min(1, fraction * 8, (1 - fraction) * 8);
+      if (!journey.flight && journey.distance === 1) walk = Math.min(1, fraction * 8, (1 - fraction) * 8);
       direction = Math.sign(goal - journey.from);
       if (fraction >= 1) {
         position = goal;
         journey = null;
       }
     }
-    const x = position * gap;
+    const x = (panorama ? midpoint : position) * gap;
     const flying = !!journey?.flight;
-    const lift = flying ? Math.sin(Math.PI * progress) ** 2 : 0;
+    const sweeping = journey?.distance > 1;
+    const arc = Math.sin(Math.PI * progress) ** 2;
+    const lift = flying ? arc : 0;
     const altitude = Math.max(12, Math.min(18, (8 * height) / width)) * lift;
-    const boarding = flying ? THREE.MathUtils.smoothstep(Math.min(progress, 1 - progress), 0.015, 0.145) : 0;
+    const boarding =
+      flying || sweeping ? THREE.MathUtils.smoothstep(Math.min(progress, 1 - progress), 0.015, 0.145) : 0;
     if (plane) {
       plane.visible = flying;
       clouds.visible = flying && lift > 0.37;
@@ -327,27 +378,15 @@ export function createScene(canvas, onPlace) {
         for (const puff of clouds.children) puff.scale.setScalar(puff.userData.size * growth);
       }
     }
-    arda.root.visible = luna.root.visible = boarding < 1;
+    arda.root.visible = luna.root.visible = !panorama && boarding < 1;
     arda.root.scale.setScalar(1 - boarding);
     luna.root.scale.setScalar(1 - boarding);
     const travelX = Math.abs(x - previousX);
     previousX = x;
     stride += travelX * 3.65;
-    for (const [i, { root, model }] of islands) {
-      root.visible = Math.abs(position - i) < 0.999;
-      if (root.visible) model.update(time);
-    }
-    for (const path of bridges) if (path) path.visible = false;
-    if (journey && !flying) {
-      const a = Math.floor(position);
-      if (a < stops.length - 1) {
-        const path = (bridges[a] ??= bridge(world, a * gap));
-        path.visible = true;
-      }
-    }
     const zoomFactor = zoomedOut ? 0.75 : zoom;
     const next = {
-      ...framing(width, height, focus, zoomFactor, walk),
+      ...framing(width, height, focus, zoomFactor, goal, walk),
       yaw: focus ? angle : azimuth,
       pitch: focus ? pitch : elevation,
       turn: focus?.actor === "pack" ? Math.PI : 0,
@@ -364,7 +403,8 @@ export function createScene(canvas, onPlace) {
     placeMarkers = moving || !!journey;
     snap = false;
     // Track the altitude directly so the camera stays level with the jet on descent.
-    const h = mix(view.h, Math.max(8, (9.2 * height) / width), lift),
+    const span = sweeping ? view.h * (1 + arc * Math.sqrt(journey.distance)) : view.h;
+    const h = mix(span, Math.max(9, (9.2 * height) / width), lift),
       w = (h * width) / height;
     Object.assign(camera, {
       left: -w * (0.5 + view.offset),
@@ -374,10 +414,24 @@ export function createScene(canvas, onPlace) {
     });
     camera.updateProjectionMatrix();
     origin.set(x + view.x, view.y + altitude, mix(view.z, 1.65, lift));
-    camera.position.setFromSphericalCoords(36, Math.PI / 2 - view.pitch, view.yaw).add(origin);
+    camera.position
+      .setFromSphericalCoords(isolated ? 36 : 70, Math.PI / 2 - view.pitch, view.yaw)
+      .add(origin);
     camera.lookAt(origin);
     camera.updateMatrixWorld();
-    sun.position.set(x - 5, 10 + altitude, 6);
+    frustum.setFromProjectionMatrix(
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    for (const [i, plot] of bounds.entries()) {
+      if (isolated ? i === goal : frustum.intersectsBox(plot)) {
+        const { root, model } = island(i);
+        root.visible = true;
+        model.update(time);
+      } else if (islands.has(i)) {
+        islands.get(i).root.visible = false;
+      }
+    }
+    sun.position.set(x - (5 * radius) / 9, (10 * radius) / 9 + altitude, (6 * radius) / 9);
     sun.target.position.set(x, altitude, 0);
     const react = !motion.matches && focus?.actor;
     arda.root.position.set(x - 0.3, 0.026, 1.65);
@@ -387,7 +441,7 @@ export function createScene(canvas, onPlace) {
     arda.update(time, stride, walk, react === "arda" ? 1 : 0);
     luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0);
     renderer.render(world, camera);
-    if (updateMarkers) onPlace(project, !!journey, h, flying ? { progress, lift } : null);
+    if (updateMarkers) onPlace(project, !!journey, h, flying ? { progress, lift } : null, position);
     if (!motion.matches && (moving || journey || (!zoomedOut && (!focus || react)))) {
       if (journey || moving) draw();
       else idleFrame = setTimeout(draw, 32);
@@ -407,6 +461,7 @@ export function createScene(canvas, onPlace) {
   document.addEventListener("visibilitychange", draw, { signal });
   return {
     travel,
+    destinationAt,
     dispose() {
       events.abort();
       clearTimeout(idleFrame);
@@ -418,7 +473,7 @@ export function createScene(canvas, onPlace) {
       draw();
     },
     zoom(multiplier) {
-      zoom = clamp(zoom * multiplier, 0.73, 2.25);
+      zoom = clamp(zoom * multiplier, 0.4, 2.25);
       zoomedOut = false;
       draw();
     },

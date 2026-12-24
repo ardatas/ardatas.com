@@ -9,6 +9,41 @@ const browser = await chromium.launch({
 });
 const stops = ["munich", "istanbul", "research", "experience", "community", "projects", "studio", "trail"];
 const errors = [];
+const destinations = (page) => page.locator("nav#minimap button");
+
+// Inspect the whole bar in one frame, including when a journey hides the HUD.
+async function checkMinimap(page, i) {
+  const { count, active, blocked, overlaps } = await page.locator("nav#minimap").evaluate((nav) => {
+    const buttons = [...nav.querySelectorAll("button")];
+    const active = buttons.flatMap((button, index) => (button.ariaCurrent === "true" ? [index] : []));
+    const blocked = buttons
+      .filter((button) => {
+        const { x, y, width, height, right, bottom } = button.getBoundingClientRect();
+        const clipped = x < 0 || y < 0 || right > innerWidth || bottom > innerHeight;
+        const target = document.elementFromPoint(x + width / 2, y + height / 2);
+        const visible = button.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+        return button.disabled || clipped || !visible || !button.contains(target);
+      })
+      .map((button) => button.ariaLabel);
+    const bar = nav.getBoundingClientRect();
+    const controls = document.querySelectorAll(
+      ".brand, header button, #route, .tools, #hint, .step button, #category, #intro, #title, .speech",
+    );
+    const overlaps = [...controls]
+      .filter((el) => {
+        if (!el.checkVisibility({ visibilityProperty: true })) return false;
+        const r = el.getBoundingClientRect();
+        return r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top;
+      })
+      .map((el) => el.id || el.className);
+    return { count: buttons.length, active, blocked, overlaps };
+  });
+  const label = page.viewportSize().width + "px " + stops[i];
+  assert.equal(count, stops.length, label + " destination count");
+  assert.deepEqual(active, [i], label + " current destination");
+  assert.deepEqual(blocked, [], label + " unreachable destinations: " + blocked);
+  assert.deepEqual(overlaps, [], label + " minimap overlaps: " + overlaps);
+}
 
 async function open({ motion = "reduce", flat = false, phone = false } = {}) {
   const page = await browser.newPage({
@@ -32,16 +67,19 @@ async function open({ motion = "reduce", flat = false, phone = false } = {}) {
   await page.locator(".speech").waitFor();
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator(flat ? "#still" : "#world").count(), 1);
+  await checkMinimap(page, 0);
   return page;
 }
 
-async function stop(page, i) {
+async function stop(page, i, { thumbnail = false } = {}) {
   await page.waitForFunction(
     (i) => document.querySelector("#category").textContent.startsWith("0" + (i + 1)),
     i,
   );
   await page.locator(".speech").waitFor();
-  if (i) assert.equal(new URL(page.url()).hash, "#" + stops[i]);
+  const hash = new URL(page.url()).hash;
+  if (i || hash) assert.equal(hash, "#" + stops[i]);
+  if (!thumbnail) await checkMinimap(page, i);
 }
 
 async function swipe(page, from, to) {
@@ -67,11 +105,24 @@ try {
   };
   const button = (name) => page.getByRole("button", { name, exact: true });
   const heading = () => page.locator("#heading").innerText();
+  // The Galata Tower is already visible to the right of Munich at 1100 × 720.
+  await page.mouse.move(955, 395);
+  assert(
+    await destinations(page)
+      .nth(1)
+      .evaluate((b) => b.classList.contains("pointed")),
+  );
+  await page.mouse.click(955, 395);
+  await stop(page, 1);
+  await page.locator("#back").click();
+  await stop(page, 0);
   await button("Hi, I’m Arda!").click();
   assert.equal(await heading(), "Arda Taş");
+  assert(await page.locator("#minimap").isHidden());
   await button("Meet Luna").click();
   assert.equal(await heading(), "Luna");
   await close();
+  await checkMinimap(page, 0);
   assert(await page.locator(".speech").evaluate((el) => document.activeElement === el));
   await button("Fly to Istanbul").click();
   await stop(page, 1);
@@ -99,12 +150,18 @@ try {
   await page.mouse.move(250, 300, { steps: 4 });
   await page.mouse.up();
   assert.notEqual(await markerX(), before);
+  assert.equal(await page.locator("#minimap .pointed").count(), 0);
   await page.keyboard.press("r");
   await page.keyboard.press("m");
   await page.waitForFunction(() =>
     [...document.querySelectorAll(".places img")].every((i) => i.naturalWidth === 660),
   );
   assert.equal(await page.locator(".places button").count(), stops.length);
+  assert(await page.locator("#minimap").isHidden());
+  const titles = await page.locator(".places button span").allTextContents();
+  const labels = await destinations(page).evaluateAll((buttons) => buttons.map((b) => b.ariaLabel));
+  assert.equal(titles.length, stops.length);
+  titles.forEach((title, i) => assert(labels[i]?.includes(title), "Missing destination label: " + title));
   await page.locator(".places button").nth(5).click();
   await stop(page, 5);
   await button("MacBook Pro").click();
@@ -145,6 +202,16 @@ try {
   await stop(page, 7);
   await page.locator("#next").click();
   await stop(page, 0);
+  await destinations(page).nth(4).click();
+  await stop(page, 4);
+  await destinations(page).nth(2).press("Enter");
+  await stop(page, 2);
+  await page.goBack();
+  await stop(page, 4);
+  await page.goForward();
+  await stop(page, 2);
+  await page.keyboard.press("Home");
+  await stop(page, 0);
   console.log("Orbit, zoom, focus, history, contacts and project reader passed");
 
   for (const [width, height] of [
@@ -164,7 +231,7 @@ try {
       const blocked = await page.evaluate(() =>
         [
           ...document.querySelectorAll(
-            "#markers button,header button,.tools button,.step button:not([hidden])",
+            "#markers button,header button,.brand,.tools button,.step button:not([hidden])",
           ),
         ]
           .filter((el) => {
@@ -192,21 +259,30 @@ try {
       }
     }
   }
-  console.log("All eight stops have reachable markers and controls at eight sizes");
+  console.log("All eight stops have reachable markers, controls and minimap destinations at eight sizes");
   if (process.argv.includes("--thumbnails")) {
-    await page.setViewportSize({ width: 660, height: 500 });
-    for (const [i, name] of stops.entries()) {
-      await page.keyboard.press(String(i + 1));
-      await stop(page, i);
+    const render = async (name) => {
       const input = await page.screenshot({
         omitBackground: true,
         style:
-          "body{background:transparent!important} #world{filter:none!important} #paper,header,.hud,#markers{display:none!important}",
+          "body{background:transparent!important} #world{filter:none!important} #paper,header,.hud,#markers,#minimap{display:none!important}",
       });
       execFileSync("cwebp", ["-quiet", "-q", "88", "-o", "public/world/" + name + ".webp", "--", "-"], {
         input,
       });
+    };
+    await page.setViewportSize({ width: 660, height: 500 });
+    await page.goto(new URL("?island", url).href);
+    for (const [i, name] of stops.entries()) {
+      await page.keyboard.press(String(i + 1));
+      await stop(page, i, { thumbnail: true });
+      await render(name);
     }
+    await page.setViewportSize({ width: 4000, height: 1320 });
+    await page.goto(new URL("?panorama", url).href);
+    await page.locator("#boot").waitFor({ state: "hidden" });
+    assert(await page.locator("#world").count());
+    await render("route");
   }
   await page.close();
 
@@ -218,6 +294,8 @@ try {
   await stop(phone, 1);
   await swipe(phone, 250, 480);
   await stop(phone, 0);
+  await destinations(phone).last().tap();
+  await stop(phone, 7);
   assert.equal(await phone.locator("dialog").isVisible(), false);
   await phone.close();
   const moving = await open({ motion: "no-preference" });
@@ -231,16 +309,43 @@ try {
         i === 1 ? ["MUC", "IST"] : ["IST", "MUC"],
       );
     } else assert(await moving.locator("#route").isHidden());
+    await checkMinimap(moving, i);
     await stop(moving, i);
     assert(await moving.locator("#route").isHidden());
   }
+  // Change course while walking, then again while the plane is in the air.
+  await moving.setViewportSize({ width: 390, height: 844 });
+  await moving.keyboard.press("ArrowLeft");
+  await moving.locator("#markers").waitFor({ state: "hidden" });
+  await checkMinimap(moving, 2);
+  await destinations(moving).first().click();
+  await stop(moving, 0);
+  await moving.keyboard.press("ArrowRight");
+  await moving.locator("#route").waitFor();
+  await checkMinimap(moving, 1);
+  await destinations(moving).nth(5).click();
+  await stop(moving, 5);
+  assert(await moving.locator("#route").isHidden());
   await moving.close();
   const still = await open({ flat: true, phone: true });
+  await still.waitForFunction(() => document.querySelector("#atlas").naturalWidth === 4000);
   await still.locator("#next").tap();
   await stop(still, 1);
   await still.waitForFunction(() => document.querySelector("#still").naturalWidth === 660);
   await still.locator(".speech").tap();
   assert.equal(await still.locator("#heading").innerText(), "İstanbul Erkek Lisesi");
+  assert(await still.locator("#minimap").isHidden());
+  await still.locator("#close").tap();
+  await destinations(still).nth(3).tap();
+  await stop(still, 3);
+  await still.waitForFunction(() => {
+    const image = document.querySelector("#still");
+    return (
+      image.complete &&
+      image.naturalWidth === 660 &&
+      new URL(image.currentSrc).pathname === "/world/experience.webp"
+    );
+  });
   assert.deepEqual(errors, []);
   console.log("Touch, animated wheel travel and WebGL-disabled fallback passed");
 } finally {

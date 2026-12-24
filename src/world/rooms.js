@@ -451,7 +451,7 @@ export function office(parent) {
   workstation(g);
   // Small planter by the walkway.
   box(g, oak, 3.7, 0.23, 3.17, 1.95, 0.46, 0.75);
-  for (let i = 0; i < 3; i++) pot(g, 3.07 + 0.62 * i, 0.15, 3.17, [0.6, 0.47, 0.74][i]);
+  for (let i = 0; i < 3; i++) pot(g, 3.07 + 0.62 * i, 0.15, 3.17, [0.38, 0.33, 0.42][i]);
   batch(g);
   const update = munichClock(parent);
   update();

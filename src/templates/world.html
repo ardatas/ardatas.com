@@ -47,7 +47,9 @@
   </header>
   <main>
     <div id="stage">
-      <canvas id="world" aria-label="Arda and Luna’s 3D journey. Drag to rotate and scroll to travel."></canvas>
+      <div id="landscape">
+        <canvas id="world" aria-label="Arda and Luna’s 3D journey. Drag to rotate and scroll to travel."></canvas>
+      </div>
       <div id="markers"></div>
     </div>
     <div id="boot">
@@ -55,6 +57,7 @@
       <a href="/portfolio/">Read my portfolio</a>
       <noscript><p>Turn on JavaScript to explore the map.</p></noscript>
     </div>
+    <nav id="minimap" aria-label="Travel between stops" hidden></nav>
     <div class="hud" hidden>
       <div id="route" hidden aria-hidden="true">
         <span>MUC</span><i><svg><use href="#plane-icon"/></svg></i><span>IST</span>
