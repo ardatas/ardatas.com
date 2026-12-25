@@ -125,6 +125,21 @@ async function stop(page, i, { thumbnail = false } = {}) {
   if (!thumbnail) await checkMinimap(page, i);
 }
 
+// Both rendering paths must leave the correct full-width scenery behind
+// after a resize, a flight, or a switch to another island.
+async function checkScenery(page, i) {
+  const scenes = await page.locator("#scenery > div").evaluateAll((groups) =>
+    groups.map((group) => ({
+      id: group.dataset.place,
+      layers: [...group.querySelectorAll("canvas")].map((layer) => {
+        const { left, top, right, bottom } = layer.getBoundingClientRect();
+        return left <= 0 && top <= 0 && right >= innerWidth && bottom >= innerHeight;
+      }),
+    })),
+  );
+  assert.deepEqual(scenes, [{ id: stops[i], layers: [true, true] }], "Scenery at " + stops[i]);
+}
+
 async function checkSteadyControls(page) {
   // A tiny pinch used to move this marker back and forth across the speech bubble.
   await page.keyboard.press("5");
@@ -484,6 +499,7 @@ async function checkStations(page, touch = false) {
 }
 
 async function render(page, name) {
+  assert.equal(await page.locator("#scenery canvas").count(), 0, "Scenery leaked into export");
   const input = await page.screenshot({
     omitBackground: true,
     style:
@@ -672,6 +688,7 @@ async function exerciseWorld() {
     for (let i = 0; i < stops.length; i++) {
       await page.keyboard.press(String(i + 1));
       await stop(page, i);
+      await checkScenery(page, i);
       const blocked = await page.evaluate(() =>
         [
           ...document.querySelectorAll(
@@ -776,6 +793,7 @@ async function exerciseWorld() {
     } else assert(await moving.locator("#route").isHidden());
     await checkMinimap(moving, i);
     await stop(moving, i);
+    await checkScenery(moving, i);
     if (i < 2) {
       assert.equal(
         await moving.locator("#location small").textContent(),
@@ -846,6 +864,7 @@ async function exerciseWorld() {
   await still.locator("#done").tap();
   await stop(still, 2);
   await checkTile(2);
+  await checkScenery(still, 2);
   assert.equal(await still.locator(actor).getAttribute("data-x"), "-0.300");
   await destinations(still).nth(3).tap();
   await stop(still, 3);
@@ -888,6 +907,7 @@ async function exerciseWorld() {
   await still.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await still.locator("body[data-intro]").count(), 0, "Deep links should skip the intro");
   await stop(still, 5);
+  await checkScenery(still, 5);
   assert(await still.locator("#hero").isHidden());
   await still.goto("about:blank");
   await still.goto(url, { waitUntil: "domcontentloaded" });

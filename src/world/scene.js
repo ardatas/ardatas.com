@@ -6,6 +6,7 @@ import { crossing, jumpPad } from "./crossings.js";
 import { isFlight, stops } from "./stops.js";
 import { gap, isLeap, jumpHeight, lane, leapPhase, leapPeak, lunaPeak, padCenter } from "./navigation.js";
 import { Walker } from "./walker.js";
+import { createScenery } from "./scenery.js";
 import { createSprites } from "./sprites.js";
 import { followDrop } from "./intro.js";
 import { endScene, flightDuration, flightShot, takeOff } from "./cinema.js";
@@ -21,6 +22,7 @@ const clamp = THREE.MathUtils.clamp;
 const mix = THREE.MathUtils.lerp;
 const angle = 0.49;
 const pitch = 0.49;
+const scenery = isolated || panorama ? null : createScenery(document.getElementById("scenery"), stops);
 
 // Keep the full island between the top bar and the travel controls.
 function framing(width, height, focus, zoom, index, walk = 0, actors) {
@@ -179,6 +181,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     image.hidden = (!!actors || walker.height > 0) && !closeup;
     drawSprites(project, unit, image.hidden ? (actors ?? atRest) : null, walker.height, walker.lunaHeight);
     const shot = intro.frame(performance.now(), width, height, true);
+    if (!shot || shot.impact >= 0) scenery?.(index + view.x / gap, 0, width, height);
     if (shot) {
       // The unoccupied route already contains Istanbul. Add the tile with
       // Arda and Luna only once the falling character reaches the ground.
@@ -621,6 +624,9 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     // Idle animation changes the models, but the marker coordinates are
     // fixed until the camera or destination changes.
     const updateMarkers = opening || snap || moving || placeMarkers || motion.matches;
+    // Prepare the skyline under the landing shot, after the opening frame.
+    if (updateMarkers && (!shot || shot.impact >= 0))
+      scenery?.(position + view.x / gap, Math.sin(view.yaw - angle), width, height);
     placeMarkers = moving || !!journey;
     snap = false;
     // Track the altitude directly so the camera stays level with the jet on descent.

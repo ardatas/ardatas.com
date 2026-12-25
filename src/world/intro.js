@@ -89,10 +89,13 @@ export function createIntro() {
       const now = timestamp / 1000;
       if (start === undefined) {
         start = now;
-        dropAt = now + greetingTime;
         document.body.dataset.intro = "ready";
+      } else {
+        // Count the greeting from the first painted frame. Initial WebGL
+        // setup can take longer than the whole greeting on slow devices.
+        dropAt ??= now + greetingTime;
       }
-      const t = now - dropAt;
+      const t = dropAt === undefined ? -greetingTime : now - dropAt;
       if (t >= duration || reduced.matches) {
         finish();
         return;

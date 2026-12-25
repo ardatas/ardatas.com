@@ -1,6 +1,6 @@
 // Paint the distant scenery once on a coarse grid. The camera moves whole
 // layers in screen pixels so even a slow pan keeps the stepped edges crisp.
-function layer(width, height, drift, paint) {
+export function layer(width, height, drift, paint) {
   const canvas = document.createElement("canvas");
   canvas.width = width + drift * 2;
   canvas.height = height;
@@ -10,23 +10,23 @@ function layer(width, height, drift, paint) {
   return { canvas, drift };
 }
 
-function gradient(ctx, top, bottom, colors) {
+export function gradient(ctx, top, bottom, colors) {
   const g = ctx.createLinearGradient(0, top, 0, bottom);
   colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
   return g;
 }
 
 // All shapes use integer edges, including curves and diagonal rooflines.
-function block(ctx, color, x, y, w = 1, h = 1) {
+export function block(ctx, color, x, y, w = 1, h = 1) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
-const noise = (i) => {
+export const noise = (i) => {
   const n = Math.sin(i * 42.39 + 0.3) * 46183;
   return n - Math.floor(n);
 };
 
-function dome(ctx, x, y, radius, lit, shade = lit, depth = radius) {
+export function dome(ctx, x, y, radius, lit, shade = lit, depth = radius) {
   for (let i = 0; i < depth; i++) {
     const d = Math.round(radius * Math.sqrt(1 - (i / depth) ** 2));
     block(ctx, lit, x - d, y - i, d * 2 + 1);
@@ -34,16 +34,16 @@ function dome(ctx, x, y, radius, lit, shade = lit, depth = radius) {
   }
 }
 
-function sky(ctx, w, h, city) {
+export function sky(ctx, w, h, city, palette, sunX = w > h * 1.2 ? 0.91 : 0.8, sunY = 0.29) {
   const dusk = city === "istanbul";
   const colors = dusk
     ? ["#375b99", "#818ac9", "#f0978a", "#ffc170", "#fff3c4"]
     : city === "munich"
       ? ["#2873ba", "#59b6e2", "#acdeef", "#ffdfb1", "#fff1bd"]
       : ["#163e98", "#397de1", "#6dbbea", "#ffceb5", "#ffac8a"];
-  block(ctx, gradient(ctx, 0, h * (city ? 0.57 : 0.74), colors), -2, 0, w + 4, h);
-  const x = Math.round(w * (w > h * 1.2 ? 0.91 : 0.8)),
-    y = Math.round(h * 0.29);
+  block(ctx, gradient(ctx, 0, h * (city ? 0.57 : 0.74), palette ?? colors), -24, 0, w + 48, h);
+  const x = Math.round(w * sunX),
+    y = Math.round(h * sunY);
   const r = Math.round(Math.min(w * 0.095, h * 0.062));
   const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
   glow.addColorStop(0, "#ffffdd");
@@ -68,7 +68,7 @@ function sky(ctx, w, h, city) {
 }
 
 // High streaks, with a bright lip on the underside facing the sun.
-function cirrus(ctx, w, h, sunset) {
+export function cirrus(ctx, w, h, sunset) {
   for (let i = 0; i < Math.max(6, w / 39); i++) {
     const x = Math.round(noise(i * 3.27) * w);
     const y = Math.round((0.11 + 0.31 * noise(i + 4)) * h);
@@ -107,7 +107,7 @@ function mosque(ctx, x, y, wall, roof, gold) {
   block(ctx, gold, x, y - 31);
 }
 
-function shoreline(ctx, w, h) {
+export function shoreline(ctx, w, h) {
   const y = Math.round(h * 0.57);
   const near = "#80557c",
     far = "#b36b7d";
@@ -170,7 +170,7 @@ function shoreline(ctx, w, h) {
   }
 }
 
-function alps(ctx, w, h) {
+export function alps(ctx, w, h) {
   // Overlap serrated, snow-covered peaks. The sun catches only the faces
   // on the right of each crest, with streaks of snow running into shadow.
   for (const [px, py, slope, far] of [
@@ -204,7 +204,7 @@ function alps(ctx, w, h) {
   }
 }
 
-function village(ctx, w, h) {
+export function village(ctx, w, h) {
   for (const i of [0, 1, 2]) {
     const hill = ["#6e97a8", "#4b808d", "#367375"][i];
     for (let x = -24; x < w + 24; x++) {
