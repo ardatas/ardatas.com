@@ -485,43 +485,6 @@ function underground(g) {
   });
 }
 
-function bike(g, x, z, color) {
-  const cycle = group(g, x, 0, z);
-  const wheel = "#203b47";
-  for (const side of both) {
-    const rim = group(cycle, side * 0.459, 0.324, 0);
-    for (let n = 0; n < 12; n++) {
-      const a = (n * Math.PI) / 6;
-      box(rim, wheel, 0.298 * Math.cos(a), 0.298 * Math.sin(a), 0, 0.059, 0.171, 0.062).rotation.z = a;
-    }
-    for (let n = 0; n < 4; n++)
-      box(rim, steelGray, 0, 0, 0, 0.024, 0.572, 0.016).rotation.z = (n * Math.PI) / 4;
-    box(rim, ink, 0, 0, 0, 0.08, 0.08, 0.117);
-  }
-  for (const [x0, y0, x1, y1] of [
-    [-0.459, 0.324, -0.118, 0.317],
-    [-0.459, 0.324, -0.154, 0.668],
-    [-0.118, 0.317, -0.174, 0.761],
-    [-0.154, 0.668, 0.313, 0.697],
-    [-0.118, 0.317, 0.333, 0.623],
-    [0.459, 0.324, 0.28, 0.809],
-  ]) {
-    box(
-      cycle,
-      color,
-      (x0 + x1) / 2,
-      (y0 + y1) / 2,
-      0.041,
-      Math.hypot(x1 - x0, y1 - y0),
-      0.062,
-      0.056,
-    ).rotation.z = Math.atan2(y1 - y0, x1 - x0);
-  }
-  box(cycle, ink, -0.178, 0.788, 0, 0.215, 0.069, 0.151);
-  box(cycle, ink, 0.272, 0.843, 0, 0.067, 0.055, 0.371);
-  box(cycle, ochre, 0.586, 0.52, 0.044, 0.047, 0.079, 0.062);
-}
-
 function bench(g, x, z) {
   const seat = group(g, x, 0, z);
   for (const i of both) {
@@ -560,7 +523,6 @@ export function munich(parent) {
   meadow(square, -4.058, 3.167, 1.769);
   meadow(square, 0.155, 3.169, 2.987);
   meadow(square, 4.396, 3.168, 1.114);
-  bike(square, -2.22, 3.231, scarlet);
   bench(square, 2.717, 3.098);
   batch(square);
   const bird = gull(parent, 2.341, 3.918, -0.836, 5);

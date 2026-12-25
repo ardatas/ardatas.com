@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gap, isFlight, move } from "../src/world/navigation.js";
+import { cycle, gap, isFlight, move } from "../src/world/navigation.js";
 import { Walker } from "../src/world/walker.js";
 
 const lane = 1.65;
@@ -387,4 +387,111 @@ test("random walks stay on land or a bridge and never gain displacement", () => 
       p = next;
     }
   }
+});
+
+function pickUpBike(animate = false) {
+  const walker = new Walker();
+  walker.toggleBike(1, animate);
+  assert.equal(walker.riding, false, "Cannot mount from spawn");
+  walker.key("a", true);
+  for (let frame = 0; frame < 25; frame++) walker.step(16, 1);
+  walker.key("a", false);
+  assert.equal(walker.bikeAction, "Ride MyRadl");
+  walker.toggleBike(1, animate);
+  assert.equal(walker.riding, true);
+  assert.equal(walker.parked, null);
+  return walker;
+}
+
+test("the front wheel stops at scenery and the rider can still reach both air gates", () => {
+  const campus = cycle(gap + 1, lane, 0, -4);
+  close(campus.z, 0.9);
+  close(cycle(campus.x, campus.z, 0, -0.5).z, 0.9);
+  close(cycle(campus.x, campus.z, 0, 0.2).z, 1.1);
+  assert.equal(cycle(4.05, lane, 0.2, 0).flight, undefined);
+  assert.equal(cycle(4.4, lane, 0.3, 0).flight, 1);
+  assert.equal(cycle(gap - 4.4, lane, -0.3, 0).flight, 0);
+});
+
+test("Luna hops into MyRadl, turns with the handlebars and hops out when parked", () => {
+  const walker = pickUpBike(true);
+  close(walker.lunaHeight, 0);
+  let peak = 0;
+  for (let frame = 0; frame < 30; frame++) {
+    walker.step(16, 1);
+    peak = Math.max(peak, walker.lunaHeight);
+  }
+  assert(peak > 1.15);
+  close(walker.lunaHeight, 0.85);
+  assert.equal(walker.bikeAction, "Dismount");
+  for (const [key, x, z] of [
+    ["d", 0.72, 0],
+    ["s", 0, 0.72],
+    ["a", -0.72, 0],
+    ["w", 0, -0.72],
+  ]) {
+    walker.key(key, true);
+    assert.ok(walker.step(34, 1).distance > 0.2, "Cycling should be faster than walking");
+    walker.key(key, false);
+    const { arda, luna } = walker.actors;
+    close(luna.x - arda.x, x);
+    close(luna.z - arda.z, z);
+    close(luna.yaw, arda.yaw);
+  }
+  const { x, z } = walker.actors.arda;
+  walker.toggleBike(1, true);
+  assert(!walker.riding);
+  close(walker.parked.x, gap + x);
+  close(walker.parked.z, z);
+  close(walker.lunaHeight, 0.85);
+  assert.equal(finishWalk(walker, 1), 1);
+  close(walker.lunaHeight, 0);
+  assert(Math.abs(walker.actors.luna.x - walker.actors.arda.x) > 1);
+  walker.toggleBike(1, false);
+  close(walker.actors.arda.x, x);
+  close(walker.actors.arda.z, z);
+});
+
+test("cycling across every bridge and the trail gap keeps Luna aboard, including in midair", () => {
+  for (const dt of [16, 70]) {
+    const walker = pickUpBike();
+    walker.key("d", true);
+    let index = 1;
+    let peak = 0;
+    for (let frame = 0; frame < 1000 && index < 7; frame++) {
+      index = walker.step(dt, index).index;
+      if (walker.crossing !== undefined) {
+        walker.toggleBike(index, false);
+        assert(walker.riding, "Cannot dismount during a crossing");
+      }
+      close(walker.lunaHeight, 0.85 + walker.height);
+      peak = Math.max(peak, walker.height);
+    }
+    assert.equal(index, 7);
+    assert(peak > 1.4);
+    walker.key("d", false);
+    assert.equal(finishWalk(walker, index), 7);
+    walker.key("jump", true);
+    walker.step(70, 7);
+    walker.toggleBike(7, false);
+    assert(walker.riding);
+    assert.equal(finishWalk(walker, 7), 7);
+    walker.toggleBike(7, false);
+    assert(!walker.riding);
+    assert.equal(walker.bikeAction, "Ride MyRadl");
+  }
+});
+
+test("travel keeps the bike with the rider, reset puts it back at TUM", () => {
+  const walker = pickUpBike();
+  walker.reset(false, 0);
+  assert(walker.riding);
+  close(walker.lunaHeight, 0.85);
+  walker.reset();
+  assert(!walker.riding);
+  close(walker.parked.x, gap - 2.24);
+  close(walker.lunaHeight, 0);
+  walker.key("a", true);
+  for (let frame = 0; frame < 25; frame++) walker.step(16, 0);
+  assert.equal(walker.bikeAction, undefined, "Bike belongs to Munich, not the same spot in Istanbul");
 });

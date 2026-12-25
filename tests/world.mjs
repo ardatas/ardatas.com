@@ -251,6 +251,40 @@ async function walk(page, key, axis, distance) {
   );
 }
 
+async function checkBike(page, touch = false) {
+  await page.keyboard.press("2");
+  await stop(page, 1);
+  const mount = page.getByRole("button", { name: "Ride MyRadl" });
+  const dismount = page.getByRole("button", { name: "Dismount" });
+  const luna = page.locator("#luna");
+  const activate = (button) => (touch ? button.tap() : page.keyboard.press("e"));
+  await page.keyboard.press("e");
+  assert(await dismount.isHidden(), "The bike must be nearby to mount");
+  await page.keyboard.down("a");
+  await mount.waitFor();
+  await page.keyboard.up("a");
+  assert.equal(await mount.getAttribute("aria-keyshortcuts"), "E");
+  await activate(mount);
+  await dismount.waitFor();
+  assert.equal(await luna.getAttribute("data-y"), "0.850");
+  assert(await page.locator("dialog").isHidden());
+  await walk(page, "d", "x", 7.25);
+  await page.keyboard.up("d");
+  await page.waitForURL((url) => url.hash === "#research", { timeout: 15000 });
+  await dismount.waitFor({ timeout: 15000 });
+  await stop(page, 2);
+  assert.equal(await luna.getAttribute("data-y"), "0.850");
+  await activate(dismount);
+  await mount.waitFor();
+  assert.equal(await luna.getAttribute("data-y"), "0.000");
+  await activate(mount);
+  await dismount.waitFor();
+  await page.keyboard.press("r");
+  await dismount.waitFor({ state: "hidden" });
+  assert.equal(await luna.getAttribute("data-y"), "0.000");
+  console.log("MyRadl pickup, Luna's basket, bridge, parking and reset passed");
+}
+
 async function checkWalking(page) {
   const stopped = async () => {
     const positions = await page.locator(actor).evaluate(async (el) => {
@@ -818,6 +852,7 @@ async function exerciseWorld() {
     assert(await moving.locator("#route").isHidden());
   }
   await checkWalking(moving);
+  await checkBike(moving);
   await checkTrailJump(moving);
   await moving.keyboard.press("4");
   await stop(moving, 3);
@@ -898,6 +933,7 @@ async function exerciseWorld() {
     await still.locator("#close").tap();
     await still.locator("#markers:not(.returning) .speech").waitFor();
   }
+  await checkBike(still, true);
   await checkTrailJump(still);
   await destinations(still).nth(5).tap();
   await stop(still, 5);

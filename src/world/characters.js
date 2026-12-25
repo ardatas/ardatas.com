@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { batch, box, group } from "./kit.js";
 import { dome, fossil } from "./embroidery.js";
+import { crank, saddle } from "./myradl.js";
 
 // Dimensions are in local pixels. Merge rigid parts separately so the joints
 // can move while the tiny details on each one cost a single draw.
@@ -332,8 +333,28 @@ export function makeArda() {
       forearm.rotation.z += (s === 1 ? 0.49 : -0.15) * leap;
     }
   }
+  function ride(time, phase) {
+    update(time);
+    const height = saddle.y * pixelsPerUnit;
+    torso.position.set(0, height, saddle.z * pixelsPerUnit);
+    torso.rotation.x = 0.21;
+    head.rotation.x -= torso.rotation.x;
+    for (const { shoulder, forearm } of arms) {
+      shoulder.scale.y = 1.11;
+      shoulder.rotation.set(-0.91, 0, 0);
+      forearm.rotation.x = -0.58;
+    }
+    // Solve both knees against opposite ends of the rotating crank.
+    for (const limb of legs) {
+      const r = limb.s * crank.radius;
+      const reach = crank.z - saddle.z + r * Math.sin(phase);
+      const sole = crank.y + r * Math.cos(phase) + 0.021;
+      limb.hip.position.z = torso.position.z;
+      step(limb, height, reach * pixelsPerUnit - 1, sole * pixelsPerUnit, 1.72, 0, 0);
+    }
+  }
   update(1);
-  return { root, update };
+  return { root, update, ride };
 }
 
 const soot = "#231e26",

@@ -10,7 +10,8 @@ const bundle = await build({
     contents: `
       export * as THREE from "three";
       export { makeArda, makeLuna } from "./characters.js";
-      export { sheet } from "./sprites.js";`,
+      export { makeMyRadl, basket } from "./myradl.js";
+      export { sheet, cycles } from "./sprites.js";`,
     resolveDir: resolve(import.meta.dirname, "../src/world"),
   },
   bundle: true,
@@ -18,8 +19,30 @@ const bundle = await build({
   globalName: "walkers",
 });
 
-function render() {
-  const { THREE, makeArda, makeLuna, sheet } = window.walkers;
+function render(cycling) {
+  const { THREE, makeArda, makeLuna, makeMyRadl, basket } = window.walkers;
+  const sheet = cycling ? window.walkers.cycles : window.walkers.sheet;
+  const arda = makeArda();
+  const luna = makeLuna();
+  let rows;
+  if (cycling) {
+    const bike = makeMyRadl();
+    arda.ride(1, bike.update(0, true));
+    bike.root.add(arda.root);
+    const pair = bike.root.clone();
+    luna.root.position.set(0, basket.y, basket.z);
+    pair.add(luna.root);
+    rows = [
+      ["parked", makeMyRadl(), 0.67],
+      ["rider", bike, 0.67],
+      ["together", { root: pair }, 0.67],
+    ];
+  } else {
+    rows = [
+      ["arda", arda, 0.41],
+      ["luna", luna, 0.3],
+    ];
+  }
   const scene = new THREE.Scene();
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
@@ -34,16 +57,14 @@ function render() {
   scene.add(sun, new THREE.HemisphereLight("#fff7ec", "#ffe1d1", 1.94));
   const canvas = document.createElement("canvas");
   canvas.width = sheet.width * sheet.directions;
-  canvas.height = sheet.arda + sheet.luna;
+  canvas.height = rows.reduce((sum, [name]) => sum + sheet[name], 0);
   const ctx = canvas.getContext("2d");
   const pitch = 0.49;
   const yaw = 0.49;
   const half = sheet.width / (2 * sheet.unit);
   const bottom = -sheet.below / sheet.unit;
-  for (const [name, actor, y, radius] of [
-    ["arda", makeArda(), 0, 0.41],
-    ["luna", makeLuna(), sheet.arda, 0.3],
-  ]) {
+  let y = 0;
+  for (const [name, actor, radius] of rows) {
     const height = sheet[name];
     renderer.setSize(sheet.width, height);
     const top = height / sheet.unit + bottom;
@@ -51,7 +72,7 @@ function render() {
     camera.position.setFromSphericalCoords(70, Math.PI / 2 - pitch, yaw);
     camera.lookAt(0, 0, 0);
     scene.add(actor.root);
-    actor.root.position.y = name === "arda" ? 0.026 : 0.027;
+    actor.root.position.y = cycling ? 0 : name === "arda" ? 0.026 : 0.027;
     for (let i = 0; i < sheet.directions; i++) {
       actor.root.rotation.y = (i * 2 * Math.PI) / sheet.directions;
       renderer.render(scene, camera);
@@ -65,6 +86,7 @@ function render() {
       ctx.drawImage(renderer.domElement, x, y);
     }
     scene.remove(actor.root);
+    y += height;
   }
   renderer.dispose();
   return canvas.toDataURL("image/webp", 0.91);
@@ -77,9 +99,11 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage();
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  const data = await page.evaluate(render);
-  const output = new URL("../public/world/walkers.webp", import.meta.url);
-  await writeFile(output, Buffer.from(data.split(",")[1], "base64"));
+  for (const name of ["walkers", "myradl"]) {
+    const data = await page.evaluate(render, name === "myradl");
+    const output = new URL("../public/world/" + name + ".webp", import.meta.url);
+    await writeFile(output, Buffer.from(data.split(",")[1], "base64"));
+  }
 } finally {
   await browser.close();
 }

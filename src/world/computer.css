@@ -1,16 +1,16 @@
-#sit {
+:is(#sit, #bike) {
   --bubble: var(--blue);
   color: white;
   background: var(--bubble);
   padding: 8px 13px;
 }
-#sit:after {
+:is(#sit, #bike):after {
   border-top-color: var(--bubble);
 }
-#sit:is(:hover, :focus-visible) {
+:is(#sit, #bike):is(:hover, :focus-visible) {
   --bubble: #07388f;
 }
-#sit kbd {
+:is(#sit, #bike) kbd {
   font: bold 14px/1 var(--mono);
   border-radius: 3px;
   color: var(--ink);
@@ -19,7 +19,7 @@
   box-shadow: 0 2px #a0b7df;
 }
 @media (any-pointer: coarse) {
-  #sit kbd {
+  :is(#sit, #bike) kbd {
     display: none;
   }
 }

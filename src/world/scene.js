@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { box, group, batch, slab } from "./kit.js";
 import { makeArda, makeLuna } from "./characters.js";
+import { basket, makeMyRadl } from "./myradl.js";
 import { makePlane, makeTrails } from "./plane.js";
 import { crossing, jumpPad } from "./crossings.js";
 import { isFlight, stops } from "./stops.js";
@@ -144,7 +145,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     if (image.getAttribute("src") !== src) image.src = src;
     const width = innerWidth,
       height = innerHeight;
-    const actors = walker.actors;
+    const actors = walker.displayActors;
     const view = framing(width, height, focus, zoom, index, 0, actors);
     const unit = height / view.h;
     const yaw = camera?.yaw ?? angle;
@@ -179,7 +180,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     image.style.left = cx + "px";
     image.style.top = cy + "px";
     image.hidden = (!!actors || walker.height > 0) && !closeup;
-    drawSprites(project, unit, image.hidden ? (actors ?? atRest) : null, walker.height, walker.lunaHeight);
+    drawSprites(project, unit, image.hidden ? (actors ?? atRest) : null, walker, index, closeup);
     const shot = intro.frame(performance.now(), width, height, true);
     if (!shot || shot.impact >= 0) scenery?.(index + view.x / gap, 0, width, height);
     if (shot) {
@@ -200,7 +201,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     pending = false;
     if (walker.active) {
       const step = walker.step(t - last, index);
-      if (step.flight !== undefined) walker.reset(true);
+      if (step.flight !== undefined) walker.reset(true, step.flight);
       const to = step.flight ?? step.index;
       if (to !== index) walkedTo(to);
       index = to;
@@ -221,6 +222,10 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
       return !!walker.leapDirection;
     },
     destinationAt: (x, y) => hitTest?.(x, y),
+    toggleBike() {
+      walker.toggleBike(index, !matchMedia("(prefers-reduced-motion: reduce)").matches);
+      requestTick();
+    },
     key(key, down) {
       walker.key(key, down);
       requestTick();
@@ -230,7 +235,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
       draw();
     },
     travel(i) {
-      walker.reset();
+      walker.reset(false, intro.active ? undefined : i);
       index = i;
       zoom = 1;
       focus = null;
@@ -343,6 +348,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
   world.add(sun, sun.target, new THREE.HemisphereLight("#fff7ec", "#ffe1d1", 1.94));
   const arda = makeArda();
   const luna = makeLuna();
+  const bike = makeMyRadl(world);
   const walker = new Walker();
   world.add(arda.root, luna.root);
   const islands = new Map();
@@ -436,7 +442,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     if (journey?.flight) endScene();
     island(to);
     const departure = walker.actors;
-    walker.reset(continuing);
+    walker.reset(continuing, intro.active ? undefined : to);
     focus = null;
     zoomedOut = false;
     zoom = 1;
@@ -511,7 +517,7 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     }
     // Keep the lens visible even if the player walked up against the camera case.
     // The walker retains both positions for the return from the close-up.
-    const actors = focus?.id === "vlogs" ? null : walker.actors;
+    const actors = focus?.id === "vlogs" || journey ? null : walker.displayActors;
     let walk = 0,
       progress = 0,
       direction = 1;
@@ -684,7 +690,8 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     const react = !motion.matches && focus?.actor;
     const person = actors?.arda;
     const cat = actors?.luna;
-    const pose = focus?.actor || leap ? null : (actors ?? departure);
+    const riding = walker.riding && !seated && focus?.id !== "vlogs";
+    const pose = (focus?.actor && !riding) || leap ? null : (actors ?? departure);
     // Keep the walker's actual position intact so standing up reverses the move.
     // Keep using this island's seat as the camera reverses on stand-up.
     const station = stops[goal].station;
@@ -700,10 +707,49 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     arda.root.rotation.y = shot ? view.yaw - 0.27 + shot.spin + 0.02 * shot.pose.wave : facing;
     const catX = departure ? mix(departure.luna.x - departure.arda.x - 0.3, 0.92, lineup) : 0.92;
     const catZ = departure ? mix(departure.luna.z, 1.65 + 0.08 * walk, lineup) : 1.65 + 0.08 * walk;
-    const follow = cat && !walker.active ? smoothing : 1;
-    const catAir = leap ? jumpHeight(leapPhase(x + catX, direction), lunaPeak) : walker.lunaHeight;
+    const follow = cat && !walker.active && !riding ? smoothing : 1;
+    const catAir = leap
+      ? jumpHeight(leapPhase(x + catX, direction), lunaPeak)
+      : walker.riding && !riding
+        ? 0
+        : walker.lunaHeight;
     v.set(x + (cat?.x ?? catX), 0.027 + catAir, cat?.z ?? catZ);
     luna.root.rotation.y = pose?.luna.yaw ?? mix(view.yaw - 0.23, direction * 1.51, walk);
+    // Keep the parked bike attached to its island through the opening and
+    // flights. The panorama is empty so the fallback can move it separately.
+    const parked = walker.parked;
+    bike.root.visible = !panorama && (riding || !!parked);
+    if (parked) {
+      const i = Math.round(parked.x / gap);
+      const plot = islands.get(i)?.root;
+      bike.root.visible &&= !!plot?.visible;
+      if (bike.root.visible) {
+        bike.root.position
+          .set(parked.x - i * gap, 0, parked.z)
+          .multiply(plot.scale)
+          .add(plot.position);
+        bike.root.scale.copy(plot.scale);
+        bike.root.rotation.y = parked.yaw;
+      }
+    } else if (riding) {
+      bike.root.position.copy(arda.root.position);
+      bike.root.rotation.y = facing;
+      bike.root.scale.copy(arda.root.scale);
+      bike.root.visible &&= arda.root.visible;
+      if (walker.hop) {
+        const start = walker.hop.bike;
+        const pull = THREE.MathUtils.smoothstep(walker.hopPhase, 0, 0.6);
+        bike.root.position.x = mix(start.x, bike.root.position.x, pull);
+        bike.root.position.z = mix(start.z, bike.root.position.z, pull);
+      }
+      if (!cat) {
+        v.set(0, basket.y, basket.z)
+          .applyQuaternion(arda.root.quaternion)
+          .multiplyScalar(1 - boarding)
+          .add(arda.root.position);
+        luna.root.rotation.y = facing;
+      }
+    }
     if (approach) {
       const { seat, luna: perch } = station;
       const turn = seat.yaw - facing;
@@ -717,22 +763,32 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
       luna.root.rotation.y = mix(luna.root.rotation.y, perch.yaw, approach);
     }
     luna.root.position.lerp(v, follow);
+    if (walker.hop) arda.root.position.y += 0.21 * Math.sin(Math.PI * walker.hopPhase);
     if (walking && !motion.matches) walk = 1;
     if (shot?.impact > 0 && shot.impact < 0.38) {
       const jump = shot.impact / 0.38;
       luna.root.position.y += 1.02 * jump * (1 - jump);
     }
-    arda.update(
-      shot ? 0.6 + shot.clock : time,
-      stride,
-      walk,
-      react === "arda" ? 1 : 0,
-      seated,
-      shot?.pose,
-      jump,
-      lounge,
+    const phase = bike.update(walker.rideDistance, riding);
+    if (riding && walker.hopPhase >= 0.38) arda.ride(time, phase);
+    else
+      arda.update(
+        shot ? 0.6 + shot.clock : time,
+        stride,
+        walk,
+        react === "arda" ? 1 : 0,
+        seated,
+        shot?.pose,
+        jump,
+        lounge,
+      );
+    luna.update(
+      time,
+      stride * 1.75,
+      riding ? 0 : walk,
+      react === "luna" ? 1 : 0,
+      riding ? (walker.hop ? Math.max(0, catAir - basket.y) : 0) : catAir,
     );
-    luna.update(time, stride * 1.75, walk, react === "luna" ? 1 : 0, catAir);
     renderer.render(world, camera);
     if (shot) {
       snap = true;
@@ -766,6 +822,12 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
   return {
     travel,
     destinationAt,
+    toggleBike() {
+      if (journey) return;
+      walker.toggleBike(goal, !motion.matches);
+      placeMarkers = true;
+      draw();
+    },
     key(key, down) {
       if (down && journey) return;
       walker.key(key, down);

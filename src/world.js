@@ -139,7 +139,11 @@ function show(id, point) {
   const companion = pins.at(actor === "luna" ? -1 : -2);
   point = stop.focus?.[id] ??
     point ??
-    location?.slice(2) ?? [companion.x, actor === "luna" ? 0.57 : ardaHeight * 0.58, companion.z];
+    location?.slice(2) ?? [
+      companion.x,
+      actor === "luna" ? 0.57 + (companion.lift ?? 0) : ardaHeight * 0.58,
+      companion.z,
+    ];
   scene.overview(id === "map");
   const spans = {
     luna: 2.9,
@@ -221,6 +225,10 @@ function show(id, point) {
         "Hold WASD or the arrow keys to walk. Combine two directions to walk diagonally. Tap Walk for on-screen controls.",
       ],
       ["Jump", "Press Space or tap Jump. You can jump in place or while walking."],
+      [
+        "Ride MyRadl",
+        "Walk left to the blue bike by the flowers at TUM in Munich. Press E or tap Ride MyRadl and Luna will hop into the basket. Use the same movement controls to ride. Stop on an island and press E or tap Dismount to park.",
+      ],
       [
         "Travel",
         "Step onto a bridge to walk across, a striped runway to fly or the arrows by the studio to jump to the trail. You can also scroll, swipe vertically, tap a nearby island or use Page Up and Page Down. Press Esc to skip a scene.",
@@ -353,8 +361,10 @@ function pin(id, label, x, y, z, style = "spot") {
     };
     button.onpointerenter = button.onfocus = fit;
   }
-  button.onclick = () =>
-    show(button.id === "sit" ? stops[current].station.id : id, style === "spot" ? [x, y, z] : undefined);
+  button.onclick = () => {
+    if (button.id === "bike") scene.toggleBike();
+    else show(button.id === "sit" ? stops[current].station.id : id, style === "spot" ? [x, y, z] : undefined);
+  };
   return { button, x, y, z };
 }
 
@@ -436,7 +446,7 @@ const controls = document.querySelectorAll(
 );
 
 function place(project, traveling, h, flight, position, walker, settling) {
-  const { actors, active: walking, height } = walker;
+  const { displayActors: actors, active: walking, height } = walker;
   el("boot").hidden = true;
   document.querySelector(".hud").hidden = false;
   minimap.hidden = false;
@@ -471,31 +481,36 @@ function place(project, traveling, h, flight, position, walker, settling) {
     pin.z = actor?.z ?? 1.65;
   }
   const speechButton = pins[0].button;
-  // The speech bubble doubles as a seat prompt, independently of the markers.
+  // The speech bubble is also the touch target for the current E action.
   const stop = stops[current];
   const station = stop.station;
   const approach = station?.approach ?? station?.seat;
   const nearSeat =
     !!station &&
+    !walker.riding &&
     walker.crossing === undefined &&
     !walker.jumpPhase &&
     Math.hypot(pins[0].x - approach.x, pins[0].z - approach.z) < station.reach;
-  if (nearSeat !== (speechButton.id === "sit")) {
-    speechButton.id = nearSeat ? "sit" : "";
-    speechButton.textContent = nearSeat ? "Sit down" : stop.label;
+  const bikeAction = nearSeat ? undefined : walker.bikeAction;
+  const action = bikeAction ? "bike" : nearSeat ? "sit" : "";
+  const label = bikeAction ?? (nearSeat ? "Sit down" : stop.label);
+  if (speechButton.id !== action || speechButton.ariaLabel !== label) {
+    speechButton.id = action;
+    speechButton.textContent = label;
     speechButton.setAttribute("aria-label", speechButton.textContent);
-    if (nearSeat) {
+    speechButton.setAttribute("aria-haspopup", bikeAction ? "false" : "dialog");
+    if (action) {
       speechButton.setAttribute("aria-keyshortcuts", "E");
       node(speechButton, "kbd", "E");
     } else speechButton.removeAttribute("aria-keyshortcuts");
   }
   // Retain the space above Arda while walking so pins don't jump into
   // the bubble and then out again the moment the user releases the key.
-  speechButton.classList.toggle("walking", !!walking && !nearSeat);
+  speechButton.classList.toggle("walking", !!walking && (!action || walker.riding));
   speechButton.hidden = false;
   const speechWidth = speechButton.offsetWidth;
   const speechHeight = speechButton.offsetHeight;
-  const [bx, tipY] = project(pins[0].x, pins[0].y, pins[0].z);
+  const [bx, tipY] = project(pins[0].x, pins[0].y + (walker.riding ? 0.14 : 0), pins[0].z);
   // On small screens the studio badge and lens sit right behind the bubble.
   const feet = project(pins[0].x, 0, pins[0].z)[1];
   const below = stop.id === "studio" && (innerWidth <= 1080 || innerHeight <= 720) && feet < innerHeight - 130;
@@ -503,7 +518,7 @@ function place(project, traveling, h, flight, position, walker, settling) {
   speechButton.classList.toggle("below", below);
   speechButton.style.marginTop = bubbleOffset + "px";
   // Keep the action below the minimap even at a steep zoom on short screens.
-  const by = below ? feet : nearSeat ? Math.max(116, tipY) : tipY;
+  const by = below ? feet : action ? Math.max(116, tipY) : tipY;
   const occupied = [];
   function reserve(cx, cy, width, height) {
     const w = width / 2 + 22;
@@ -549,6 +564,7 @@ function place(project, traveling, h, flight, position, walker, settling) {
       (sx < 18 || sx > innerWidth - 18 || sy < (speech ? 116 : 84) || sy > innerHeight - 60);
     button.hidden = outside && document.activeElement !== button;
     if (button.classList.contains("actor")) {
+      pin.lift = lift;
       button.dataset.x = x.toFixed(3);
       button.dataset.y = lift.toFixed(3);
       button.dataset.z = z.toFixed(3);
@@ -704,7 +720,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (isWalkKey(key) || key === " ") {
     if (!e.repeat) scene.key(key === " " ? "jump" : key, true);
-  } else if (key === "e" && !e.repeat && el("sit") && !scene.traveling) el("sit").click();
+  } else if (key === "e" && !e.repeat && !scene.traveling) (el("bike") ?? el("sit"))?.click();
   else if (key === "escape" && !padControls.hidden) togglePad(false);
   else if (key === "pageup") go(current - 1);
   else if (key === "pagedown") go(current + 1);

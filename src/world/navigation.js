@@ -40,7 +40,7 @@ const plots = [
     [2.57, -0.52, 4.52, 0.7],
     [-5, 2.52, 5, 3.8],
   ],
-  // Munich square, lamps, bike and bench
+  // Munich square, lamps, flower beds and bench
   [
     [-5, -3.8, 5, -0.5],
     [-5, -0.5, -4.2, 0.15],
@@ -51,7 +51,6 @@ const plots = [
     [2.59, 0.35, 2.94, 0.69],
     [3.1, -0.5, 4.82, 0.45],
     [-5, 2.66, -3.15, 3.8],
-    [-3.15, 3, -1.32, 3.38],
     [-1.34, 2.66, 1.65, 3.8],
     [1.73, 2.86, 3.71, 3.34],
     [3.84, 2.66, 5, 3.8],
@@ -181,4 +180,18 @@ export function move(x, z, dx, dz, radius = playerRadius) {
     }
   }
   return { x, z };
+}
+
+// Probe far enough ahead of the rider to stop the front wheel at walls.
+// The air gate still needs the rider's center to reach the boarding line.
+export function cycle(x, z, dx, dz) {
+  if (!dx && !dz) return { x, z };
+  const extra = (0.9 - playerRadius) / Math.hypot(dx, dz);
+  const front = move(x, z, dx * (1 + extra), dz * (1 + extra));
+  if (front.flight !== undefined) return move(x, z, dx, dz);
+  function clear(delta, room) {
+    const available = Math.max(0, Math.abs(room) - Math.abs(delta) * extra);
+    return Math.sign(delta) * Math.min(Math.abs(delta), available);
+  }
+  return move(x, z, clear(dx, front.x - x), clear(dz, front.z - z));
 }

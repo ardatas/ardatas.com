@@ -115,6 +115,12 @@ Hold **WASD** or the arrow keys to walk. Combine two directions to move
 diagonally. Press **Space** to jump in place or while walking. Select **Walk**
 for on-screen arrows and a **Jump** button.
 
+In **Munich** (**2**), walk left toward the blue MyRadl between the flower beds.
+Press **E** or tap **Ride MyRadl** to get on. Luna hops into the front basket.
+Steer with the walking controls and use **Space** to jump. Press **E** or tap
+**Dismount** on an island to park. Walk back to the bike to ride again.
+**R** returns the bike to TUM and puts you back on foot.
+
 Walk along an island's edge freely. Step out onto the first plank of a bridge
 and Arda and Luna will finish crossing even if you release the controls.
 Reverse direction to turn back, or steer as soon as you clear the rails.
@@ -157,8 +163,8 @@ to refresh just the background after reordering stops. The WebP images in `publi
 serve both the map and the interactive fallback for browsers without WebGL 2.
 The `--thumbnails` command renders `route.webp` for the background and the higher-resolution
 `gear.webp`, `pack.webp`, `datasets.webp`, `lounge.webp`, `award.webp`, `vlogs.webp` and `tools.webp` for close-ups. Regenerate
-`walkers.webp` with `node scripts/render-walkers.mjs` after changing the
-characters or the default camera angle.
+`walkers.webp` and `myradl.webp` with `node scripts/render-walkers.mjs` after changing
+the characters, the bicycle or the default camera angle.
 
 ## Text portfolio portrait
 
