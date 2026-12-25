@@ -53,7 +53,7 @@
     <span class="nimbus-glass" aria-hidden="true"></span>
 
       <a class="nimbus-item" href="/" data-fx="glow"
-
+         target="_blank" rel="noopener noreferrer" aria-label="Home (opens in a new tab)"
          >
         <svg aria-hidden="true" focusable="false" class="ui-icon " width="18" height="18" viewBox="0 0 24 24"><use href="/assets/hugeicons.svg?v=8db57b131cc8#home-01"></use></svg><span class="nimbus-label">Home</span>
       </a>

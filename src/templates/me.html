@@ -47,7 +47,7 @@
       </header>
       <nav aria-label="My links">
         {% for link in links %}
-        <a href="{{ link.url }}" data-id="{{ link.id }}">
+        <a href="{{ link.url }}" data-id="{{ link.id }}"{% if link.url.startswith("https://") %} target="_blank" rel="noopener noreferrer"{% endif %}>
           {% if link.id == "instagram" %}
           <svg class="brand" viewBox="0 0 24 24" aria-hidden="true">
             <linearGradient id="insta" x1="0" x2="0.8" y1="1" y2="0"><stop stop-color="#ffb237"/><stop offset=".46" stop-color="#fc3167"/><stop offset="1" stop-color="#8641db"/></linearGradient>

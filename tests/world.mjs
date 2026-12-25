@@ -179,6 +179,36 @@ async function swipe(page, from, to) {
 
 const actor = '#markers .actor[aria-label="About Arda"]';
 
+async function checkWebLinks(page) {
+  const invalid = await page.locator("dialog a[href]").evaluateAll((links) =>
+    links.filter((link) => {
+      if (link.protocol === "mailto:") return !!link.target;
+      return link.target !== "_blank" || !link.relList.contains("noopener") || !link.relList.contains("noreferrer");
+    }).map((link) => link.href),
+  );
+  assert.deepEqual(invalid, [], "Unexpected tab behavior for links");
+}
+
+async function checkPostTab(page) {
+  const address = page.url();
+  const post = page.getByRole("link", { name: "Construction robotics at TUM AIS" });
+  await checkWebLinks(page);
+  const opened = page.waitForEvent("popup");
+  await post.click();
+  const article = await opened;
+  try {
+    assert.equal(new URL(article.url()).pathname, "/projects/tum-ais.html");
+    assert.equal(await article.evaluate(() => window.opener === null), true);
+    const text = article.locator("main article").last();
+    assert.match(await text.innerText(), /past construction robotics experiments/);
+    assert.equal(await text.locator(":scope > *").count(), 1);
+  } finally {
+    await article.close();
+  }
+  assert.equal(page.url(), address);
+  assert(await post.isVisible());
+}
+
 async function checkJump(page, jump) {
   const position = () => page.locator(actor).evaluate((el) => [+el.dataset.x, +el.dataset.z]);
   const start = await position();
@@ -571,6 +601,7 @@ async function exerciseWorld() {
   await close();
   await button("My laptop").click();
   assert.equal(await heading(), "~/Projects");
+  await checkWebLinks(page);
   assert.doesNotMatch(await page.locator("#subtitle").innerText(), gearNames);
   const files = page.locator(".folders details");
   const slugs = await files.evaluateAll((nodes) => nodes.map((el) => el.dataset.slug));
@@ -582,6 +613,7 @@ async function exerciseWorld() {
     await file.locator(".read").click();
     assert.equal(await heading(), title);
     assert((await page.locator("article").innerText()).length > 40);
+    await checkWebLinks(page);
     await page.locator(".return").click();
     assert(await file.evaluate((node) => node.open));
   }
@@ -593,11 +625,10 @@ async function exerciseWorld() {
   assert.match(await page.locator("dialog").innerText(), /Osmo Pocket 4 Creator Combo/);
   await close();
   await button("Read my posts").click();
-  await button("Construction robotics at TUM AIS").click();
-  assert.match(await page.locator("article").innerText(), /past construction robotics experiments/);
-  assert.equal(await page.locator("article > *").count(), 1);
+  await checkPostTab(page);
   await close();
   await button("Get in touch").click();
+  await checkWebLinks(page);
   assert.doesNotMatch(await page.locator("dialog").innerText(), /tablet|phone|ipad|apple/i);
   for (const href of [
     "https://x.com/simdiverge",

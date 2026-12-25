@@ -66,7 +66,7 @@
     </div>
     <div id="boot">
       <p>a curious mind based in Munich</p>
-      <a href="/portfolio/">Read my portfolio</a>
+      <a href="/portfolio/" target="_blank" rel="noopener noreferrer">Read my portfolio</a>
       <noscript><p>Turn on JavaScript to explore the map.</p></noscript>
     </div>
     <nav id="minimap" aria-label="Travel between stops" hidden></nav>
@@ -136,17 +136,17 @@
           <article>
             {{ project.content|safe }}
             {% if project.website and project.website not in project.content %}
-              <p><a href="{{ project.website }}">Visit website ↗</a></p>
+              <p><a href="{{ project.website }}" target="_blank" rel="noopener noreferrer">Visit website ↗</a></p>
             {% endif %}
           </article>
-          <a class="terminal" href="/projects/{{ project.slug }}.html">Open standalone page ↗</a>
+          <a class="terminal" href="/projects/{{ project.slug }}.html" target="_blank" rel="noopener noreferrer">Open standalone page ↗</a>
         </template>
-        {% if project.slug == 'julia' %}<a href="/julia/">Launch the demo ↗</a>{% endif %}
-        {% if project.website %}<a href="{{ project.website }}">{{ "Source code" if project.website.startswith("https://github.com/") else "Visit website" }} ↗</a>{% endif %}
+        {% if project.slug == 'julia' %}<a href="/julia/" target="_blank" rel="noopener noreferrer">Launch the demo ↗</a>{% endif %}
+        {% if project.website %}<a href="{{ project.website }}" target="_blank" rel="noopener noreferrer">{{ "Source code" if project.website.startswith("https://github.com/") else "Visit website" }} ↗</a>{% endif %}
       </details>
       {% endfor %}
     </div>
-    <a class="terminal" href="/portfolio/#macbook">Open my laptop &amp; terminal ↗</a>
+    <a class="terminal" href="/portfolio/#macbook" target="_blank" rel="noopener noreferrer">Open my laptop &amp; terminal ↗</a>
   </template>
 </body>
 </html>

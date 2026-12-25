@@ -27,16 +27,16 @@
 <div id="portfolio-path">
 <nav aria-label="Portfolio path" class="nimbus-nav" data-compact="false">
 <span aria-hidden="true" class="nimbus-glass"></span>
-<a class="nimbus-item" data-fx="glow" href="/">
+<a aria-label="Home (opens in a new tab)" class="nimbus-item" data-fx="glow" href="/" rel="noopener noreferrer" target="_blank">
 <svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#home-01"></use></svg><span class="nimbus-label">Home</span>
 </a>
-<a class="nimbus-item" data-fx="spin" href="/#projects">
+<a aria-label="Projects (opens in a new tab)" class="nimbus-item" data-fx="spin" href="/#projects" rel="noopener noreferrer" target="_blank">
 <svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#dashboard-square-01"></use></svg><span class="nimbus-label">Projects</span>
 </a>
 <a aria-current="page" class="nimbus-item" data-fx="pop" href="/projects/julia.html">
 <svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#file-02"></use></svg><span class="nimbus-label">Profiling a SIMD Julia-set renderer</span>
 </a>
-<a class="nimbus-item" data-fx="pop" href="/links/">
+<a aria-label="Links (opens in a new tab)" class="nimbus-item" data-fx="pop" href="/links/" rel="noopener noreferrer" target="_blank">
 <svg aria-hidden="true" class="ui-icon" focusable="false" height="18" viewbox="0 0 24 24" width="18"><use href="/assets/hugeicons.svg?v=8db57b131cc8#chain-link"></use></svg><span class="nimbus-label">Links</span>
 </a>
 </nav>
@@ -56,7 +56,7 @@
 <p>I profiled our C17 Julia-set renderer, identified the active-mask bottleneck, and fixed a correctness bug that let escaped lanes become active again. I also helped design the experiments that checked the SIMD output against the scalar reference. The main SIMD implementation was led by teammate Noah.</p>
 <h3>Benchmark and correctness</h3>
 <p>At the default settings (800 × 600, maximum 100 iterations), our team measured <strong>4.30 ms with SSE4.2 versus 13.18 ms with the scalar renderer</strong> on an AMD Ryzen 9 5950X. The reported timings average 100 runs; the project report gives the compiler, flags, and inputs. We compared output hashes across more than 30 scenarios, including widths not divisible by four and early escape cases. Outputs matched byte for byte.</p>
-<p><a href="https://github.com/ardatas/gra26capsproject#project-report">Read the project report and workload distribution</a> · <a href="/julia/">Try the WebAssembly demo</a></p>
+<p><a href="https://github.com/ardatas/gra26capsproject#project-report" rel="noopener noreferrer" target="_blank">Read the project report and workload distribution</a> · <a href="/julia/" rel="noopener noreferrer" target="_blank">Try the WebAssembly demo</a></p>
 </article>
 </fieldset>
 </main>

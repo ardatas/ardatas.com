@@ -93,9 +93,20 @@ make_html: mistune.Markdown = mistune.create_markdown(
 )
 
 
+def open_web_links_in_new_tabs(content):
+    for link in content.select("a[href]:not([download])"):
+        href = link["href"].strip()
+        if href and not href.startswith("#") and urlsplit(href).scheme in {"", "http", "https"}:
+            link["target"] = "_blank"
+            link["rel"] = ["noopener", "noreferrer"]
+
+
 def get_post(folder, file):
     obj = frontmatter.load(f"posts/{folder}/{file}")
-    obj.content = make_html(obj.content)
+    # The same Markdown also appears in the map's embedded project reader.
+    article = bs(make_html(obj.content))
+    open_web_links_in_new_tabs(article)
+    obj.content = article.decode_contents()
     obj["slug"] = file.replace(".md", "")
     obj["href"] = obj.get("href", obj.get("website", f"/{folder}/{obj['slug']}.html"))
 
@@ -260,6 +271,7 @@ rendered = index.render(
     lists=lists, name=name, title=name,
 )
 soup = bs(rendered)
+open_web_links_in_new_tabs(soup.main)
 for item in seotags:
     soup.head.append(bs(item))
 

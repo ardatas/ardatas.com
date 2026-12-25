@@ -45,6 +45,16 @@ function node(parent, tag, text = "", className = "") {
   return element;
 }
 
+function webLink(parent, href, label = "", className = "") {
+  const link = node(parent, "a", label, className);
+  link.href = href;
+  if (link.protocol === "https:" || link.protocol === "http:") {
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+  return link;
+}
+
 function visit(i) {
   // A second selection in transit immediately lands on the requested stop.
   go(i, scene.traveling);
@@ -83,28 +93,24 @@ function clearPanel() {
   scene?.overview(false);
 }
 
-// Project folders and the studio notebook share the published Markdown.
+// The laptop's reader keeps its place in the project folder.
 function read(slug) {
   const file = el("files").content.querySelector('[data-slug="' + slug + '"]');
-  const previous = opened;
   const heading = node(body, "h2", file.querySelector("summary").textContent);
   heading.id = "heading";
   body.replaceChildren(heading);
   body.append(file.querySelector("template").content.cloneNode(true));
-  const back = node(body, "button", previous === "files" ? "← All projects" : "← Back", "return");
+  const back = node(body, "button", "← All projects", "return");
   body.prepend(back);
   document.body.dataset.panel = "reader";
   el("close").setAttribute("aria-label", "Close");
-  el("subtitle").textContent = previous === "files" ? "~/Projects/" + slug + ".md" : "Field notes";
-  const returnToList = () => {
-    show(previous);
-    if (previous === "files") {
-      const selected = body.querySelector('[data-slug="' + slug + '"]');
-      selected.open = true;
-      selected.querySelector("summary").focus();
-    }
+  el("subtitle").textContent = "~/Projects/" + slug + ".md";
+  back.onclick = () => {
+    show("files");
+    const selected = body.querySelector('[data-slug="' + slug + '"]');
+    selected.open = true;
+    selected.querySelector("summary").focus();
   };
-  back.onclick = returnToList;
   back.focus({ preventScroll: true });
   body.scrollTop = 0;
 }
@@ -167,10 +173,7 @@ function show(id, point) {
     heading.textContent = "MercaTUM";
     // The demo host disallows framing. Keep the preview local and let
     // visitors launch the real marketplace in its own browsing context.
-    const demo = node(body, "a", "", "demo-screen");
-    demo.href = "https://mercatum-ai.vercel.app/";
-    demo.target = "_blank";
-    demo.rel = "noopener noreferrer";
+    const demo = webLink(body, "https://mercatum-ai.vercel.app/", "", "demo-screen");
     demo.setAttribute("aria-label", "Open MercaTUM demo in a new tab");
     const preview = node(demo, "img");
     preview.src = "/world/mercatum.webp";
@@ -183,10 +186,7 @@ function show(id, point) {
     desktop.style.backgroundImage = 'url("/world/alpine-night.svg")';
     desktop.setAttribute("aria-label", "AI tools");
     for (const [name, icon, href] of shortcuts) {
-      const link = node(desktop, "a");
-      link.href = href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
+      const link = webLink(desktop, href);
       link.title = "Open " + name + " in a new tab";
       const img = node(link, "img");
       img.src = icon;
@@ -207,7 +207,7 @@ function show(id, point) {
       node(button, "span", title);
       button.onclick = () => go(i, true);
     });
-    node(body, "a", "Read the text portfolio ↗", "terminal").href = "/portfolio/";
+    webLink(body, "/portfolio/", "Read the text portfolio ↗", "terminal");
   } else if (id === "help") {
     el("subtitle").textContent = "Game controls";
     heading.textContent = "How to explore";
@@ -248,7 +248,7 @@ function show(id, point) {
         go(0, true);
       };
     }
-    node(body, "a", "Read the text portfolio ↗", "terminal").href = "/portfolio/";
+    webLink(body, "/portfolio/", "Read the text portfolio ↗", "terminal");
   } else if (id === "files") {
     el("subtitle").textContent = "Arda’s laptop";
     heading.textContent = "~/Projects";
@@ -266,16 +266,11 @@ function show(id, point) {
     const actions = node(body, "div", "", "actions");
     for (const [label, href] of links) {
       if (href === "@" + stop.id) continue;
-      const slug = href.match(/^\/projects\/([\w-]+)\.html$/)?.[1];
-      let action;
-      if (href.startsWith("#")) action = () => show(href.slice(1));
-      else if (href.startsWith("@")) action = () => go(indexOf(href.slice(1)));
-      else if (slug && el("files").content.querySelector('[data-slug="' + slug + '"]'))
-        action = () => read(slug);
-      const entry = node(actions, action ? "button" : "a", label);
+      const local = href.startsWith("#") || href.startsWith("@");
+      const entry = local ? node(actions, "button", label) : webLink(actions, href, label);
       entry.setAttribute("aria-label", label);
-      if (action) entry.onclick = action;
-      else entry.href = href;
+      if (href.startsWith("#")) entry.onclick = () => show(href.slice(1));
+      else if (href.startsWith("@")) entry.onclick = () => go(indexOf(href.slice(1)));
     }
   }
   if (!panel.open) panel.showModal();
