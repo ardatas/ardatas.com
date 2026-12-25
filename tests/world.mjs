@@ -395,6 +395,14 @@ async function checkStations(page, touch = false) {
     await page.keyboard.press(String(i + 1));
     await stop(page, i);
     assert(await page.locator("#sit").isHidden());
+    if (name === "datasets") {
+      await activate(button("Visit the lab"));
+      assert.equal(await page.locator("#heading").innerText(), "Construction robotics");
+      assert.match(await page.locator("#content").innerText(), /results from past experiments/);
+      assert.equal(await page.locator("#content button").count(), 0);
+      await activate(button("Close"));
+      await page.locator(".speech").waitFor();
+    }
     await activate(button(label));
     await button("Stand up").waitFor();
     if (await page.locator("#still").count()) {
@@ -404,19 +412,11 @@ async function checkStations(page, touch = false) {
       }, name);
     }
     if (name === "datasets") {
-      for (const [tab, title] of [
-        ["Datasets", "225 datasets"],
-        ["Sources", "Original files"],
-        ["Search", "Project search"],
-      ]) {
-        await activate(button(tab));
-        assert.equal(await button(tab).getAttribute("aria-pressed"), "true");
-        assert.equal(await page.locator(".lab-note h3").innerText(), title);
-      }
-      await activate(button("Read the write-up"));
-      await page.locator("article").waitFor();
-      await activate(page.locator(".return"));
-      await button("Datasets").waitFor();
+      const screen = page.locator(".lab-screen");
+      assert.equal(await screen.locator("h3").innerText(), "Construction robotics");
+      assert.match(await screen.locator("p").innerText(), /results from past experiments/);
+      assert.equal(await screen.locator("button, a").count(), 0);
+      await screen.locator("img").evaluate((image) => image.decode());
     } else assert.equal(await page.locator("body").getAttribute("data-panel"), "lounge");
     await activate(button("Stand up"));
     await page.locator(".speech").waitFor();
@@ -593,8 +593,9 @@ async function exerciseWorld() {
   assert.match(await page.locator("dialog").innerText(), /Osmo Pocket 4 Creator Combo/);
   await close();
   await button("Read my posts").click();
-  await button("Searching experiment records").click();
-  assert.match(await page.locator("article").innerText(), /225 reconstructed HDF5/);
+  await button("Construction robotics at TUM AIS").click();
+  assert.match(await page.locator("article").innerText(), /past construction robotics experiments/);
+  assert.equal(await page.locator("article > *").count(), 1);
   await close();
   await button("Get in touch").click();
   assert.doesNotMatch(await page.locator("dialog").innerText(), /tablet|phone|ipad|apple/i);

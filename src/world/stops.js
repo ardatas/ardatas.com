@@ -219,14 +219,10 @@ export const pages = {
     [["Head to the lab", "@research"]],
   ],
   research: [
-    "Robotics research",
-    "I work as a research assistant at TUM’s Institute of Automation and Information Systems in Garching. I use large language models to help researchers search industrial data from construction robotics experiments.",
-    "My system connects questions about sensor readings, video and audio to the original files. I tested it using two projects with the same name to make sure their records stayed separate.",
-    [
-      ["Inspect the data", "#datasets"],
-      ["Research write-up", "/projects/tum-ais.html"],
-      ["TUM AIS", "https://www.mec.ed.tum.de/en/ais/homepage/"],
-    ],
+    "Construction robotics",
+    "I’m a research assistant at TUM’s Institute of Automation and Information Systems in Garching.",
+    "We explore how AI can help researchers find results from past experiments.",
+    [["TUM AIS", "https://www.mec.ed.tum.de/en/ais/homepage/"]],
   ],
   work: [
     "Uhrwerk.AI",
@@ -301,11 +297,11 @@ export const pages = {
   ],
   posts: [
     "Field notes",
-    "A few things I’ve written about my work, from finding a bug in a renderer to keeping industrial research data traceable.",
+    "A few notes on graphics, robotics research and software I’ve built.",
     "",
     [
       ["Profiling a SIMD Julia-set renderer", "/projects/julia.html"],
-      ["Searching experiment records", "/projects/tum-ais.html"],
+      ["Construction robotics at TUM AIS", "/projects/tum-ais.html"],
       ["Building Purus", "/projects/purus.html"],
       ["Saved links", "/links/"],
     ],

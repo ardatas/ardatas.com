@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1f8131d0b843">
   <link rel="preload" href="/world/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/world/jersey-10-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/world.css?v=5369542af9f2">
-  <script defer src="/world.js?v=cc7330f62c86"></script>
+  <link rel="stylesheet" href="/world.css?v=f52cc8bde91a">
+  <script defer src="/world.js?v=15322cfe47e4"></script>
 </head>
 <body>
   <script>
@@ -256,16 +256,12 @@ findings, call traces, durations, and errors.</p>
       </details>
 
       <details name="project" data-slug="tum-ais">
-        <summary>Searchable experiment records at TUM AIS</summary>
-        <p>Project-scoped retrieval and traceable data for construction robotics</p>
-        <button type="button" class="read">Read project notes →</button>
+        <summary>Construction robotics at TUM AIS</summary>
+        <p>Research at TUM’s Institute of Automation and Information Systems</p>
+        <button type="button" class="read">Project overview →</button>
         <template>
           <article>
-            <p>I built a system that lets construction robotics researchers document experiments and ask questions about sensor readings, audio recordings, and video data. The work focused on keeping answers tied to the right project and on preserving links back to the original files.</p>
-<h3>How it works</h3>
-<p>The Python ingestion pipeline links experiment records to source files and exports MLCommons Croissant metadata as JSON-LD. A FastAPI service uses SPARQL to retrieve records from a project-scoped RDF knowledge graph. An Ollama-hosted model uses those records to ground its answers.</p>
-<h3>How I checked it</h3>
-<p>I verified data types, values, and attributes across <strong>225 reconstructed HDF5 datasets</strong>. I also tested retrieval with two identically named projects containing different records. Returning a plausible answer from the wrong project counted as a failure.</p>
+            <p>At TUM AIS in Garching, I’m part of a team exploring how AI can help researchers find results from past construction robotics experiments.</p>
 
 
           </article>

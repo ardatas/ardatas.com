@@ -129,7 +129,7 @@ your position on the current island, and Esc closes a panel or the arrows.
 
 Walk left to the AIS computer (**3**) or the Uhrwerk.AI couch (**4**), or
 right to my laptop at **My desk** (**6**). Select **Sit down** or press
-**E** to explore the lab records, watch TV or see my AI tools. **Stand up**
+**E** to see the lab project overview, watch TV or see my AI tools. **Stand up**
 or **Esc** returns you to the same spot. You can also select the lab monitor,
 couch or TV directly. The blue marker on my laptop opens the project folders.
 

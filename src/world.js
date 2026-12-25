@@ -1,8 +1,8 @@
 import "./world/world.css";
 import "./world/computer.css";
+import "./world/lab-screen.css";
 import { createIntro } from "./world/intro.js";
 import { ardaHeight } from "./world/characters.js";
-import { labScreen } from "./world/lab-screen.js";
 import { gap } from "./world/navigation.js";
 import { isWalkKey } from "./world/walker.js";
 import { isFlight, stops, pages } from "./world/stops.js";
@@ -153,8 +153,15 @@ function show(id, point) {
   if (id === "lounge") {
     heading.textContent = "Watching TV at Uhrwerk.AI";
   } else if (id === "datasets") {
-    heading.textContent = "AIS lab";
-    labScreen(body, node, read);
+    heading.textContent = "TUM AIS";
+    const [title, , overview] = pages.research;
+    const screen = node(body, "div", "", "lab-screen");
+    const text = node(screen, "div");
+    node(text, "h3", title);
+    node(text, "p", overview);
+    const lab = node(screen, "img");
+    lab.src = "/world/research.webp";
+    lab.alt = "";
   } else if (id === "award") {
     el("subtitle").textContent = "TBC  /  3rd place";
     heading.textContent = "MercaTUM";

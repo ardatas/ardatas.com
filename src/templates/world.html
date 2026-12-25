@@ -131,7 +131,7 @@
       <details name="project" data-slug="{{ project.slug }}">
         <summary>{{ project.title }}</summary>
         <p>{{ project.summary }}</p>
-        <button type="button" class="read">Read project notes →</button>
+        <button type="button" class="read">{{ project.readLabel|default("Read project notes") }} →</button>
         <template>
           <article>
             {{ project.content|safe }}
