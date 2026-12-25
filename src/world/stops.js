@@ -325,7 +325,7 @@ export const pages = {
     [
       ["inquiries@ardatas.com", "mailto:inquiries@ardatas.com"],
       ["LinkedIn", "https://linkedin.com/in/arda-tas"],
-      ["X · @simdiverge", "https://x.com/simdiverge"],
+      ["X", "https://x.com/simdiverge"],
       ["GitHub", "https://github.com/ardatas"],
       ["Instagram", "https://www.instagram.com/larpyourresume/"],
       ["TikTok", "https://www.tiktok.com/@larpyourresume"],
