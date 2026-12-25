@@ -1,3 +1,4 @@
+import { ankleHeight, hipHeight, legSegment, pixelsPerUnit, torsoHeight } from "./dimensions.js";
 import * as THREE from "three";
 import { batch, box, group } from "./kit.js";
 import { dome, fossil } from "./embroidery.js";
@@ -28,14 +29,6 @@ const skin = "#efaa7b",
 const hair = "#281d20",
   lock = "#372727",
   white = "#fff5dc";
-
-// Lengthen the body between joints, keeping the head and shoes at their original scale.
-const pixelsPerUnit = 22;
-const legSegment = 8.5;
-const ankleHeight = 2.8;
-const hipHeight = 2 * legSegment + ankleHeight - 0.04;
-const torsoHeight = 17.3;
-export const ardaHeight = (hipHeight + torsoHeight + 17.9) / pixelsPerUnit;
 
 function face(torso) {
   const head = group(torso, 0, torsoHeight, 0);
@@ -354,7 +347,7 @@ export function makeArda() {
     }
   }
   update(1);
-  return { root, update, ride };
+  return { root, update, ride, blinking: () => eyes.scale.y < 0.5 };
 }
 
 const soot = "#231e26",
@@ -481,5 +474,5 @@ export function makeLuna() {
     }
   }
   update(1);
-  return { root, update };
+  return { root, update, blinking: () => eyes.scale.y < 0.5 };
 }

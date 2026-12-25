@@ -1,4 +1,3 @@
-import "./cinema.css";
 import { paintHorizon } from "./horizon.js";
 
 const horizon = document.getElementById("horizon");

@@ -1,4 +1,3 @@
-import "./intro.css";
 import { blendView, endScene, landing, landingDuration, smooth } from "./cinema.js";
 import { paintSky, paintBurst } from "./sky.js";
 
@@ -72,6 +71,7 @@ export function createIntro() {
     },
     begin(replay = false) {
       live = true;
+      if (!image.src) image.src = "/world/hero.webp";
       start = dropAt = undefined;
       document.body.dataset.intro = "loading";
       title.style.transform = "";

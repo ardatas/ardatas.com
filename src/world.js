@@ -1,14 +1,25 @@
 import "./world/world.css";
 import "./world/computer.css";
 import "./world/lab-screen.css";
+import "./world/intro.css";
+import "./world/cinema.css";
 import { createIntro } from "./world/intro.js";
-import { ardaHeight } from "./world/characters.js";
+import { ardaHeight } from "./world/dimensions.js";
 import { gap } from "./world/navigation.js";
 import { isWalkKey } from "./world/walker.js";
 import { isFlight, stops, pages } from "./world/stops.js";
-import { createScene, createStillScene } from "./world/scene.js";
+import { createStillScene } from "./world/view.js";
 
 const el = (id) => document.getElementById(id);
+const canvas = el("world");
+let createScene = createStillScene;
+if (canvas.dataset.webgl) {
+  try {
+    ({ createScene } = await import("./world/scene.js"));
+  } catch (error) {
+    console.warn("3D map unavailable", error);
+  }
+}
 const stage = el("stage");
 const markers = el("markers");
 const route = el("route");
@@ -64,7 +75,8 @@ const destinations = stops.map(({ title, id }, i) => {
   const button = node(minimap, "button");
   button.setAttribute("aria-label", "Travel to " + title);
   const img = node(button, "img");
-  img.src = "/world/" + id + ".webp";
+  img.fetchPriority = "low";
+  img.src = "/world/minimap/" + id + ".webp";
   img.alt = "";
   img.draggable = false;
   node(button, "span", title);
@@ -828,15 +840,12 @@ function fallback() {
   scene = createStillScene(el("world"), place, walkedTo, intro);
   restore();
 }
-el("world").addEventListener("webglcontextlost", fallback, { once: true });
+canvas.addEventListener("webglcontextlost", fallback, { once: true });
 try {
-  const canvas = el("world");
-  scene = canvas.getContext("webgl2", { alpha: true, antialias: true })
-    ? createScene(canvas, place, walkedTo, intro)
-    : createStillScene(canvas, place, walkedTo, intro);
+  scene = createScene(canvas, place, walkedTo, intro);
 } catch (error) {
   console.warn("3D map unavailable", error);
-  scene = createStillScene(el("world"), place, walkedTo, intro);
+  scene = createStillScene(canvas, place, walkedTo, intro);
 }
 if (document.body.dataset.intro) intro.begin();
 restore();

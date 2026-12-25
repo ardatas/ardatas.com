@@ -1,10 +1,10 @@
+import { basket } from "./dimensions.js";
 import { batch, box, group, sign } from "./kit.js";
 
 // Like the character rigs, the bicycle faces +Z. Keep the crank, shoes and
 // basket passenger in the same coordinate system, including during jumps.
 export const saddle = { z: -0.215, y: 0.99 };
 export const crank = { z: -0.065, y: 0.35, radius: 0.147 };
-export const basket = { z: 0.72, y: 0.85 };
 const tire = "#182033";
 const metal = "#bfcedc";
 const steel = "#677e98";

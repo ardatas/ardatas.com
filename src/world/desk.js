@@ -1,3 +1,4 @@
+import { laptopYaw, seat } from "./dimensions.js";
 import { batch, box, group, sign } from "./kit.js";
 import { caseLogo, dome, fossil, menuLogo } from "./embroidery.js";
 
@@ -12,9 +13,6 @@ const wood = "#b36b3f",
 const shell = "#c4ccda",
   dark = "#363c4d",
   paper = "#fff9e9";
-
-const laptopYaw = 0.12;
-export const seat = { x: 1.74, z: 0.63, yaw: Math.PI + laptopYaw };
 
 function jackets(parent) {
   const rail = group(parent, -3.1, 0, -1.72);

@@ -10,7 +10,8 @@ const bundle = await build({
     contents: `
       export * as THREE from "three";
       export { makeArda, makeLuna } from "./characters.js";
-      export { makeMyRadl, basket } from "./myradl.js";
+      export { basket } from "./dimensions.js";
+      export { makeMyRadl } from "./myradl.js";
       export { sheet, cycles } from "./sprites.js";`,
     resolveDir: resolve(import.meta.dirname, "../src/world"),
   },
@@ -19,13 +20,16 @@ const bundle = await build({
   globalName: "walkers",
 });
 
-function render(cycling) {
+function render(name) {
   const { THREE, makeArda, makeLuna, makeMyRadl, basket } = window.walkers;
+  const cycling = name !== "walkers";
   const sheet = cycling ? window.walkers.cycles : window.walkers.sheet;
   const arda = makeArda();
   const luna = makeLuna();
   let rows;
-  if (cycling) {
+  if (name === "parked") {
+    rows = [["parked", makeMyRadl(), 0.67]];
+  } else if (cycling) {
     const bike = makeMyRadl();
     arda.ride(1, bike.update(0, true));
     bike.root.add(arda.root);
@@ -33,7 +37,6 @@ function render(cycling) {
     luna.root.position.set(0, basket.y, basket.z);
     pair.add(luna.root);
     rows = [
-      ["parked", makeMyRadl(), 0.67],
       ["rider", bike, 0.67],
       ["together", { root: pair }, 0.67],
     ];
@@ -99,8 +102,8 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage();
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  for (const name of ["walkers", "myradl"]) {
-    const data = await page.evaluate(render, name === "myradl");
+  for (const name of ["walkers", "parked", "riding"]) {
+    const data = await page.evaluate(render, name);
     const output = new URL("../public/world/" + name + ".webp", import.meta.url);
     await writeFile(output, Buffer.from(data.split(",")[1], "base64"));
   }

@@ -1,9 +1,11 @@
 import os
 import argparse
 import hashlib
+import json
 import re
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from macbook_files import publish_home
 from me import PROFILE_LINKS, publish_profile
 from shutil import copytree, rmtree
@@ -280,15 +282,45 @@ for img_tag in soup.find_all("img"):
 
 write_output(soup.encode_contents().decode("utf-8"), "portfolio", "index.html")
 
-# Keep the text portfolio and its React desktop independent of the WebGL entry.
-# Emit the Three.js shaders as escaped strings, as in the links bundle.
-world_bundle, world_version = bundle_entry(
-    "world", extension="js", defines=("--external:*.woff2", "--supported:template-literal=false")
-)
-copytree(Path(public_path) / "world", Path(args.output) / "world", dirs_exist_ok=True)
+
+def world_assets(output):
+    root = Path(script_path).parent
+    world_dir = output / "world"
+    copytree(Path(public_path) / "world", world_dir, dirs_exist_ok=True)
+    # Keep the 660 px stills for the full map dialog and the non-WebGL renderer.
+    stops = subprocess.check_output([
+        "node", "--import", "tsx", "--print",
+        "require('./src/world/stops.js').stops.map(stop => stop.id).join(' ')",
+    ], cwd=root, text=True).split()
+    thumbnails = world_dir / "minimap"
+    thumbnails.mkdir(exist_ok=True)
+    for stop in stops:
+        filename = stop + ".webp"
+        subprocess.run(["cwebp", "-quiet", "-resize", "165", "125", "-q", "82",
+                        world_dir / filename, "-o", thumbnails / filename], check=True)
+
+    # Only preload the large dynamic import on devices that can use WebGL.
+    with TemporaryDirectory() as temp:
+        manifest = Path(temp) / "world.json"
+        subprocess.run([
+            "pnpm", "exec", "esbuild", "src/world.js", "--bundle", "--minify", "--splitting",
+            "--format=esm", "--external:*.woff2", "--supported:template-literal=false",
+            "--chunk-names=world/chunks/[name]-[hash]", f"--outdir={output}", f"--metafile={manifest}",
+        ], cwd=root, check=True)
+        bundles = json.loads(manifest.read_text())["outputs"]
+    entry = next(info for info in bundles.values() if info.get("entryPoint") == "src/world.js")
+    imports = {item["kind"]: "/" + (root / item["path"]).resolve().relative_to(output).as_posix()
+               for item in entry["imports"]}
+    return {
+        "script": asset_version(output / "world.js"),
+        "style": asset_version(output / "world.css"),
+        "shared": imports["import-statement"],
+        "renderer": imports["dynamic-import"],
+    }
+
+
 world_page = env.get_template("world.html").render(
-    projects=world_projects, seotags=seotags, script=world_version,
-    style=asset_version(world_bundle.with_suffix(".css")),
+    projects=world_projects, seotags=seotags, **world_assets(Path(args.output).resolve()),
 )
 write_output("\n".join(line.rstrip() for line in world_page.splitlines()) + "\n", "index.html")
 

@@ -1,8 +1,4 @@
-import { istanbul, munich } from "./cities.js";
-import { lab, labSeat, office, club } from "./rooms.js";
-import { desk, seat } from "./desk.js";
-import { studio } from "./studio.js";
-import { trail } from "./trail.js";
+import { labSeat, seat } from "./dimensions.js";
 
 export { isFlight } from "./navigation.js";
 
@@ -11,7 +7,6 @@ export const stops = [
     id: "istanbul",
     title: "Istanbul",
     category: "Hometown",
-    build: istanbul,
     label: "My high school",
     target: "school",
     spots: [
@@ -25,7 +20,6 @@ export const stops = [
     id: "munich",
     title: "Munich",
     category: "Studies at TUM",
-    build: munich,
     label: "Hi, I’m Arda!",
     target: "about",
     spots: [
@@ -38,7 +32,6 @@ export const stops = [
     id: "research",
     title: "TUM AIS",
     category: "Research",
-    build: lab,
     label: "Visit the lab",
     target: "research",
     station: {
@@ -58,7 +51,6 @@ export const stops = [
     id: "experience",
     title: "Uhrwerk.AI",
     category: "Engineering",
-    build: office,
     label: "My work",
     target: "work",
     station: {
@@ -84,7 +76,6 @@ export const stops = [
     id: "community",
     title: "TUM Blockchain Club",
     category: "Community",
-    build: club,
     label: "Meet the club",
     target: "club",
     objects: [["award", 3.25, 2.07, -0.5, 0.77, 0.72]],
@@ -97,7 +88,6 @@ export const stops = [
     id: "projects",
     title: "My desk",
     category: "Projects",
-    build: desk,
     label: "Open projects",
     target: "files",
     station: {
@@ -118,7 +108,6 @@ export const stops = [
     id: "studio",
     title: "The studio",
     category: "Posts & vlogs",
-    build: studio,
     label: "Read my posts",
     target: "posts",
     objects: [
@@ -136,7 +125,6 @@ export const stops = [
     id: "trail",
     title: "Beyond the map",
     category: "What’s next?",
-    build: trail,
     label: "What’s next?",
     target: "future",
     spots: [

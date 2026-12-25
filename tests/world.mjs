@@ -91,6 +91,8 @@ async function open({ motion = "reduce", flat = false, phone = false } = {}) {
     viewport: phone ? { width: 390, height: 844 } : { width: 1100, height: 720 },
   });
   page.setDefaultTimeout(7500);
+  const requested = new Set();
+  page.on("request", (request) => requested.add(new URL(request.url()).pathname));
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("response", (response) => {
     if (response.status() >= 400) errors.push(response.url());
@@ -110,6 +112,17 @@ async function open({ motion = "reduce", flat = false, phone = false } = {}) {
   } else await checkIntro(page, "auto");
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator(flat ? "#still" : "#world").count(), 1);
+  const previews = await page.locator("#minimap img").evaluateAll(async (images) => {
+    await Promise.all(images.map((img) => img.decode()));
+    return images.map((img) => img.naturalWidth);
+  });
+  assert.deepEqual(previews, stops.map(() => 165), "Minimap should use small previews");
+  assert.equal([...requested].some((path) => path.startsWith("/world/chunks/scene-")), !flat);
+  assert.equal(requested.has("/world/hero.webp"), motion !== "reduce");
+  assert(!requested.has("/world/riding.webp"), "Riding sprites loaded before mounting");
+  for (const id of stops.slice(flat ? 1 : 0)) {
+    assert(!requested.has(`/world/${id}.webp`), `Loaded full map image for ${id} on startup`);
+  }
   await checkMinimap(page, 0);
   return page;
 }
@@ -267,6 +280,12 @@ async function checkBike(page, touch = false) {
   await activate(mount);
   await dismount.waitFor();
   assert.equal(await luna.getAttribute("data-y"), "0.850");
+  if (await page.locator("#still").count()) {
+    await page.waitForFunction(() =>
+      performance.getEntriesByType("resource").some((entry) => entry.name.endsWith("/world/riding.webp")),
+    );
+    assert(await page.locator('#landscape div[style*="riding.webp"]:visible').count());
+  }
   assert(await page.locator("dialog").isHidden());
   await walk(page, "d", "x", 7.25);
   await page.keyboard.up("d");

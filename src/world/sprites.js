@@ -10,11 +10,11 @@ export function createSprites(parent) {
   layer.setAttribute("aria-hidden", "true");
   layer.style.cssText = "position:absolute;inset:0;pointer-events:none";
   parent.append(layer);
-  function frame(name, layout, offset) {
+  function frame(name, layout, offset, file) {
     const sprite = document.createElement("div");
     const { width, below, directions } = layout;
     const height = layout[name];
-    const file = layout === sheet ? "walkers" : "myradl";
+    sprite.hidden = true;
     sprite.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;
       width:${width}px;height:${height}px;
       background:url(/world/${file}.webp) no-repeat 0 -${offset}px`;
@@ -33,17 +33,22 @@ export function createSprites(parent) {
       sprite.style.zIndex = Math.round(py);
     };
   }
-  const arda = frame("arda", sheet, 0);
-  const luna = frame("luna", sheet, sheet.arda);
-  const parked = frame("parked", cycles, 0);
-  const rider = frame("rider", cycles, cycles.parked);
-  const together = frame("together", cycles, cycles.parked + cycles.rider);
+  const arda = frame("arda", sheet, 0, "walkers");
+  const luna = frame("luna", sheet, sheet.arda, "walkers");
+  const parked = frame("parked", cycles, 0, "parked");
+  const rider = frame("rider", cycles, 0, "riding");
+  const together = frame("together", cycles, cycles.rider, "riding");
+  const riding = new Image();
   return function drawSprites(project, unit, actors, walker, index, closeup) {
     const scale = unit / sheet.unit;
     const bike = walker.parked;
+    // Give the riding poses a head start as soon as the mount prompt appears.
+    if (bike && !riding.src && walker.bikeAction) riding.src = "/world/riding.webp";
     // The Munich still already contains the parked MyRadl. The panorama
     // under moving sprites deliberately contains no bike.
-    const showBike = bike && !closeup && (actors || index !== 1);
+    const showBike =
+      bike && !closeup && (actors || index !== 1) &&
+      Math.abs(project(bike.x - index * gap, 0, bike.z)[0] - innerWidth / 2) < innerWidth / 2 + unit * 1.3;
     parked(project, scale, showBike && { ...bike, x: bike.x - index * gap });
     arda(project, scale, !walker.riding && actors?.arda, walker.height);
     rider(project, scale, walker.riding && walker.hop && actors?.arda, walker.height);

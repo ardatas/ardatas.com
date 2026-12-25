@@ -1,8 +1,7 @@
+import { labSeat } from "./dimensions.js";
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from "three";
 import { box, group, batch, sign } from "./kit.js";
 import { deskChair } from "./desk.js";
-
-export const labSeat = { x: -3.08, z: -0.19, yaw: Math.PI };
 
 const ink = "#162842",
   rubber = "#222638",

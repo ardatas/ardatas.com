@@ -11,7 +11,7 @@ import {
   lunaPeak,
   move,
 } from "./navigation.js";
-import { basket } from "./myradl.js";
+import { basket } from "./dimensions.js";
 
 const up = ["arrowup", "w"];
 const left = ["arrowleft", "a"];

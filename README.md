@@ -160,10 +160,12 @@ path and `CHROMIUM_PATH` to a browser executable if needed. After changing
 the models or the default camera, run `node tests/world.mjs --thumbnails`
 with `cwebp` installed, then rebuild. Use `node tests/world.mjs --panorama`
 to refresh just the background after reordering stops. The WebP images in `public/world/`
-serve both the map and the interactive fallback for browsers without WebGL 2.
+serve both the full map and the interactive fallback for browsers without WebGL 2.
+The build produces 165 × 125 previews for the minimap. Browsers without WebGL 2
+skip the Three.js renderer and use the same controls with the still map.
 The `--thumbnails` command renders `route.webp` for the background and the higher-resolution
 `gear.webp`, `pack.webp`, `datasets.webp`, `lounge.webp`, `award.webp`, `vlogs.webp` and `tools.webp` for close-ups. Regenerate
-`walkers.webp` and `myradl.webp` with `node scripts/render-walkers.mjs` after changing
+`walkers.webp`, `parked.webp` and `riding.webp` with `node scripts/render-walkers.mjs` after changing
 the characters, the bicycle or the default camera angle.
 
 ## Text portfolio portrait

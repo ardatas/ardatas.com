@@ -12,7 +12,8 @@
   <link rel="preload" href="/world/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/world/jersey-10-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/world.css?v=be6d43394ed5">
-  <script defer src="/world.js?v=ac4d761cd0bd"></script>
+  <link rel="modulepreload" href="/world/chunks/chunk-DNL3CL4T.js">
+  <script type="module" src="/world.js?v=b8135b477478"></script>
 </head>
 <body>
   <script>
@@ -33,7 +34,10 @@
   <canvas id="horizon" aria-hidden="true" hidden></canvas>
   <div id="hero">
     <canvas id="sky" aria-hidden="true"></canvas>
-    <img id="greeting" src="/world/hero.webp" alt="" fetchpriority="high">
+    <img id="greeting" alt="" fetchpriority="high">
+    <script>
+      if (document.body.dataset.intro) document.getElementById("greeting").src = "/world/hero.webp";
+    </script>
     <h1><span>Arda Taş</span> <small>a curious mind based in Munich</small></h1>
     <canvas id="blast" aria-hidden="true"></canvas>
     <button id="drop" aria-label="Drop into Istanbul with sound" aria-keyshortcuts="Enter Space"></button>
@@ -62,6 +66,19 @@
     <div id="stage">
       <div id="landscape">
         <canvas id="world" aria-label="Arda and Luna’s 3D journey. Hold WASD or the arrow keys to walk, press Space to jump, drag to rotate and scroll to travel."></canvas>
+        <script>
+          // Start the large renderer in parallel with the controls only on WebGL devices.
+          try {
+            const canvas = document.getElementById("world");
+            if (canvas.getContext("webgl2", { alpha: true, antialias: true })) {
+              canvas.dataset.webgl = "true";
+              const preload = document.createElement("link");
+              preload.rel = "modulepreload";
+              preload.href = "/world/chunks/scene-A74V4YGX.js";
+              document.head.append(preload);
+            }
+          } catch { /* The interactive still map also works when WebGL is blocked. */ }
+        </script>
       </div>
       <div id="markers"></div>
     </div>
