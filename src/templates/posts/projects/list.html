@@ -36,7 +36,7 @@
                   {{ "Source code" if source else "Visit website" }}
                 </a>
               {% elif not post.website and post.href.endswith(".html") %}
-                <a href="{{ post.href }}">Read project write-up</a>
+                <a href="{{ post.href }}">{{ post.readLabel|default("Read project write-up") }}</a>
               {% endif %}
             </article>
           </details>
