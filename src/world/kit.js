@@ -23,6 +23,12 @@ export function box(parent, color, x, y, z, width, height, depth) {
   return mesh;
 }
 
+// Specify shared elevations directly so stacked slabs meet without drawing
+// two different colors on the same vertical face.
+export function slab(parent, color, x, z, width, depth, bottom, top) {
+  return box(parent, color, x, (bottom + top) / 2, z, width, top - bottom, depth);
+}
+
 export function batch(parent) {
   const parts = [];
   parent.traverse((node) => {

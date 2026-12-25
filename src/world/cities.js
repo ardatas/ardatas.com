@@ -1,4 +1,4 @@
-import { batch, box, group, tree } from "./kit.js";
+import { batch, box, group, slab, tree } from "./kit.js";
 import { school } from "./school.js";
 
 const ivory = "#fff1cd";
@@ -247,9 +247,9 @@ function gull(parent, x, y, z, phase) {
 }
 
 function bosphorus(g) {
-  box(g, "#195687", 0, -0.355, 3.175, 10, 0.49, 1.25);
-  box(g, sea, 0, -0.073, 3.175, 10, 0.077, 1.25);
-  box(g, "#30a9ce", 0, -0.027, 3.175, 10, 0.027, 1.25);
+  slab(g, "#195687", 0, 3.175, 10, 1.25, -0.6, -0.11);
+  slab(g, sea, 0, 3.175, 10, 1.25, -0.11, -0.04);
+  slab(g, "#30a9ce", 0, 3.175, 10, 1.25, -0.04, -0.0135);
   for (let i = 0; i < 45; i++) {
     const x = -4.74 + ((i * 31) % 47) * 0.204;
     const z = 2.64 + ((i * 7) % 13) * 0.088;

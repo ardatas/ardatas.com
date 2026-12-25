@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { box, group, batch } from "./kit.js";
+import { box, group, batch, slab } from "./kit.js";
 import { makeArda, makeLuna } from "./characters.js";
 import { makePlane, makeTrails } from "./plane.js";
 import { crossing, jumpPad } from "./crossings.js";
@@ -260,8 +260,10 @@ function floor(parent, index) {
   const end = waterfront ? 2.55 : 3.8;
   const depth = end + 3.8;
   const z = end - depth / 2;
-  box(part, "#2d4265", 0, -0.43, z, 9.98, 0.32, depth);
-  box(part, "#a06444", 0, -0.255, z, 10, 0.23, depth);
+  const baseTop = -0.37;
+  const trimTop = -0.154;
+  slab(part, "#2d4265", 0, z, 9.98, depth, -0.59, baseTop);
+  slab(part, "#a06444", 0, z, 10, depth, baseTop, trimTop);
   const isWood = index > 2;
   const palette = isWood
     ? ["#d99458", "#e7ac71", "#e8a05b", "#e2a767"]
@@ -275,23 +277,16 @@ function floor(parent, index) {
     const width = 10 / count;
     for (let i = 0; i < count; i++) {
       const n = (i * 3 + j * j + Math.floor(i * j * 0.7)) % palette.length;
-      box(
-        part,
-        palette[n],
-        (i + 0.5) * width - 5,
-        -0.077,
-        (j + 0.5) * step - 3.8,
-        width - 0.009,
-        0.154,
-        step - 0.009,
-      );
+      // The alternating colors define the boards. A subpixel gap here
+      // exposes the darker trim in a dotted line when the camera moves.
+      slab(part, palette[n], (i + 0.5) * width - 5, (j + 0.5) * step - 3.8, width, step, trimTop, 0);
     }
   }
   for (const s of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
-      box(part, "#b17f54", 4.98 * s, -0.22, ((i + 0.5) * depth) / 8 - 3.8, 0.05, 0.16, depth / 8 - 0.03);
+      box(part, "#b17f54", 4.98 * s, -0.23, ((i + 0.5) * depth) / 8 - 3.8, 0.05, 0.14, depth / 8 - 0.03);
     }
-    if (!waterfront) box(part, "#51759b", s * 4.4, -0.452, 3.8, 0.18, 0.18, 0.025);
+    if (!waterfront) box(part, "#51759b", s * 4.4, -0.48, 3.8, 0.18, 0.18, 0.025);
   }
   batch(part);
 }
