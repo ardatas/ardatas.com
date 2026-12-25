@@ -155,7 +155,6 @@ export const pages = {
       ["Meet Luna", "#luna"],
       ["Visit Istanbul", "@istanbul"],
       ["Get in touch", "#contact"],
-      ["Full portfolio", "/portfolio/"],
     ],
   ],
   roots: [
@@ -208,7 +207,7 @@ export const pages = {
     "I study computer science at the Technical University of Munich with a minor in mathematics. I’m particularly interested in GPU performance and AI inference.",
     "I also represented Informatics students in the winter semester of 2025/26 and the summer semester of 2026.",
     [
-      ["Try our Julia renderer", "/julia/"],
+      ["Our Julia renderer", "project:julia"],
       ["Visit the lab", "@research"],
     ],
   ],
@@ -231,14 +230,13 @@ export const pages = {
     [
       ["Watch TV on the couch", "#lounge"],
       ["My earlier internship", "#zarm"],
-      ["Experience timeline", "/portfolio/#experience"],
     ],
   ],
   zarm: [
     "Before Munich",
     "In June and July 2022 I interned in the IT department at ZARM, the Center of Applied Space Technology and Microgravity in Bremen. I set up a Debian Linux virtual machine and saw how the team used high-performance computing to study drop-tower experiments.",
     "",
-    [["More about ZARM", "/projects/hawkvision.html"]],
+    [["My work in Munich", "#work"]],
   ],
   club: [
     "TUM Blockchain Club",
@@ -264,7 +262,7 @@ export const pages = {
     "Each task starts with a quote and a spending cap. The server checks the payment receipt before running the model.",
     [
       ["View demo", "#award"],
-      ["Project notes", "/projects/mercatum.html"],
+      ["Project notes", "project:mercatum"],
       ["Devfolio", "https://devfolio.co/projects/mercatum-2a92"],
     ],
   ],
@@ -300,10 +298,9 @@ export const pages = {
     "A few notes on graphics, robotics research and software I’ve built.",
     "",
     [
-      ["Profiling a SIMD Julia-set renderer", "/projects/julia.html"],
-      ["Construction robotics at TUM AIS", "/projects/tum-ais.html"],
-      ["Building Purus", "/projects/purus.html"],
-      ["Saved links", "/links/"],
+      ["Profiling a SIMD Julia-set renderer", "project:julia"],
+      ["Construction robotics at TUM AIS", "project:tum-ais"],
+      ["Building Purus", "project:purus"],
     ],
   ],
   vlogs: [
@@ -330,7 +327,8 @@ export const pages = {
       ["LinkedIn", "https://linkedin.com/in/arda-tas"],
       ["X · @simdiverge", "https://x.com/simdiverge"],
       ["GitHub", "https://github.com/ardatas"],
-      ["Instagram & TikTok", "/me/"],
+      ["Instagram", "https://www.instagram.com/larpyourresume/"],
+      ["TikTok", "https://www.tiktok.com/@larpyourresume"],
     ],
   ],
 };

@@ -777,12 +777,6 @@ body[data-panel] #markers {
   font: 36px/1.08 var(--pixel);
   margin-bottom: 20px;
 }
-#boot a,
-.terminal {
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 body[data-panel] #markers,
 body[data-panel] #minimap,
 body[data-panel] .hud,
@@ -938,12 +932,6 @@ body[data-panel="help"] p {
   width: 100%;
   height: clamp(86px, 16vh, 142px);
   object-fit: contain;
-}
-.terminal {
-  display: inline-block;
-  margin-top: 22px;
-  font-size: 15px;
-  font-weight: 600;
 }
 body[data-panel="computer"] .panel {
   border: 10px solid #192439;

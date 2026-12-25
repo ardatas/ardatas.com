@@ -142,8 +142,10 @@ and travel. `src/world/crossings.js` builds the boardwalks and flight paths.
 Keep the walkable areas in `src/world/navigation.js` aligned with the models.
 `src/world/walker.js` handles keyboard and touch movement for both renderers.
 The project folders in `src/templates/world.html` use the
-published and listed Markdown files in `posts/projects/`. The text portfolio
-and interactive MacBook remain at `/portfolio/`.
+published and listed Markdown files in `posts/projects/`. Use `project:<slug>`
+for story actions that open a note in the map's reader. Keep legacy pages out
+of the map, including links inside shared Markdown. The `legacy` branch
+preserves the pre-3D homepage with the shortened TUM AIS overview.
 
 Run `node --test tests/navigation.test.mjs` to check movement and collisions.
 With the build running under `pnpm preview`, run `node tests/world.mjs`

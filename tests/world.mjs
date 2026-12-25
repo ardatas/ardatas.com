@@ -198,30 +198,31 @@ async function checkWebLinks(page) {
   const invalid = await page.locator("dialog a[href]").evaluateAll((links) =>
     links.filter((link) => {
       if (link.protocol === "mailto:") return !!link.target;
+      if (link.origin === location.origin || /^(www\.)?ardatas\.com$/.test(link.hostname)) return true;
       return link.target !== "_blank" || !link.relList.contains("noopener") || !link.relList.contains("noreferrer");
     }).map((link) => link.href),
   );
-  assert.deepEqual(invalid, [], "Unexpected tab behavior for links");
+  assert.deepEqual(invalid, [], "Map links must open external sites in new tabs or use mailto");
 }
 
-async function checkPostTab(page) {
+async function checkNote(page, label, slug) {
   const address = page.url();
-  const post = page.getByRole("link", { name: "Construction robotics at TUM AIS" });
+  const post = page.locator("dialog").getByRole("button", { name: label, exact: true });
+  const source = await page.locator("#heading").innerText();
   await checkWebLinks(page);
-  const opened = page.waitForEvent("popup");
   await post.click();
-  const article = await opened;
-  try {
-    assert.equal(new URL(article.url()).pathname, "/projects/tum-ais.html");
-    assert.equal(await article.evaluate(() => window.opener === null), true);
-    const text = article.locator("main article").last();
+  assert.equal(await page.locator("#subtitle").textContent(), "~/Projects/" + slug + ".md");
+  const text = page.locator("dialog article");
+  assert(await text.isVisible());
+  await checkWebLinks(page);
+  if (slug === "tum-ais") {
     assert.match(await text.innerText(), /past construction robotics experiments/);
     assert.equal(await text.locator(":scope > *").count(), 1);
-  } finally {
-    await article.close();
   }
+  await page.locator(".return").click();
   assert.equal(page.url(), address);
-  assert(await post.isVisible());
+  assert.equal(await page.locator("#heading").innerText(), source);
+  assert(await post.evaluate((el) => document.activeElement === el));
 }
 
 async function checkJump(page, jump) {
@@ -492,6 +493,7 @@ async function checkStations(page, touch = false) {
   assert.equal(await link.getAttribute("target"), "_blank");
   await link.locator("img").evaluate((image) => image.decode());
   await activate(button("About the project"));
+  await checkNote(page, "Project notes", "mercatum");
   await activate(button("View demo"));
   await link.waitFor();
   await activate(button("Close"));
@@ -520,6 +522,7 @@ async function renderPanorama(page) {
 
 async function exerciseWorld() {
   const page = await open();
+  assert.equal(await page.locator('a[href]:not([href^="#"])').count(), 0, "Unexpected link at boot");
   assert(await page.locator("#back").isHidden());
   assert.equal(await page.locator(".place > :not(h2)").count(), 0);
   assert(await page.locator("#intro").isHidden());
@@ -558,9 +561,11 @@ async function exerciseWorld() {
   assert.equal(await page.locator("#intro").textContent(), "a curious mind based in Munich");
   await button("Computer science at TUM").click();
   assert.match(await page.locator("dialog").innerText(), /Technical University of Munich/);
+  await checkNote(page, "Our Julia renderer", "julia");
   await close();
   await button("Hi, I’m Arda!").click();
   assert.equal(await heading(), "Arda Taş");
+  await checkWebLinks(page);
   assert(await page.locator("#minimap").isHidden());
   await button("Meet Luna").click();
   assert.equal(await heading(), "Luna");
@@ -586,11 +591,16 @@ async function exerciseWorld() {
   assert.notEqual(await markerX(), before);
   assert.equal(await page.locator("#minimap .pointed").count(), 0);
   await page.keyboard.press("r");
+  await page.keyboard.press("?");
+  await page.locator("dialog").waitFor();
+  await checkWebLinks(page);
+  await close();
   await page.keyboard.press("m");
   await page.waitForFunction(() =>
     [...document.querySelectorAll(".places img")].every((i) => i.naturalWidth === 660),
   );
   assert.equal(await page.locator(".places button").count(), stops.length);
+  await checkWebLinks(page);
   assert(await page.locator("#minimap").isHidden());
   const titles = await page.locator(".places button span").allTextContents();
   const labels = await destinations(page).evaluateAll((buttons) => buttons.map((b) => b.ariaLabel));
@@ -641,7 +651,9 @@ async function exerciseWorld() {
   assert.match(await page.locator("dialog").innerText(), /Osmo Pocket 4 Creator Combo/);
   await close();
   await button("Read my posts").click();
-  await checkPostTab(page);
+  await checkNote(page, "Construction robotics at TUM AIS", "tum-ais");
+  await checkNote(page, "Profiling a SIMD Julia-set renderer", "julia");
+  await checkNote(page, "Building Purus", "purus");
   await close();
   await button("Get in touch").click();
   await checkWebLinks(page);
@@ -650,6 +662,8 @@ async function exerciseWorld() {
     "https://x.com/simdiverge",
     "https://linkedin.com/in/arda-tas",
     "https://github.com/ardatas",
+    "https://www.instagram.com/larpyourresume/",
+    "https://www.tiktok.com/@larpyourresume",
     "mailto:inquiries@ardatas.com",
   ]) {
     assert(await page.locator('dialog a[href="' + href + '"]').isVisible());
@@ -909,6 +923,10 @@ async function exerciseWorld() {
   await stop(still, 5);
   await checkScenery(still, 5);
   assert(await still.locator("#hero").isHidden());
+  await still.goto("about:blank");
+  await still.goto(new URL("#macbook", url).href);
+  await still.locator('#minimap button[aria-label="Travel to My desk"][aria-current="true"]').waitFor();
+  assert.equal(new URL(still.url()).pathname, "/");
   await still.goto("about:blank");
   await still.goto(url, { waitUntil: "domcontentloaded" });
   await checkIntro(still, "tap");

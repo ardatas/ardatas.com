@@ -11,6 +11,9 @@
     <img src="{{ post.coverImage }}" class="mb-4 h-16 w-16 object-contain" alt="" />
     <article class="[overflow-wrap:anywhere]">
       {{ post.content|safe }}
+      {%- if post.slug == "julia" %}
+        <p><a href="/julia/" target="_blank" rel="noopener noreferrer">Try the WebAssembly demo</a></p>
+      {% endif %}
       {% if post.highlights %}
         <details class="mt-3">
           <summary class="cursor-pointer">Highlights</summary>

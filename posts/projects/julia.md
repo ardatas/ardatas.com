@@ -11,4 +11,4 @@ I profiled our C17 Julia-set renderer, identified the active-mask bottleneck, an
 
 At the default settings (800 × 600, maximum 100 iterations), our team measured **4.30 ms with SSE4.2 versus 13.18 ms with the scalar renderer** on an AMD Ryzen 9 5950X. The reported timings average 100 runs; the project report gives the compiler, flags, and inputs. We compared output hashes across more than 30 scenarios, including widths not divisible by four and early escape cases. Outputs matched byte for byte.
 
-[Read the project report and workload distribution](https://github.com/ardatas/gra26capsproject#project-report) · [Try the WebAssembly demo](/julia/)
+[Read the project report and workload distribution](https://github.com/ardatas/gra26capsproject#project-report)
