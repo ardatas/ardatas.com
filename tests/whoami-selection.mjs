@@ -60,6 +60,22 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await writing(), false, "Clearing selection must not restart the animation");
     await checkIntro(page);
     console.log(engine.name(), "reduced motion, contacts, handwriting and selection passed");
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    const wrapped = page.locator("#github-wrapped");
+    await wrapped.scrollIntoViewIfNeeded();
+    await wrapped.locator("img").waitFor({ state: "detached" });
+    assert.match(await wrapped.innerText(), /GitHub Wrapped/);
+    const expand = page.locator(".macbook-expand");
+    await expand.click();
+    await page.locator("#portfolio-path").waitFor({ state: "hidden" });
+    await page.locator(".mac-unlock").click();
+    await page.locator(".mac-terminal").waitFor();
+    await expand.click();
+    await page.locator("#portfolio-path").waitFor();
+    const dock = await page.locator(".mac-dock-area").boundingBox();
+    assert(dock.x + dock.width < (await expand.boundingBox()).x, "Expand button covers the Dock");
+    console.log(engine.name(), "blocked image fallback and MacBook overlays passed");
   } finally {
     await browser.close();
   }

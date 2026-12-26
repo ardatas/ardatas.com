@@ -19,6 +19,8 @@
 }
 .macbook-expand:hover { background: #403b54; }
 .macbook-expand:focus-visible { outline: 3px solid #87cfff; outline-offset: 3px; }
+/* Leave the sticky navbar's space intact while the laptop covers the page. */
+body:has(.macbook-desktop[data-expanded]) #portfolio-path { visibility: hidden; }
 .macbook-desktop[data-expanded] .macbook-screen {
   position: fixed; inset: 0; z-index: 90;
   width: 100%; height: 100%; height: 100dvh; border-radius: 0;
@@ -42,7 +44,9 @@
 .mac-dock-area {
   position: absolute;
   bottom: 1.2%;
-  inset-inline: 2%;
+  /* The expand button sits about 11% of a screen width beyond its right edge. */
+  left: 2%;
+  right: max(2%, calc(48px - 10.9cqw));
   display: flex;
   justify-content: center;
   align-items: center;
@@ -141,8 +145,9 @@
 .mac-lock {
   position: absolute; inset: 0; display: grid; justify-items: center; align-content: space-between;
   padding: 7% 0 4%; color: white; text-align: center;
-  background: linear-gradient(180deg, #1b104361, #2511583d 52%, #160938a8);
-  backdrop-filter: blur(2px);
+  background: linear-gradient(180deg, #1b1043b3, #25115866 52%, #160938a8);
+  -webkit-backdrop-filter: blur(clamp(3px, 1cqw, 14px));
+  backdrop-filter: blur(clamp(3px, 1cqw, 14px));
 }
 .mac-lock-clock { display: grid; font-weight: 600; line-height: 1.03; text-shadow: 0 1px 10px #16075099; }
 .mac-lock-clock span { font-size: clamp(10px, 2.8cqw, 19px); }

@@ -38,9 +38,9 @@ export function framing(width, height, focus, zoom, index, walk = 0, actors) {
   if (isolated)
     return { ...focus?.station?.camera, x: 0, y: 1.36, z: 0, h: tileHeight, offset: 0, lift: 0.014 };
   if (panorama) return { x: 0, y: 1.36, z: 0, h: (atlasWidth * height) / width, offset: 0, lift: 0 };
-  // Fit the equipment beside or above the story panel.
+  // Match the bottom sheet and the short landscape exception in world.css.
+  const below = (compact || width <= 759) && !(width > height && height <= 600);
   if (focus?.id === "devices" || focus?.id === "vlogs") {
-    const below = (compact || width <= 759) && !(width >= height && height <= 600);
     const [x, y, z] = focus.point;
     const rig = focus.id === "vlogs";
     return {
@@ -87,22 +87,24 @@ export function framing(width, height, focus, zoom, index, walk = 0, actors) {
       lift: compact ? 0.29 : 0,
     };
   }
+  // Above a bottom sheet the shot has only 45% of the screen for its subject.
+  const portraitHeight = below && focus?.actor ? (focus.actor === "luna" ? 3.6 : 6.6) : 0;
   return {
     x: focus?.point[0] ?? followX,
     y: focus?.point[1] ?? 1.36 - walk * 0.7,
     z: focus?.point[2] ?? followZ + walk * 1.46,
-    h: focus ? Math.max(focus.span, ((focus.span * height) / width) * 1.16) : overviewH / zoom,
+    h: focus ? Math.max(portraitHeight, focus.span, ((focus.span * height) / width) * 1.16) : overviewH / zoom,
     offset: focus
-      ? !focus.center && !compact
+      ? !focus.center && !below
         ? -0.192
         : 0
       : shift * lead * clamp(1 + (shift * dx) / 5, 0, 1),
-    lift: focus ? (!focus.center && compact ? 0.214 : 0) : (bottom - top) / (2 * height) - 0.015,
+    lift: focus ? (!focus.center && below ? 0.26 : 0) : (bottom - top) / (2 * height) - 0.015,
   };
 }
 
-// The still fallback keeps the same projection. An empty panorama joins
-// the islands, with Arda and Luna present only on the active tile.
+// The panorama includes the runways and bridge rails. Keep it under the
+// sprites even at rest so isolated island previews never cover the crossings.
 export function createStillScene(canvas, onPlace, walkedTo, intro) {
   const atlas = new Image();
   atlas.id = "atlas";
@@ -113,6 +115,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
   image.id = "still";
   image.alt = "";
   image.draggable = false;
+  image.onload = draw;
   canvas.replaceWith(atlas, image);
   const drawSprites = createSprites(atlas.parentElement);
   const walker = new Walker();
@@ -127,17 +130,21 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
   function draw() {
     if (index === undefined) return;
     // Both desk details use the same high-resolution view of the room.
-    const camera = focus?.station?.camera;
     const detail = focus?.id === "devices" ? "gear" : focus?.id;
     const closeup =
-      !!camera || detail === "gear" || detail === "pack" || detail === "award" || detail === "vlogs";
-    const tile = closeup ? detail : stops[index].id;
-    const src = "/world/" + tile + ".webp";
-    if (image.getAttribute("src") !== src) image.src = src;
+      !!focus?.station || detail === "gear" || detail === "pack" || detail === "award" || detail === "vlogs";
+    if (closeup) {
+      const src = "/world/" + detail + ".webp";
+      if (image.getAttribute("src") !== src) image.src = src;
+    }
+    // Keep the map visible until the requested close-up is ready, including
+    // when the network fails or a different room was open a moment ago.
+    const showDetail = closeup && image.complete && image.naturalWidth > 0;
+    const camera = showDetail ? focus.station?.camera : null;
     const width = innerWidth,
       height = innerHeight;
     const actors = walker.displayActors;
-    const view = framing(width, height, focus, zoom, index, 0, actors);
+    const view = framing(width, height, closeup && !showDetail ? null : focus, zoom, index, 0, actors);
     const unit = height / view.h;
     const yaw = camera?.yaw ?? angle;
     const tilt = camera?.pitch ?? pitch;
@@ -162,7 +169,7 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
       if (step && Math.abs(y - ty) < unit * 3.6 && stops[index + step]) return index + step;
     };
     const [ax, ay] = project((midpoint - index) * gap, 1.36, 0);
-    atlas.hidden = !!camera;
+    atlas.hidden = showDetail;
     atlas.style.width = unit * atlasWidth + "px";
     atlas.style.left = ax + "px";
     atlas.style.top = ay + "px";
@@ -170,14 +177,20 @@ export function createStillScene(canvas, onPlace, walkedTo, intro) {
     image.style.width = (size * 660) / 500 + "px";
     image.style.left = cx + "px";
     image.style.top = cy + "px";
-    image.hidden = (!!actors || walker.height > 0) && !closeup;
-    drawSprites(project, unit, image.hidden ? (actors ?? atRest) : null, walker, index, closeup);
+    image.hidden = !showDetail;
     const shot = intro.frame(performance.now(), width, height, true);
-    if (!shot || shot.impact >= 0) scenery?.(index + view.x / gap, 0, width, height);
+    const landed = !shot || shot.impact >= 0;
+    let pose = actors ?? atRest;
+    if (actors && focus?.actor && !walker.riding) {
+      // Face the camera for portraits without changing the walking direction.
+      pose = {
+        arda: { ...actors.arda, yaw: atRest.arda.yaw },
+        luna: { ...actors.luna, yaw: atRest.luna.yaw },
+      };
+    }
+    drawSprites(project, unit, showDetail ? null : pose, walker, index, landed);
+    if (landed) scenery?.(index + view.x / gap, 0, width, height);
     if (shot) {
-      // The unoccupied route already contains Istanbul. Add the tile with
-      // Arda and Luna only once the falling character reaches the ground.
-      image.hidden = shot.impact < 0;
       const [x, y] = project(-0.3, 0.026, 1.65);
       intro.still(shot, atlas.parentElement, x, y, unit);
       requestTick();

@@ -79,7 +79,7 @@
   .julia-display { border-right: 0; border-bottom: 1px solid var(--j-line); padding: 8px; }
   .julia-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 14px; }
   .julia-control-title, .julia-animation { grid-column: 1 / -1; }
-  .julia-parameter { grid-template-columns: 1fr; gap: 5px; }
+  .julia-parameter { grid-template-columns: 1fr; align-content: end; gap: 5px; }
   .julia-parameter label span { display: inline; margin-left: 4px; }
   .julia-section input[type=number] { font-size: 16px; }
   .julia-pair { grid-template-columns: 1fr; }

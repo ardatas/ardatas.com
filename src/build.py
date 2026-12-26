@@ -287,7 +287,7 @@ def world_assets(output):
     root = Path(script_path).parent
     world_dir = output / "world"
     copytree(Path(public_path) / "world", world_dir, dirs_exist_ok=True)
-    # Keep the 660 px stills for the full map dialog and the non-WebGL renderer.
+    # Keep the 660 px stills for the full map dialog and the lab screen.
     stops = subprocess.check_output([
         "node", "--import", "tsx", "--print",
         "require('./src/world/stops.js').stops.map(stop => stop.id).join(' ')",

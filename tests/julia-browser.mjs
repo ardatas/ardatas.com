@@ -3,6 +3,20 @@ import { readFileSync } from 'node:fs';
 const { chromium, webkit } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.JULIA_TEST_URL || 'http://127.0.0.1:8766';
 
+async function openDemo(project, touch = false) {
+  await project.goto(`${base}/projects/julia.html`);
+  assert.equal(await project.locator('[data-julia]').count(), 0);
+  assert(await project.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  const link = project.getByRole('link', { name: 'Try the WebAssembly demo' });
+  const opened = project.waitForEvent('popup');
+  if (touch) await link.tap();
+  else await link.click();
+  const demo = await opened;
+  await demo.waitForURL(`${base}/julia/`);
+  await demo.waitForFunction(() => document.querySelector('[data-julia]').dataset.frames);
+  return demo;
+}
+
 for (const [name, engine] of [['Chromium', chromium], ['WebKit', webkit]]) {
   const browser = await engine.launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 1000 }, acceptDownloads: true });
@@ -127,28 +141,16 @@ for (const [name, engine] of [['Chromium', chromium], ['WebKit', webkit]]) {
   assert.equal(await image(), initial);
   await page.unroute('**/renderer-simd.wasm*');
 
-  // Follow the same folder path a visitor uses on the portfolio.
-  await page.goto(`${base}/#projects`);
-  assert.equal(await page.locator('[data-julia]').count(), 0);
-  await page.getByRole('button', { name: /^Open Projects,/ }).click();
-  await page.getByRole('button', { name: /^Open Julia Set Explorer,/ }).click();
-  await page.getByRole('link', { name: 'Explore the Julia set' }).click();
-  await page.waitForURL(`${base}/julia/`);
-  await page.waitForFunction(() => document.querySelector('[data-julia]').dataset.frames);
-  await page.locator('[data-action=animate]').click();
-  await page.locator('[data-julia]').evaluate(element => element.style.display = 'none');
-  await page.waitForFunction(() => document.querySelector('[data-action=animate]').getAttribute('aria-pressed') === 'false');
+  // The project write-up opens the explorer in a separate tab.
+  const demo = await openDemo(page);
+  await demo.locator('[data-action=animate]').click();
+  await demo.locator('[data-julia]').evaluate(element => element.style.display = 'none');
+  await demo.waitForFunction(() => document.querySelector('[data-action=animate]').getAttribute('aria-pressed') === 'false');
   assert.deepEqual(errors, []);
   console.log(`${name}: controls, native defaults, ${animationFrames} frames / 1.2s, PNG, sharing, cancellation (${Math.round(cancellation.ms)}ms), scalar fallback, offscreen pause pass.`);
 
-  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  await mobile.goto(`${base}/#projects`);
-  assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  await mobile.getByRole('button', { name: /^Open Projects,/ }).tap();
-  await mobile.getByRole('button', { name: /^Open Julia Set Explorer,/ }).tap();
-  await mobile.getByRole('link', { name: 'Explore the Julia set' }).tap();
-  await mobile.waitForURL(`${base}/julia/`);
-  await mobile.waitForFunction(() => document.querySelector('[data-julia]').dataset.frames);
+  const project = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const mobile = await openDemo(project, true);
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   assert.equal(await mobile.locator('[data-action=animate]').getAttribute('aria-pressed'), 'false');
   await mobile.locator('[data-action=touch]').tap();
@@ -174,6 +176,9 @@ for (const [name, engine] of [['Chromium', chromium], ['WebKit', webkit]]) {
   }
   await mobile.setViewportSize({ width: 320, height: 700 });
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  const [real, imaginary] = await mobile.locator('.julia-parameter input[type=number]')
+    .evaluateAll(inputs => inputs.map(input => input.getBoundingClientRect().top));
+  assert(Math.abs(real - imaginary) < 1, 'Wrapped parameter labels should leave the two inputs aligned');
   await mobile.setViewportSize({ width: 390, height: 844 });
   await mobile.screenshot({ path: `/tmp/julia-${name.toLowerCase()}-mobile.png`, fullPage: true });
   await browser.close();

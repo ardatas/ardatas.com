@@ -572,8 +572,9 @@ export function createScene(canvas, onPlace, walkedTo, intro) {
     }
     if (updateMarkers) onPlace(project, !!journey, h, flight, position, walker, settling);
     if (walker.active || (!motion.matches && (moving || journey))) draw();
-    else if (!motion.matches && !zoomedOut && (!focus || react || focus.station || focus.id === "vlogs")) {
-      if (animate) idleFrame = setTimeout(schedule, 90);
+    else if (!motion.matches && !zoomedOut) {
+      if (animate && (!focus || react || focus.station || focus.id === "vlogs"))
+        idleFrame = setTimeout(schedule, 90);
       else if (clockVisible) idleFrame = setTimeout(schedule, 1000 - (Date.now() % 1000));
     }
   }

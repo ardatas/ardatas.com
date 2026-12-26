@@ -39,15 +39,17 @@ export function createSprites(parent) {
   const rider = frame("rider", cycles, 0, "riding");
   const together = frame("together", cycles, cycles.rider, "riding");
   const riding = new Image();
-  return function drawSprites(project, unit, actors, walker, index, closeup) {
+  return function drawSprites(project, unit, actors, walker, index, landed) {
+    // Load the sprites during the greeting, but keep the falling hero alone
+    // on screen until touchdown.
+    layer.style.visibility = landed ? "" : "hidden";
     const scale = unit / sheet.unit;
     const bike = walker.parked;
     // Give the riding poses a head start as soon as the mount prompt appears.
     if (bike && !riding.src && walker.bikeAction) riding.src = "/world/riding.webp";
-    // The Munich still already contains the parked MyRadl. The panorama
-    // under moving sprites deliberately contains no bike.
     const showBike =
-      bike && !closeup && (actors || index !== 1) &&
+      bike &&
+      actors &&
       Math.abs(project(bike.x - index * gap, 0, bike.z)[0] - innerWidth / 2) < innerWidth / 2 + unit * 1.3;
     parked(project, scale, showBike && { ...bike, x: bike.x - index * gap });
     arda(project, scale, !walker.riding && actors?.arda, walker.height);

@@ -2,7 +2,7 @@
 {% from "components/fieldset.html" import fieldset %}
 
 {% block content %}
-  {% call fieldset("cat ~" + post.href) %}
+  {% call fieldset("cat ~/projects/" + post.slug + ".html") %}
     <article class="[overflow-wrap:anywhere]">
       <h2 class="m-0 mb-1 text-3xl">{{ post.title }}</h2>
       <h3 class="italic text-lg m-0 font-normal">{{ post.summary }}</h3>

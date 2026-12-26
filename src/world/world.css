@@ -233,6 +233,17 @@ body:not([data-panel]) #landscape:not(.isolated) {
     linear-gradient(to bottom, transparent max(9%, 52px), #000 max(16%, 92px) 81%, transparent 92%);
   mask-composite: intersect;
 }
+/* On small phones the title sits above the travel buttons, across the map. */
+@media (aspect-ratio < 7/10) {
+  body:not([data-panel]) #landscape:not(.isolated) {
+    --fade-end: calc(100% - max(24px, 4.5vh) - 106px);
+    mask-image: linear-gradient(
+      transparent max(9%, 52px),
+      black max(16%, 92px) calc(var(--fade-end) - 42px),
+      transparent var(--fade-end)
+    );
+  }
+}
 /* Haze over the outer islands keeps their walls opaque against the skyline. */
 body:not([data-panel], [data-film], [data-intro]) #landscape:not(.isolated)::after {
   content: "";
@@ -694,7 +705,7 @@ body[data-panel] #markers {
   pointer-events: none;
   position: absolute;
   top: 100%;
-  left: calc(50% - 9px);
+  left: clamp(4px, 50% - 9px + var(--tip-x, 0px), 100% - 24px);
   border: 10px solid transparent;
   border-top: 12px solid var(--ink);
 }

@@ -199,7 +199,7 @@ function show(id, point) {
     const preview = node(demo, "img");
     preview.src = "/world/mercatum.webp";
     preview.alt = "MercaTUM marketplace preview showing available AI subscriptions";
-    node(demo, "span", "Open live demo ↗");
+    node(demo, "span", "Open live demo\u00a0↗");
     node(body, "button", "About the project", "demo-info").onclick = () => show("mercatum");
   } else if (id === "tools") {
     heading.textContent = "My AI tools";
@@ -522,19 +522,30 @@ function place(project, traveling, h, flight, position, walker, settling) {
   speechButton.hidden = false;
   const speechWidth = speechButton.offsetWidth;
   const speechHeight = speechButton.offsetHeight;
-  const [bx, tipY] = project(pins[0].x, pins[0].y + (walker.riding ? 0.14 : 0), pins[0].z);
-  // On small screens the studio badge and lens sit right behind the bubble.
+  const [headX, tipY] = project(pins[0].x, pins[0].y + (walker.riding ? 0.14 : 0), pins[0].z);
+  const edge = speechWidth / 2 + 6;
+  const bx = Math.max(edge, Math.min(innerWidth - edge, headX));
+  speechButton.style.setProperty("--tip-x", headX - bx + "px");
+  // Keep the studio badge and lens clear when there's room below both companions.
   const feet = project(pins[0].x, 0, pins[0].z)[1];
-  const below = stop.id === "studio" && (innerWidth <= 1080 || innerHeight <= 720) && feet < innerHeight - 130;
-  const bubbleOffset = below ? 41 : -29;
+  let bubbleOffset = -29;
+  if (stop.id === "studio" && (innerWidth <= 1080 || innerHeight <= 720)) {
+    const luna = pins.at(-1);
+    const paws = project(luna.x, 0, luna.z)[1];
+    const offset = Math.max(41, paws - feet + speechHeight / 2 + 8);
+    if (feet + offset + speechHeight / 2 + 10 < document.querySelector("footer").getBoundingClientRect().top)
+      bubbleOffset = offset;
+  }
+  const below = bubbleOffset > 0;
   speechButton.classList.toggle("below", below);
   speechButton.style.marginTop = bubbleOffset + "px";
   // Keep the action below the minimap even at a steep zoom on short screens.
   const by = below ? feet : action ? Math.max(116, tipY) : tipY;
   const occupied = [];
   function reserve(cx, cy, width, height) {
-    const w = width / 2 + 22;
-    const h = height / 2 + 22;
+    // Allow half of a 46px marker and one pixel for rounded projections.
+    const w = width / 2 + 24;
+    const h = height / 2 + 24;
     occupied.push({ left: cx - w, right: cx + w, top: cy - h, bottom: cy + h });
   }
   for (const control of controls) {
@@ -564,7 +575,7 @@ function place(project, traveling, h, flight, position, walker, settling) {
         continue;
       }
       if (target) {
-        reserve(...target, 42, 42);
+        reserve(...target, 46, 46);
         if (!pin.frame) slidePin(pin);
       }
     }

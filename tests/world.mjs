@@ -120,7 +120,7 @@ async function open({ motion = "reduce", flat = false, phone = false } = {}) {
   assert.equal([...requested].some((path) => path.startsWith("/world/chunks/scene-")), !flat);
   assert.equal(requested.has("/world/hero.webp"), motion !== "reduce");
   assert(!requested.has("/world/riding.webp"), "Riding sprites loaded before mounting");
-  for (const id of stops.slice(flat ? 1 : 0)) {
+  for (const id of stops) {
     assert(!requested.has(`/world/${id}.webp`), `Loaded full map image for ${id} on startup`);
   }
   await checkMinimap(page, 0);
@@ -573,6 +573,41 @@ async function renderPanorama(page) {
   await render(page, "route");
 }
 
+async function checkCompactViews(page) {
+  const original = page.viewportSize();
+  await page.setViewportSize({ width: 700, height: 630 });
+  await page.keyboard.press("2");
+  await page.locator(".speech").tap();
+  const sheet = await page.locator("dialog").boundingBox();
+  const portrait = await page.locator('#landscape div[style*="walkers.webp"]').first().boundingBox();
+  // The bottom 40 pixels of the 368px sprite are padding below the feet.
+  assert(0 <= portrait.y && portrait.y + portrait.height * (328 / 368) < sheet.y,
+    "The story panel covers Arda's portrait");
+  await page.locator("#close").tap();
+
+  await page.keyboard.press("5");
+  await page.getByRole("button", { name: "MercaTUM demo" }).tap();
+  await page.locator(".demo-screen img").evaluate((image) => image.decode());
+  for (const [width, height] of [[320, 480], [568, 320], [844, 390], [320, 320]]) {
+    await page.setViewportSize({ width, height });
+    const info = await page.locator(".demo-info").boundingBox();
+    const demo = await page.locator(".demo-screen span").boundingBox();
+    assert(info.x + info.width < demo.x, "Demo actions overlap at " + width + "px");
+    assert(Math.max(info.y + info.height, demo.y + demo.height) <= height, "Demo actions clipped");
+    const overflow = await page.locator("#content").evaluate((el) => el.scrollHeight - el.clientHeight);
+    assert(overflow <= 1, "The demo requires scrolling at " + width + "x" + height);
+  }
+  await page.locator("#close").tap();
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.keyboard.press("7");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("+");
+  const bubble = await page.locator(".speech").boundingBox();
+  const title = await page.locator("#title").boundingBox();
+  assert(bubble.y + bubble.height < title.y, "Studio bubble overlaps the title at maximum zoom");
+  await page.setViewportSize(original);
+  await page.keyboard.press("1");
+}
+
 async function exerciseWorld() {
   const page = await open();
   assert.equal(await page.locator('a[href]:not([href^="#"])').count(), 0, "Unexpected link at boot");
@@ -902,14 +937,16 @@ async function exerciseWorld() {
   await moving.close();
   const still = await open({ flat: true, phone: true });
   await still.waitForFunction(() => document.querySelector("#atlas").naturalWidth === 4000);
-  const checkTile = async (i) =>
-    still.waitForFunction((id) => {
-      const image = document.querySelector("#still");
-      return (
-        image.complete && image.naturalWidth === 660 && image.currentSrc.endsWith("/world/" + id + ".webp")
-      );
-    }, stops[i]);
-  await checkTile(0);
+  const checkPanorama = async () => {
+    assert(await still.locator("#atlas").isVisible());
+    assert(await still.locator("#still").isHidden(), "Island previews must not cover the runways or rails");
+    assert.equal(await still.locator('#landscape div[style*="walkers.webp"]:visible').count(), 2);
+  };
+  await checkPanorama();
+  await checkCompactViews(still);
+  await still.locator("#luna").tap();
+  await checkPanorama();
+  await still.locator("#close").tap();
   await still.locator(".speech").tap();
   assert.equal(await still.locator("#heading").innerText(), "İstanbul Erkek Lisesi");
   assert(await still.locator("#minimap").isHidden());
@@ -921,7 +958,8 @@ async function exerciseWorld() {
   await stop(still, 0);
   await still.locator("#next").tap();
   await stop(still, 1);
-  await checkTile(1);
+  await checkPanorama();
+  assert.equal(await still.locator('#landscape div[style*="parked.webp"]:visible').count(), 1);
   await still.getByRole("button", { name: "Computer science at TUM" }).tap();
   assert.equal(await still.locator("#heading").innerText(), "Computer science");
   await still.locator("#close").tap();
@@ -931,12 +969,12 @@ async function exerciseWorld() {
   await still.keyboard.up("d");
   await still.locator("#done").tap();
   await stop(still, 2);
-  await checkTile(2);
+  await checkPanorama();
   await checkScenery(still, 2);
   assert.equal(await still.locator(actor).getAttribute("data-x"), "-0.300");
   await destinations(still).nth(3).tap();
   await stop(still, 3);
-  await checkTile(3);
+  await checkPanorama();
   await checkStations(still, true);
   await destinations(still).nth(6).tap();
   await stop(still, 6);
@@ -959,16 +997,22 @@ async function exerciseWorld() {
   await checkComputer(still, true);
   for (const [label, view] of [
     ["Everyday kit", "gear"],
-    ["Close", "projects"],
+    ["Close", null],
     ["Trail gear", "gear"],
     ["My backpack", "pack"],
     ["Back to the jackets", "gear"],
-    ["Close", "projects"],
+    ["Close", null],
   ]) {
     await still.getByRole("button", { name: label, exact: true }).tap();
+    if (!view) {
+      await checkPanorama();
+      continue;
+    }
     await still.waitForFunction((view) => {
       const image = document.querySelector("#still");
-      return image.complete && image.naturalWidth && image.currentSrc.endsWith("/world/" + view + ".webp");
+      return (
+        !image.hidden && image.naturalWidth === 1980 && image.currentSrc.endsWith("/world/" + view + ".webp")
+      );
     }, view);
   }
   // Reload #projects to exercise a direct visit.
@@ -985,6 +1029,7 @@ async function exerciseWorld() {
   await still.goto("about:blank");
   await still.goto(url, { waitUntil: "domcontentloaded" });
   await checkIntro(still, "tap");
+  await checkPanorama();
   await still.reload({ waitUntil: "domcontentloaded" });
   await checkIntro(still, "escape");
   console.log("Intro autoplay, mobile tap, Escape, reduced motion and project deep link passed");
