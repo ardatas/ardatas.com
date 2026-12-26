@@ -711,14 +711,14 @@ async function exerciseWorld() {
   await button("Get in touch").click();
   await checkWebLinks(page);
   assert.doesNotMatch(await page.locator("dialog").innerText(), /tablet|phone|ipad|apple/i);
-  for (const href of [
+  const contactLinks = [
     "https://x.com/simdiverge",
     "https://linkedin.com/in/arda-tas",
     "https://github.com/ardatas",
-    "https://www.instagram.com/larpyourresume/",
-    "https://www.tiktok.com/@larpyourresume",
     "mailto:inquiries@ardatas.com",
-  ]) {
+  ];
+  assert.equal(await page.locator("dialog a").count(), contactLinks.length);
+  for (const href of contactLinks) {
     assert(await page.locator('dialog a[href="' + href + '"]').isVisible());
   }
   await close();

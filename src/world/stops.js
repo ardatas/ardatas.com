@@ -315,8 +315,6 @@ export const pages = {
       ["LinkedIn", "https://linkedin.com/in/arda-tas"],
       ["X", "https://x.com/simdiverge"],
       ["GitHub", "https://github.com/ardatas"],
-      ["Instagram", "https://www.instagram.com/larpyourresume/"],
-      ["TikTok", "https://www.tiktok.com/@larpyourresume"],
     ],
   ],
 };
