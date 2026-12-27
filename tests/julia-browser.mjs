@@ -99,6 +99,26 @@ for (const [name, engine] of [['Chromium', chromium], ['WebKit', webkit]]) {
   assert.equal(png.readUInt32BE(16), 800);
   assert.equal(png.readUInt32BE(20), 600);
 
+  // Trigger an edit in the same event-loop turn as Download. The export must
+  // keep the original dimensions and pixels, not the superseding preview.
+  const racingDownload = page.waitForEvent('download');
+  await page.evaluate(() => {
+    document.querySelector('[data-action=download]').click();
+    const width = document.querySelector('[data-param=width]');
+    width.value = '600';
+    width.dispatchEvent(new Event('input', { bubbles: true }));
+    const cr = document.querySelector('[data-param=cr]');
+    cr.value = '-0.8';
+    cr.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const racePNG = readFileSync(await (await racingDownload).path());
+  assert.equal(racePNG.readUInt32BE(16), 800);
+  assert.equal(racePNG.readUInt32BE(20), 600);
+  assert.deepEqual(racePNG, png, `${name}: export changed after editing parameters`);
+  await page.waitForFunction(() => document.querySelector('[data-julia] canvas').width === 600);
+  assert.notEqual(await image(), initial);
+  await changed(() => page.locator('[data-action=reset]').click());
+
   // Clipboard fallback retains a usable, parameter-complete link.
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
   await page.locator('[data-action=share]').click();
