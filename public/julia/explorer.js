@@ -30,7 +30,9 @@ async function initialize(root) {
   const feedback = root.querySelector('[data-feedback]');
   const status = root.querySelector('[data-render-status]');
   const animationButton = root.querySelector('[data-action=animate]');
-  const worker = new Worker(`/julia/worker.js?v=${versions['worker.js']}`, { type: 'module' });
+  const workerURL = `/julia/worker.js?v=${versions['worker.js']}`;
+  const worker = new Worker(workerURL, { type: 'module' });
+  const downloadButton = root.querySelector('[data-action=download]');
   let ready = false;
   let id = 0;
   let inFlight = false;
@@ -46,7 +48,7 @@ async function initialize(root) {
   let nextFrameTime = 0;
   let previewWidth = 400;
   let speed = 1;
-  let downloadPending = false;
+  let exportJob = null;
   let touchExploring = false;
 
   function sync(except) {
@@ -114,6 +116,7 @@ async function initialize(root) {
     inFlight = false;
     pause(false);
     clearTimeout(settleTimer);
+    if (exportJob) finishExport(exportJob);
     controls.forEach(control => { control.disabled = true; });
     loading.hidden = false;
     loading.textContent = message;
@@ -142,21 +145,67 @@ async function initialize(root) {
         if (data.elapsed > 30) previewWidth = Math.max(160, Math.round(previewWidth * 0.85));
         else if (data.elapsed < 15) previewWidth = Math.min(600, Math.round(previewWidth * 1.05));
       }
-      if (downloadPending) {
-        downloadPending = false;
-        canvas.toBlob(blob => {
-          if (!blob) { feedback.textContent = 'The image could not be saved. Please try again.'; return; }
-          const url = URL.createObjectURL(blob);
-          const anchor = document.createElement('a');
-          anchor.href = url;
-          anchor.download = 'julia-set.png';
-          anchor.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          feedback.textContent = 'PNG ready.';
-        }, 'image/png');
-      }
     }
   };
+
+  function finishExport(job, message) {
+    if (exportJob !== job) return;
+    job.worker.terminate();
+    exportJob = null;
+    downloadButton.disabled = !ready;
+    if (message) feedback.textContent = message;
+  }
+
+  function downloadPNG() {
+    if (!ready || exportJob) return;
+    pause();
+    clearTimeout(settleTimer);
+    // Freeze the requested full-resolution parameters. The interactive worker
+    // cancels old frames when inputs change, so exports use an independent job.
+    const params = renderParameters(state);
+    let exportWorker;
+    try {
+      exportWorker = new Worker(workerURL, { type: 'module' });
+    } catch {
+      feedback.textContent = 'The image could not be saved. Please try again.';
+      return;
+    }
+    const job = { worker: exportWorker };
+    exportJob = job;
+    downloadButton.disabled = true;
+    feedback.textContent = 'Preparing full-resolution PNG…';
+    const failed = () => finishExport(job, 'The image could not be saved. Please try again.');
+    exportWorker.onerror = failed;
+    exportWorker.onmessage = ({ data }) => {
+      if (exportJob !== job) return;
+      if (data.type === 'ready') {
+        exportWorker.postMessage({ type: 'render', id: 1, params });
+      } else if (data.type === 'error') {
+        failed();
+      } else if (data.type === 'frame' && data.id === 1) {
+        exportWorker.terminate();
+        try {
+          const image = document.createElement('canvas');
+          image.width = data.width;
+          image.height = data.height;
+          image.getContext('2d', { alpha: false }).putImageData(
+            new ImageData(new Uint8ClampedArray(data.buffer), data.width, data.height), 0, 0);
+          image.toBlob(blob => {
+            if (exportJob !== job) return;
+            if (!blob) { failed(); return; }
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = 'julia-set.png';
+            anchor.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            finishExport(job, 'PNG ready.');
+          }, 'image/png');
+        } catch { failed(); }
+      }
+    };
+    exportWorker.postMessage({ type: 'init', versions });
+  }
 
   for (const input of root.querySelectorAll('[data-param], [data-slider]')) {
     if (input.type === 'number') input.addEventListener('focus', () => {
@@ -249,11 +298,7 @@ async function initialize(root) {
           } catch { feedback.textContent = 'Fullscreen is unavailable in this browser.'; }
           break;
         case 'download':
-          pause(false);
-          clearTimeout(settleTimer);
-          downloadPending = true;
-          feedback.textContent = 'Preparing full-resolution PNG…';
-          requestRender();
+          downloadPNG();
           break;
         case 'share': {
           const url = parameterURL(state, location.href);
@@ -380,6 +425,7 @@ async function initialize(root) {
     inFlight = false;
     id++;
     worker.postMessage({ type: 'cancel' });
+    if (exportJob) finishExport(exportJob);
   });
   window.addEventListener('pageshow', event => {
     if (event.persisted && ready) requestRender();
