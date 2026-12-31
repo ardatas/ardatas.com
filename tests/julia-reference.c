@@ -1,4 +1,4 @@
-/* Native, whole-image reference: exercise the original scalar kernel without
+/* Native, whole-image reference: exercise the patched scalar kernel without
  * the browser bridge, then independently convert its BMP pixel layout. */
 #include "../src/julia/vendor/julia.h"
 #include <stdio.h>

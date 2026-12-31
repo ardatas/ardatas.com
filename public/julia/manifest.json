@@ -2,7 +2,7 @@
   "worker.js": "4e33b7ca672f",
   "state.js": "35d011c309a2",
   "renderer-simd.js": "dc546f7d1bc7",
-  "renderer-simd.wasm": "fccf093ccb39",
+  "renderer-simd.wasm": "f86f2ac985c7",
   "renderer-scalar.js": "0f2287ed0b98",
-  "renderer-scalar.wasm": "88327235e2ad"
+  "renderer-scalar.wasm": "a97385121faf"
 }
