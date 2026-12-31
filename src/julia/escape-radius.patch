@@ -1,0 +1,75 @@
+--- a/julia.c
++++ b/julia.c
+@@ -2,4 +2,6 @@
+ #include "utils.h"
+ #include <complex.h>
++#include <float.h>
++#include <math.h>
+ #if defined(__SSE2__)
+ #include <emmintrin.h>
+@@ -72,10 +74,22 @@
+ #endif
+
+-static unsigned julia_iterations(float z_real, float z_imag, float c_real, float c_imag, unsigned n) {
++// If r = |z| and C = |c|, then |z² + c| >= r² - C. Growth is
++// guaranteed strictly above R = 1/2 + sqrt(C + 1/4), where R² = C + R.
++static float escape_squared(float cr, float ci) {
++    const double norm = (double)cr * cr + (double)ci * ci;
++    if (norm <= 4.0) return 4.0f;  // Preserve the usual escape colors for |c| <= 2.
++
++    const double c = sqrt(norm);
++    const double limit = c + 0.5 + sqrt(c + 0.25);
++    // Allow for rounding of the two float products before their sum is
++    // rounded. Otherwise even an exact fixed point can fall outside.
++    return (float)(limit * (1.0 + FLT_EPSILON));
++}
++
++static unsigned julia_iterations(float z_real, float z_imag, float c_real, float c_imag,
++                                 float limit, unsigned n) {
+     unsigned i = 0;
+
+-    // A point escapes only when |z|^2 exceeds 4. (Use <= 4.0f)
+-    // Points exactly on the radius-2 boundary are not outside the escape circle (source: https://www.mrob.com/pub/muency/escaperadius.html)
+-    while (i < n && z_real * z_real + z_imag * z_imag <= 4.0f) {
++    while (i < n && z_real * z_real + z_imag * z_imag <= limit) {
+         const float next_real = z_real * z_real - z_imag * z_imag + c_real;
+         const float next_imag = 2.0f * z_real * z_imag + c_imag;
+@@ -103,4 +117,5 @@
+     const float c_real = crealf(c);
+     const float c_imag = cimagf(c);
++    const float limit = escape_squared(c_real, c_imag);
+     const float start_real = crealf(start);
+     const float start_imag = cimagf(start);
+@@ -115,5 +130,5 @@
+         for (size_t x = 0; x < width; ++x) {
+             const float z_real = start_real + (float) x * res;
+-            const unsigned i = julia_iterations(z_real, z_imag, c_real, c_imag, n);
++            const unsigned i = julia_iterations(z_real, z_imag, c_real, c_imag, limit, n);
+             write_pixel(row, x, i, n, color);
+         }
+@@ -133,9 +148,10 @@
+     const float c_real = crealf(c);
+     const float c_imag = cimagf(c);
++    const float limit = escape_squared(c_real, c_imag);
+     const float start_real = crealf(start);
+     const float start_imag = cimagf(start);
+     const __m128 c_real_v = _mm_set1_ps(c_real);
+     const __m128 c_imag_v = _mm_set1_ps(c_imag);
+-    const __m128 four_v = _mm_set1_ps(4.0f);
++    const __m128 limit_v = _mm_set1_ps(limit);
+     const __m128 two_v = _mm_set1_ps(2.0f);
+     row_sizes(width, color, &raw_row_length, &row_length);
+@@ -164,5 +180,5 @@
+
+                 // check to see if any haven't diverged yet
+-                const __m128 inside = _mm_cmple_ps(magnitude_squared, four_v);
++                const __m128 inside = _mm_cmple_ps(magnitude_squared, limit_v);
+                 active = _mm_and_ps(active, inside);
+
+@@ -184,5 +200,5 @@
+         for (; x < width; ++x) {
+             const float z_real = start_real + (float) x * res;
+-            const unsigned i = julia_iterations(z_real, row_imag, c_real, c_imag, n);
++            const unsigned i = julia_iterations(z_real, row_imag, c_real, c_imag, limit, n);
+             write_pixel(row, x, i, n, color);
+         }

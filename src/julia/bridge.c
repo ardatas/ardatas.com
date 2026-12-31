@@ -36,7 +36,7 @@ int prepare(int width, int height) {
 unsigned char *get_pixels(void) { return pixels; }
 
 /* Render short bands so the worker can accept new parameters between calls.
- * Compute each original row coordinate in float before invoking the unchanged
+ * Compute each original row coordinate in float before invoking the patched
  * kernel with one top-down row. No BMP encoding or filesystem is involved. */
 int render_rows(float cr, float ci, float sr, float si, float res,
                 unsigned iterations, int color, int first, int count) {
